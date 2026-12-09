@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.sales.invoices.invoices.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.ports.out.InvoicePdfPort;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.ports.out.InvoicesReportPdfPort;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.generate_invoice_pdf.use_case.GenerateInvoicePdfUseCase;
@@ -17,8 +18,8 @@ import org.springframework.context.annotation.Configuration;
 public class InvoicesReportConfig {
 
     @Bean
-    public InvoicePdfPort invoicePdfPort(PdfBranding branding) {
-        return new InvoicePdfGenerator(branding);
+    public InvoicePdfPort invoicePdfPort(PdfBranding branding, CompanyFeatureFlags flags) {
+        return new InvoicePdfGenerator(branding, flags);
     }
 
     @Bean
