@@ -96,7 +96,8 @@ public class PurchaseMapper {
                 line.getId().value(), line.getProductId(),
                 line.getProductName(), line.getProductCode(),
                 line.getQuantity(), line.getUnitCost(), line.getLineTotal(),
-                allocationDetails, stockItems);
+                line.isSellByLot(), line.getLotType(), line.getUnitsPerLot(),
+                line.getBaseQuantity(), allocationDetails, stockItems);
     }
 
     private static List<PurchaseDetailResponse.LineDetailResponse.StockItemDetail> buildStockItems(
