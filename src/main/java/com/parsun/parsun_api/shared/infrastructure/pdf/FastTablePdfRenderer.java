@@ -232,11 +232,17 @@ public final class FastTablePdfRenderer {
             return value;
         }
         String ellipsis = "…";
-        int length = value.length();
-        while (length > 0 && font.getWidth(
-                value.substring(0, length) + ellipsis, size) > maxWidth) {
-            length--;
+        int lo = 0;
+        int hi = value.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (font.getWidth(value.substring(0, mid) + ellipsis,
+                    size) <= maxWidth) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
-        return value.substring(0, length) + ellipsis;
+        return value.substring(0, lo) + ellipsis;
     }
 }
