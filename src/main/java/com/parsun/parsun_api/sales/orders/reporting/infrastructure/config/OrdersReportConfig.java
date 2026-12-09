@@ -1,5 +1,6 @@
 package com.parsun.parsun_api.sales.orders.reporting.infrastructure.config;
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrderReportQueryGateway;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrderPdfPort;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrdersReportPdfPort;
@@ -14,8 +15,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OrdersReportConfig {
     @Bean
-    public OrderPdfPort orderPdfPort(PdfBranding branding) {
-        return new OrderPdfGenerator(branding);
+    public OrderPdfPort orderPdfPort(PdfBranding branding,
+            CompanyFeatureFlags flags) {
+        return new OrderPdfGenerator(branding, flags);
     }
     @Bean
     public OrdersReportPdfPort ordersReportPdfPort(PdfBranding branding) {

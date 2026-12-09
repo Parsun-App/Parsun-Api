@@ -26,7 +26,9 @@ public class OrderDocumentQueryAdapter implements OrderReportQueryGateway {
                         .map(line -> new OrderReportData.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitPrice(),
-                                line.lineTotal()))
+                                line.lineTotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
     public List<OrderReportRow> findAll(OrderReportFilter filter) {
