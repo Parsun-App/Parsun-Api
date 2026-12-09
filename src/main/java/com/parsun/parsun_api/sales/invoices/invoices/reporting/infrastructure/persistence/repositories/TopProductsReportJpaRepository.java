@@ -26,13 +26,30 @@ public interface TopProductsReportJpaRepository
             WHERE i.status IN ('DRAFT', 'PAID', 'PENDING_PAYMENT', 'PARTIALLY_PAID', 'FULLY_RETURNED')
             AND (:dateFrom IS NULL OR i.issueDate >= :dateFrom)
             AND (:dateTo IS NULL OR i.issueDate <= :dateTo)
-            AND (:categoryIds IS NULL OR l.productId IN (
-                SELECT p.id FROM ProductEntity p
-                WHERE p.categoryId IN :categoryIds))
             GROUP BY l.productId
             ORDER BY SUM(l.quantity) DESC, SUM(l.lineTotal) DESC
             """)
     List<Object[]> findBestSellers(
+            @Param("dateFrom") LocalDate dateFrom,
+            @Param("dateTo") LocalDate dateTo,
+            Pageable pageable);
+
+    @Query("""
+            SELECT l.productId, MAX(l.productCode), MAX(l.productName),
+                   COUNT(DISTINCT i.id),
+                   COALESCE(SUM(l.quantity), 0),
+                   COALESCE(SUM(l.returnedQuantity), 0),
+                   COALESCE(SUM(l.lineTotal), 0),
+                   COALESCE(SUM(l.returnedQuantity * l.unitPrice), 0)
+            FROM InvoiceLineEntity l JOIN l.invoice i JOIN ProductEntity p ON p.id = l.productId
+            WHERE i.status IN ('DRAFT', 'PAID', 'PENDING_PAYMENT', 'PARTIALLY_PAID', 'FULLY_RETURNED')
+            AND (:dateFrom IS NULL OR i.issueDate >= :dateFrom)
+            AND (:dateTo IS NULL OR i.issueDate <= :dateTo)
+            AND p.categoryId IN :categoryIds
+            GROUP BY l.productId
+            ORDER BY SUM(l.quantity) DESC, SUM(l.lineTotal) DESC
+            """)
+    List<Object[]> findBestSellersByCategory(
             @Param("dateFrom") LocalDate dateFrom,
             @Param("dateTo") LocalDate dateTo,
             @Param("categoryIds") List<UUID> categoryIds,

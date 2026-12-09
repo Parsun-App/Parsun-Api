@@ -33,9 +33,14 @@ public class TopProductsReportQueryAdapter
                 ? PageRequest.of(0, filter.limit())
                 : Pageable.unpaged();
 
-        List<TopProductReportRow> rows = repository
-                .findBestSellers(filter.dateFrom(), filter.dateTo(),
-                        emptyToNull(filter.categoryIds()), pageable)
+        List<UUID> categoryIds = emptyToNull(filter.categoryIds());
+        var page = categoryIds == null
+                ? repository.findBestSellers(filter.dateFrom(),
+                        filter.dateTo(), pageable)
+                : repository.findBestSellersByCategory(filter.dateFrom(),
+                        filter.dateTo(), categoryIds, pageable);
+
+        List<TopProductReportRow> rows = page
                 .stream().map(this::row).toList();
 
         List<UUID> productIds = rows.stream()
