@@ -110,6 +110,13 @@ public class CreateQuoteUseCase {
             QuoteLine line = new QuoteLine(product.id(), product.name(),
                     product.code(), product.categoryId(),
                     lineRequest.quantity(), lineRequest.unitPrice());
+            line.applyLot(product.sellByLot(), product.lotType(),
+                    product.unitsPerLot(),
+                    product.sellByLot() && product.unitsPerLot() != null
+                            ? lineRequest.quantity()
+                                    .multiply(BigDecimal
+                                            .valueOf(product.unitsPerLot()))
+                            : lineRequest.quantity());
             List<CreateQuoteRequest.WarehouseAllocationRequest> allocationRequests = lineRequest
                     .warehouseAllocations() == null
                             ? List.of()

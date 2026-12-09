@@ -61,7 +61,7 @@ class CreateQuoteUseCaseTest {
                 Optional.of(new ActorIdentityGateway.Actor(actorId, "Alex")));
         when(products.findProduct(productId)).thenReturn(
                 Optional.of(new QuoteProductCatalogGateway.ProductReference(
-                        productId, "P-1", "Product", categoryId)));
+                        productId, "P-1", "Product", categoryId, "UNIT", false, null, null)));
         when(warehouses.findById(warehouseId)).thenReturn(
                 Optional.of(new QuoteWarehouseGateway.Warehouse(warehouseId,
                         "Main", "Street")));
@@ -97,7 +97,7 @@ class CreateQuoteUseCaseTest {
         when(actors.findActor(actorId)).thenReturn(Optional.empty());
         when(products.findProduct(productId)).thenReturn(
                 Optional.of(new QuoteProductCatalogGateway.ProductReference(
-                        productId, "P-1", "Product", null)));
+                        productId, "P-1", "Product", null, "UNIT", false, null, null)));
         when(warehouses.findById(warehouseId)).thenReturn(
                 Optional.of(new QuoteWarehouseGateway.Warehouse(warehouseId,
                         "Main", null)));

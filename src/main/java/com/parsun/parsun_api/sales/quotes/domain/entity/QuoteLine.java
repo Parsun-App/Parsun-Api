@@ -20,6 +20,10 @@ public class QuoteLine {
     private BigDecimal quantity;
     private BigDecimal unitPrice;
     private BigDecimal lineTotal;
+    private boolean sellByLot;
+    private String lotType;
+    private Integer unitsPerLot;
+    private BigDecimal baseQuantity;
     private final List<QuoteAllocation> allocations;
 
     public QuoteLine(UUID productId, String productName, String productCode,
@@ -141,6 +145,26 @@ public class QuoteLine {
     }
     public BigDecimal getLineTotal() {
         return lineTotal;
+    }
+    public boolean isSellByLot() {
+        return sellByLot;
+    }
+    public String getLotType() {
+        return lotType;
+    }
+    public Integer getUnitsPerLot() {
+        return unitsPerLot;
+    }
+    public BigDecimal getBaseQuantity() {
+        return baseQuantity;
+    }
+    public void applyLot(boolean sellByLot, String lotType,
+            Integer unitsPerLot, BigDecimal baseQuantity) {
+        this.sellByLot = sellByLot;
+        this.lotType = sellByLot ? lotType : null;
+        this.unitsPerLot = sellByLot ? unitsPerLot : null;
+        this.baseQuantity = sellByLot && baseQuantity != null ? baseQuantity
+                : quantity;
     }
     public List<QuoteAllocation> getAllocations() {
         return Collections.unmodifiableList(allocations);

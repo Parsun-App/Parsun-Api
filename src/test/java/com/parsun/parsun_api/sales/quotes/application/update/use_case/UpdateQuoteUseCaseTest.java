@@ -57,7 +57,7 @@ class UpdateQuoteUseCaseTest {
         when(quotes.findById(quoteId)).thenReturn(Optional.of(quote));
         when(products.findProduct(productId)).thenReturn(
                 Optional.of(new QuoteProductCatalogGateway.ProductReference(
-                        productId, "P-1", "Product", categoryId)));
+                        productId, "P-1", "Product", categoryId, "UNIT", false, null, null)));
         when(warehouses.findById(warehouseId)).thenReturn(
                 Optional.of(new QuoteWarehouseGateway.Warehouse(warehouseId,
                         "Main", "Address")));

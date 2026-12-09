@@ -6,7 +6,8 @@ import java.util.UUID;
 
 public record QuoteLineDetailResponse(UUID id, UUID productId,
         String productName, String productCode, BigDecimal quantity,
-        BigDecimal unitPrice, BigDecimal lineTotal,
+        BigDecimal unitPrice, BigDecimal lineTotal, boolean sellByLot,
+        String lotType, Integer unitsPerLot, BigDecimal baseQuantity,
         List<QuoteAllocationDetailResponse> allocations,
         List<WarehouseStockInfoResponse> warehouseStocks) {
 }

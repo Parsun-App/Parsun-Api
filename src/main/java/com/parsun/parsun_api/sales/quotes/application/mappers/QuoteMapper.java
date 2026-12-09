@@ -75,7 +75,9 @@ public class QuoteMapper {
         return new QuoteLineDetailResponse(line.getId().value(),
                 line.getProductId(), line.getProductName(),
                 line.getProductCode(), line.getQuantity(), line.getUnitPrice(),
-                line.getLineTotal(), allocationResponses, warehouseStocks);
+                line.getLineTotal(), line.isSellByLot(), line.getLotType(),
+                line.getUnitsPerLot(), line.getBaseQuantity(),
+                allocationResponses, warehouseStocks);
     }
 
     private static QuoteAllocationDetailResponse toAllocationDetailResponse(
