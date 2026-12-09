@@ -147,9 +147,16 @@ public class CreateInvoiceUseCase {
                                 "Product not found: " + line.productId()));
                 List<InvoiceLineAllocation> allocations = applyStockAllocations(
                         line, product.id());
-                return InvoiceLine.create(product.id(), product.name(),
-                        product.code(), line.quantity(), line.unitPrice(),
-                        allocations);
+                InvoiceLine invoiceLine = InvoiceLine.create(product.id(),
+                        product.name(), product.code(), line.quantity(),
+                        line.unitPrice(), allocations);
+                invoiceLine.applyLot(product.sellByLot(), product.lotType(),
+                        product.unitsPerLot(),
+                        product.sellByLot() && product.unitsPerLot() != null
+                                ? line.quantity().multiply(java.math.BigDecimal
+                                        .valueOf(product.unitsPerLot()))
+                                : line.quantity());
+                return invoiceLine;
             }).toList();
         }
 
