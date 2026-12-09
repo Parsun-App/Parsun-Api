@@ -68,7 +68,8 @@ class ListProductsUseCaseTest {
         ProductListResponse listResponse = new ProductListResponse(
                 product.getId().toString(), product.getCode(),
                 product.getName(), categoryId.toString(), "Electronics", false,
-                true, new BigDecimal("10.00"), List.of(), true);
+                true, new BigDecimal("10.00"), BigDecimal.ZERO, "UNIT", false,
+                null, null, List.of(), true);
 
         PageResponse<Product> page = new PageResponse<>(List.of(product), 1L, 1,
                 10, 0, true, true, false);
