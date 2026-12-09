@@ -55,6 +55,8 @@ public class LocalSalesProductCatalogQuery implements SalesProductCatalogQuery {
                         product.categoryName(), product.composite(),
                         product.active(), product.photo(),
                         product.customerPrice(), product.totalStock(),
+                        product.baseUnit(), product.sellByLot(),
+                        product.lotType(), product.unitsPerLot(),
                         product.stock().stream().map(
                                 stock -> new SalesProductCatalogEntry.Stock(
                                         UUID.fromString(stock.warehouseId()),

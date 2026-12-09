@@ -43,6 +43,8 @@ public class LocalOrderProductCatalogAdapter
                 product.categoryId(), product.categoryName(),
                 product.composite(), product.active(), product.photo(),
                 product.customerPrice(), product.totalStock(),
+                product.baseUnit(), product.sellByLot(), product.lotType(),
+                product.unitsPerLot(),
                 product.stock().stream()
                         .map(stock -> new Stock(stock.warehouseId(),
                                 stock.warehouseCode(), stock.warehouseName(),

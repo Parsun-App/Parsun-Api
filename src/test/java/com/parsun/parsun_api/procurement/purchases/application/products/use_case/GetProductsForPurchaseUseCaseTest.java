@@ -23,7 +23,8 @@ class GetProductsForPurchaseUseCaseTest {
                 .thenReturn(new PageResponse<>(
                         List.of(new PurchaseProductCatalogGateway.Entry(
                                 productId, "P-1", "Tea", categoryId, "Drinks",
-                                true, new BigDecimal("7.50"))),
+                                true, new BigDecimal("7.50"), "UNIT", false,
+                                null, null)),
                         12, 3, 5, 2, false, true, false));
         when(warehouses.activeWarehouses()).thenReturn(List.of(
                 new PurchaseWarehouseGateway.Warehouse(first, "W-1", "First"),

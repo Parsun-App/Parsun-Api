@@ -22,6 +22,7 @@ public interface QuoteProductCatalogGateway {
 
     record ProductEntry(UUID id, String code, String name, UUID categoryId,
             String categoryName, boolean composite, boolean active,
-            String photo, BigDecimal customerPrice) {
+            String photo, BigDecimal customerPrice, String baseUnit,
+            boolean sellByLot, String lotType, Integer unitsPerLot) {
     }
 }
