@@ -23,6 +23,7 @@ public interface MovementsReportJpaRepository
               p.code as sku,
               sm.movement_type as movementType,
               sm.quantity as quantity,
+              p.base_unit as baseUnit,
               sm.previous_stock as previousStock,
               sm.new_stock as newStock,
               sm.notes as notes,
