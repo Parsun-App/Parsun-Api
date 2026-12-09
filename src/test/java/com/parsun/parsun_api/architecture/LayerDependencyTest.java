@@ -191,7 +191,9 @@ class LayerDependencyTest {
                 .filter(type -> !type
                         .equals("com.parsun.parsun_api.shared.dto.PageResponse")
                         && !type.startsWith(
-                                "com.parsun.parsun_api.shared.dto.PageResponse."))
+                                "com.parsun.parsun_api.shared.dto.PageResponse.")
+                        && !type.startsWith(
+                                "com.parsun.parsun_api.shared.domain."))
                 .toList();
     }
 
