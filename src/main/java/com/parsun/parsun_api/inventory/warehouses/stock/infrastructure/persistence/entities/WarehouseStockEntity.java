@@ -42,7 +42,7 @@ public class WarehouseStockEntity {
     private BigDecimal reserved;
 
     @Column(name = "minimum_stock", nullable = false, precision = 15, scale = 4)
-    private BigDecimal minimumStock;
+    private BigDecimal minimumStock = BigDecimal.ZERO;
 
     @Column(name = "last_movement_at")
     private LocalDateTime lastMovementAt;
@@ -57,7 +57,9 @@ public class WarehouseStockEntity {
         e.productId = s.getProductId();
         e.quantity = s.getQuantity();
         e.reserved = s.getReserved();
-        e.minimumStock = s.getMinimumStock();
+        e.minimumStock = s.getMinimumStock() != null
+                ? s.getMinimumStock()
+                : BigDecimal.ZERO;
         e.lastMovementAt = s.getLastMovementAt();
         e.updatedAt = s.getUpdatedAt();
         return e;
@@ -66,7 +68,9 @@ public class WarehouseStockEntity {
     public void updateFromDomain(WarehouseStock s) {
         this.quantity = s.getQuantity();
         this.reserved = s.getReserved();
-        this.minimumStock = s.getMinimumStock();
+        this.minimumStock = s.getMinimumStock() != null
+                ? s.getMinimumStock()
+                : BigDecimal.ZERO;
         this.lastMovementAt = s.getLastMovementAt();
         this.updatedAt = s.getUpdatedAt();
     }
