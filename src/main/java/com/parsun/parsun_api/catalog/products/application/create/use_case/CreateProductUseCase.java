@@ -18,6 +18,8 @@ import com.parsun.parsun_api.catalog.products.domain.entity.Product;
 import com.parsun.parsun_api.catalog.products.domain.entity.ProductComponent;
 import com.parsun.parsun_api.catalog.products.domain.repository.ProductRepository;
 import com.parsun.parsun_api.catalog.products.domain.valueobjects.LotType;
+
+import java.math.BigDecimal;
 import com.parsun.parsun_api.catalog.products.domain.valueobjects.ProductPrice;
 import com.parsun.parsun_api.shared.domain.valueobjects.UnitOfMeasure;
 import org.springframework.transaction.annotation.Transactional;
@@ -89,7 +91,7 @@ public class CreateProductUseCase {
                 Boolean.TRUE.equals(request.composite()), baseUnit,
                 Boolean.TRUE.equals(request.sellByLot()),
                 LotType.fromOrNull(request.lotType()), request.unitsPerLot(),
-                request.purchasePrice(), request.taxRate());
+                request.purchasePrice());
 
         product.setProductPrices(productPrices);
 

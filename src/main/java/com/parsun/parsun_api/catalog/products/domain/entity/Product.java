@@ -27,7 +27,6 @@ public class Product {
     private boolean active;
     private String photo;
     private BigDecimal purchasePrice;
-    private BigDecimal taxRate;
     private List<ProductComponent> components;
     private List<ProductPrice> productPrices;
     private final LocalDateTime createdAt;
@@ -37,7 +36,7 @@ public class Product {
             UUID categoryId, boolean composite, UnitOfMeasure baseUnit,
             boolean sellByLot, LotType lotType, Integer unitsPerLot,
             boolean active, String photo, BigDecimal purchasePrice,
-            BigDecimal taxRate, List<ProductComponent> components,
+            List<ProductComponent> components,
             List<ProductPrice> productPrices, LocalDateTime createdAt,
             LocalDateTime updatedAt) {
         validateCode(code);
@@ -56,7 +55,6 @@ public class Product {
         this.active = active;
         this.photo = photo;
         this.purchasePrice = purchasePrice;
-        this.taxRate = taxRate == null ? BigDecimal.ZERO : taxRate;
         this.components = new ArrayList<>(
                 components != null ? components : List.of());
         this.productPrices = new ArrayList<>(
@@ -68,18 +66,17 @@ public class Product {
     public static Product create(String code, String name, String description,
             UUID categoryId, boolean composite, BigDecimal purchasePrice) {
         return create(code, name, description, categoryId, composite,
-                UnitOfMeasure.UNIT, false, null, null, purchasePrice,
-                BigDecimal.ZERO);
+                UnitOfMeasure.UNIT, false, null, null, purchasePrice);
     }
 
     public static Product create(String code, String name, String description,
             UUID categoryId, boolean composite, UnitOfMeasure baseUnit,
             boolean sellByLot, LotType lotType, Integer unitsPerLot,
-            BigDecimal purchasePrice, BigDecimal taxRate) {
+            BigDecimal purchasePrice) {
         LocalDateTime now = LocalDateTime.now();
         return new Product(null, code, name, description, categoryId, composite,
                 baseUnit, sellByLot, lotType, unitsPerLot, true, null,
-                purchasePrice, taxRate, List.of(), List.of(), now, now);
+                purchasePrice, List.of(), List.of(), now, now);
     }
 
     public static Product reconstitute(UUID id, String code, String name,
@@ -89,7 +86,7 @@ public class Product {
             LocalDateTime createdAt, LocalDateTime updatedAt) {
         return reconstitute(id, code, name, description, categoryId, composite,
                 UnitOfMeasure.UNIT, false, null, null, active, photo,
-                purchasePrice, BigDecimal.ZERO, components, productPrices,
+                purchasePrice, components, productPrices,
                 createdAt, updatedAt);
     }
 
@@ -97,29 +94,22 @@ public class Product {
             String description, UUID categoryId, boolean composite,
             UnitOfMeasure baseUnit, boolean sellByLot, LotType lotType,
             Integer unitsPerLot, boolean active, String photo,
-            BigDecimal purchasePrice, BigDecimal taxRate,
+            BigDecimal purchasePrice,
             List<ProductComponent> components, List<ProductPrice> productPrices,
             LocalDateTime createdAt, LocalDateTime updatedAt) {
         return new Product(id, code, name, description, categoryId, composite,
                 baseUnit, sellByLot, lotType, unitsPerLot, active, photo,
-                purchasePrice, taxRate, components, productPrices, createdAt,
+                purchasePrice, components, productPrices, createdAt,
                 updatedAt);
     }
 
     public void update(String name, String description, UUID categoryId,
             BigDecimal purchasePrice, Boolean active) {
-        update(name, description, categoryId, purchasePrice, this.taxRate,
-                active);
-    }
-
-    public void update(String name, String description, UUID categoryId,
-            BigDecimal purchasePrice, BigDecimal taxRate, Boolean active) {
         validateName(name);
         this.name = name.trim();
         this.description = description;
         this.categoryId = categoryId;
         this.purchasePrice = purchasePrice;
-        this.taxRate = taxRate == null ? BigDecimal.ZERO : taxRate;
         if (active != null)
             this.active = active;
         this.updatedAt = LocalDateTime.now();
@@ -253,9 +243,6 @@ public class Product {
     }
     public BigDecimal getPurchasePrice() {
         return purchasePrice;
-    }
-    public BigDecimal getTaxRate() {
-        return taxRate;
     }
     public List<ProductComponent> getComponents() {
         return Collections.unmodifiableList(components);

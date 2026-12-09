@@ -29,8 +29,6 @@ public record UpdateProductRequest(
 
         Boolean active,
 
-        BigDecimal taxRate,
-
         Boolean sellByLot,
 
         @Size(max = 20, message = "Lot type cannot exceed 20 characters") String lotType,
@@ -41,7 +39,7 @@ public record UpdateProductRequest(
             List<ComponentRequest> components,
             List<ProductPriceRequest> productPrices, Boolean active) {
         this(name, description, categoryId, purchasePrice, composite,
-                components, productPrices, active, null, null, null, null);
+                components, productPrices, active, null, null, null);
     }
 
     public record ComponentRequest(

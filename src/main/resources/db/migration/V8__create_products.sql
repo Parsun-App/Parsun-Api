@@ -9,7 +9,6 @@ CREATE TABLE `products` (
   `sell_by_lot` tinyint(1) NOT NULL DEFAULT '0',
   `lot_type` varchar(20) DEFAULT NULL,
   `units_per_lot` int DEFAULT NULL,
-  `tax_rate` decimal(5,2) NOT NULL DEFAULT '0.00',
   `purchase_price` decimal(15,2) DEFAULT NULL,
   `active` tinyint(1) NOT NULL DEFAULT '1',
   `photo` varchar(500) DEFAULT NULL,

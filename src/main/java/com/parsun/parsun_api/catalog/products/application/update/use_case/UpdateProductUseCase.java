@@ -84,7 +84,7 @@ public class UpdateProductUseCase {
 
         product.update(request.name(), request.description(),
                 request.categoryId(), request.purchasePrice(),
-                request.taxRate(), request.active());
+                request.active());
 
         if (request.sellByLot() != null || request.lotType() != null
                 || request.unitsPerLot() != null) {

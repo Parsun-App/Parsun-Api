@@ -36,16 +36,14 @@ public record CreateProductRequest(
 
         @Size(max = 20, message = "Lot type cannot exceed 20 characters") String lotType,
 
-        Integer unitsPerLot,
-
-        @DecimalMin(value = "0.0", message = "Tax rate must be non-negative") BigDecimal taxRate) {
+        Integer unitsPerLot) {
     public CreateProductRequest(String code, String name, String description,
             UUID categoryId, Boolean composite, BigDecimal purchasePrice,
             List<ComponentRequest> components,
             List<ProductPriceRequest> productPrices) {
         this(code, name, description, categoryId, composite, purchasePrice,
                 components, productPrices, UnitOfMeasure.UNIT, false, null,
-                null, BigDecimal.ZERO);
+                null);
     }
 
     public record ComponentRequest(

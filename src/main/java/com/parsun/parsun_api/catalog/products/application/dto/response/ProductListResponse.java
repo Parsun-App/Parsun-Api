@@ -5,7 +5,7 @@ import java.util.List;
 
 public record ProductListResponse(String id, String code, String name,
         String categoryId, String categoryName, boolean composite,
-        boolean active, BigDecimal purchasePrice, BigDecimal taxRate,
+        boolean active, BigDecimal purchasePrice,
         String baseUnit, boolean sellByLot, String lotType, Integer unitsPerLot,
         List<ProductPriceListItem> productPrices, boolean deletable,
         boolean lowStock) {

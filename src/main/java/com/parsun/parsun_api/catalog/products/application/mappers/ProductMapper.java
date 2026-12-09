@@ -24,7 +24,7 @@ public class ProductMapper {
                 product.getCode(), product.getName(),
                 product.getCategoryId().toString(), categoryName,
                 product.isComposite(), product.isActive(),
-                product.getPurchasePrice(), product.getTaxRate(),
+                product.getPurchasePrice(),
                 product.getBaseUnit().name(), product.isSellByLot(),
                 product.getLotType() != null ? product.getLotType().name()
                         : null,
@@ -72,7 +72,7 @@ public class ProductMapper {
                 product.getCategoryId().toString(), categoryName,
                 product.isComposite(), product.isActive(), deletable,
                 product.getPhoto(),
-                product.getPurchasePrice(), product.getTaxRate(),
+                product.getPurchasePrice(),
                 product.getBaseUnit().name(), product.isSellByLot(),
                 product.getLotType() != null ? product.getLotType().name()
                         : null,

@@ -64,9 +64,6 @@ public class ProductEntity {
     @Column(name = "units_per_lot")
     private Integer unitsPerLot;
 
-    @Column(name = "tax_rate", precision = 5, scale = 2, nullable = false)
-    private BigDecimal taxRate = BigDecimal.ZERO;
-
     @Column(name = "active", nullable = false)
     private boolean active;
 
@@ -104,7 +101,6 @@ public class ProductEntity {
                 ? product.getLotType().name()
                 : null;
         entity.unitsPerLot = product.getUnitsPerLot();
-        entity.taxRate = product.getTaxRate();
         entity.active = product.isActive();
         entity.photo = product.getPhoto();
         entity.purchasePrice = product.getPurchasePrice();
@@ -139,7 +135,6 @@ public class ProductEntity {
                 ? product.getLotType().name()
                 : null;
         this.unitsPerLot = product.getUnitsPerLot();
-        this.taxRate = product.getTaxRate();
         this.active = product.isActive();
         this.photo = product.getPhoto();
         this.purchasePrice = product.getPurchasePrice();
@@ -160,7 +155,7 @@ public class ProductEntity {
                         ? UnitOfMeasure.fromOrNull(baseUnit)
                         : UnitOfMeasure.UNIT,
                 sellByLot, LotType.fromOrNull(lotType), unitsPerLot, active,
-                photo, purchasePrice, taxRate, domainComponents, domainPrices,
-                createdAt, updatedAt);
+                photo, purchasePrice, domainComponents,
+                domainPrices, createdAt, updatedAt);
     }
 }
