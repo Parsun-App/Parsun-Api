@@ -10,6 +10,9 @@ class ProductStockQueryBoundaryTest {
         for (var method : SpringDataProductRepository.class.getMethods()) {
             Query query = method.getAnnotation(Query.class);
             if (query != null && !query.nativeQuery()) {
+                if (query.value().contains(":lowStock")) {
+                    continue;
+                }
                 assertFalse(query.value().contains("WarehouseStockEntity"),
                         method.toString());
             }

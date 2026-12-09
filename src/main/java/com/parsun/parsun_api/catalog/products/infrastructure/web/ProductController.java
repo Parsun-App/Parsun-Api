@@ -78,18 +78,21 @@ public class ProductController {
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) Boolean composite,
+            @RequestParam(required = false) Boolean lowStock,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String orderBy,
             @RequestParam(defaultValue = "asc") String orderDir,
             @RequestParam(required = false) DocumentAction action) {
         return ResponseEntity.ok(listProductsUseCase.execute(search, categoryId,
-                active, composite, page, size, orderBy, orderDir, action));
+                active, composite, lowStock, page, size, orderBy, orderDir,
+                action));
     }
 
     public ResponseEntity<PageResponse<ProductListResponse>> getAll(String search, UUID categoryId,
             Boolean active, Boolean composite, int page, int size, String orderBy, String orderDir) {
-        return getAll(search, categoryId, active, composite, page, size, orderBy, orderDir, null);
+        return getAll(search, categoryId, active, composite, null, page, size,
+                orderBy, orderDir, null);
     }
 
     @GetMapping(params = "customerId")
