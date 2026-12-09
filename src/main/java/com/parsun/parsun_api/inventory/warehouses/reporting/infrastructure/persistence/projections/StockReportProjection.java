@@ -8,4 +8,5 @@ public interface StockReportProjection {
     String getSku();
     String getCategoryName();
     BigDecimal getQuantity();
+    String getBaseUnit();
 }
