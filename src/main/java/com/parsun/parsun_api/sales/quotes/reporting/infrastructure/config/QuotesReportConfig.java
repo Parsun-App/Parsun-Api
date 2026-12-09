@@ -1,4 +1,5 @@
 package com.parsun.parsun_api.sales.quotes.reporting.infrastructure.config;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
 import com.parsun.parsun_api.sales.quotes.reporting.application.ports.out.QuoteReportQueryGateway;
 import com.parsun.parsun_api.sales.quotes.reporting.application.ports.out.QuotePdfPort;
@@ -14,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class QuotesReportConfig {
     @Bean
-    public QuotePdfPort quotePdfPort(PdfBranding branding) {
-        return new QuotePdfGenerator(branding);
+    public QuotePdfPort quotePdfPort(PdfBranding branding, CompanyFeatureFlags flags) {
+        return new QuotePdfGenerator(branding, flags);
     }
     @Bean
     public QuotesReportPdfPort quotesReportPdfPort(PdfBranding branding) {
