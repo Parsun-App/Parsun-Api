@@ -49,6 +49,7 @@ public class InvoiceLine {
         this.productName = productName;
         this.productCode = productCode;
         this.quantity = quantity;
+        this.baseQuantity = quantity;
         this.unitPrice = unitPrice;
         this.lineTotal = quantity.multiply(unitPrice);
         this.returnedQuantity = returnedQuantity != null

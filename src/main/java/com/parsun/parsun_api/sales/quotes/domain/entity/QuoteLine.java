@@ -56,6 +56,7 @@ public class QuoteLine {
         this.productCode = productCode;
         this.categoryId = categoryId;
         this.quantity = quantity;
+        this.baseQuantity = quantity;
         this.unitPrice = unitPrice;
         this.lineTotal = quantity.multiply(unitPrice);
         this.allocations = new ArrayList<>();

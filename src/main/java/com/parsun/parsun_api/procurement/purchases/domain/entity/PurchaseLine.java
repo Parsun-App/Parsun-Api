@@ -47,6 +47,7 @@ public class PurchaseLine {
         this.productName = productName;
         this.productCode = productCode;
         this.quantity = quantity;
+        this.baseQuantity = quantity;
         this.unitCost = unitCost;
         this.lineTotal = quantity.multiply(unitCost);
         this.allocations = allocations != null
