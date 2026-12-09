@@ -48,6 +48,14 @@ public interface SpringDataWarehouseStockRepository
 
     List<WarehouseStockEntity> findAllByProductIdIn(Set<UUID> productIds);
 
+    @Query("""
+            SELECT DISTINCT ws.productId FROM WarehouseStockEntity ws
+            WHERE ws.quantity > 0
+              AND ((ws.minimumStock > 0 AND ws.quantity <= ws.minimumStock)
+                   OR (ws.minimumStock = 0 AND ws.quantity <= 5))
+            """)
+    Set<UUID> findLowStockProductIds();
+
     boolean existsByProductId(UUID productId);
 
     @Modifying
