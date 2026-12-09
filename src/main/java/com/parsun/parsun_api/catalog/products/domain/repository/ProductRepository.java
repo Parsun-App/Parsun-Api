@@ -14,8 +14,9 @@ public interface ProductRepository {
     boolean existsByCodeAndIdNot(String code, UUID id);
     boolean existsByCategoryId(UUID categoryId);
     PageResponse<Product> findAllWithFilters(String search, UUID categoryId,
-            Boolean active, Boolean composite, int page, int size,
-            String orderBy, String orderDir);
+            Boolean active, Boolean composite, Boolean lowStock,
+            Set<UUID> lowStockProductIds, int page, int size, String orderBy,
+            String orderDir);
     PageResponse<Product> findAllForOrder(String search, UUID categoryId,
             Boolean composite, Boolean withStock, Set<UUID> allowedWarehouseIds,
             int page, int size);

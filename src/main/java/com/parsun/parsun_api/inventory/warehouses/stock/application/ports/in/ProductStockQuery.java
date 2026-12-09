@@ -9,6 +9,15 @@ public interface ProductStockQuery {
     List<Stock> findByProductId(UUID productId);
     record Stock(UUID warehouseId, String warehouseCode, String warehouseName,
             boolean warehouseExists, BigDecimal quantity, BigDecimal reserved,
-            BigDecimal available, LocalDateTime lastMovementAt) {
+            BigDecimal available, BigDecimal minimumStock,
+            LocalDateTime lastMovementAt) {
+        public Stock(UUID warehouseId, String warehouseCode,
+                String warehouseName, boolean warehouseExists,
+                BigDecimal quantity, BigDecimal reserved, BigDecimal available,
+                LocalDateTime lastMovementAt) {
+            this(warehouseId, warehouseCode, warehouseName, warehouseExists,
+                    quantity, reserved, available, BigDecimal.ZERO,
+                    lastMovementAt);
+        }
     }
 }

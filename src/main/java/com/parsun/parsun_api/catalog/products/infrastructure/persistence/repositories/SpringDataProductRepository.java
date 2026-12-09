@@ -42,6 +42,42 @@ public interface SpringDataProductRepository
             @Param("composite") Boolean composite, Pageable pageable);
 
     @Query("""
+            SELECT p FROM ProductEntity p
+            WHERE (:search IS NULL
+                   OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND (:categoryId IS NULL OR p.categoryId = :categoryId)
+            AND (:active IS NULL OR p.active = :active)
+            AND (:composite IS NULL OR p.composite = :composite)
+            AND p.id IN :productIds
+            """)
+    Page<ProductEntity> findAllWithFiltersWithLowStock(
+            @Param("search") String search,
+            @Param("categoryId") UUID categoryId,
+            @Param("active") Boolean active,
+            @Param("composite") Boolean composite,
+            @Param("productIds") Collection<UUID> productIds,
+            Pageable pageable);
+
+    @Query("""
+            SELECT p FROM ProductEntity p
+            WHERE (:search IS NULL
+                   OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND (:categoryId IS NULL OR p.categoryId = :categoryId)
+            AND (:active IS NULL OR p.active = :active)
+            AND (:composite IS NULL OR p.composite = :composite)
+            AND p.id NOT IN :productIds
+            """)
+    Page<ProductEntity> findAllWithFiltersWithoutLowStock(
+            @Param("search") String search,
+            @Param("categoryId") UUID categoryId,
+            @Param("active") Boolean active,
+            @Param("composite") Boolean composite,
+            @Param("productIds") Collection<UUID> productIds,
+            Pageable pageable);
+
+    @Query("""
             SELECT DISTINCT p FROM ProductEntity p
             LEFT JOIN FETCH p.components
             WHERE p.id = :id

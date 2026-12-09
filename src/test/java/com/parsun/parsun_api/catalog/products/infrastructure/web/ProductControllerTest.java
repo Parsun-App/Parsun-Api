@@ -94,16 +94,16 @@ class ProductControllerTest {
         PageResponse<ProductListResponse> pageResponse = new PageResponse<>(
                 List.of(product), 1L, 1, 10, 0, true, true, false);
 
-        when(listProductsUseCase.execute(any(), any(), any(), any(), anyInt(),
-                anyInt(), anyString(), anyString(), any())).thenReturn(pageResponse);
+        when(listProductsUseCase.execute(any(), any(), any(), any(), any(),
+                anyInt(), anyInt(), anyString(), anyString(), any())).thenReturn(pageResponse);
 
         ResponseEntity<PageResponse<ProductListResponse>> result = productController
                 .getAll(null, null, null, null, 0, 10, "name", "asc");
 
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertEquals(1, result.getBody().content().size());
-        verify(listProductsUseCase).execute(null, null, null, null, 0, 10,
-                "name", "asc", null);
+        verify(listProductsUseCase).execute(null, null, null, null, null, 0,
+                10, "name", "asc", null);
     }
 
     @Test
@@ -112,16 +112,16 @@ class ProductControllerTest {
         PageResponse<ProductListResponse> emptyPage = new PageResponse<>(
                 List.of(), 0L, 0, 10, 0, true, true, true);
 
-        when(listProductsUseCase.execute(any(), any(), any(), any(), anyInt(),
-                anyInt(), anyString(), anyString(), any())).thenReturn(emptyPage);
+        when(listProductsUseCase.execute(any(), any(), any(), any(), any(),
+                anyInt(), anyInt(), anyString(), anyString(), any())).thenReturn(emptyPage);
 
         ResponseEntity<PageResponse<ProductListResponse>> result = productController
                 .getAll(null, null, null, null, 0, 10, "name", "asc");
 
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertTrue(result.getBody().content().isEmpty());
-        verify(listProductsUseCase).execute(null, null, null, null, 0, 10,
-                "name", "asc", null);
+        verify(listProductsUseCase).execute(null, null, null, null, null, 0,
+                10, "name", "asc", null);
     }
 
     @Test

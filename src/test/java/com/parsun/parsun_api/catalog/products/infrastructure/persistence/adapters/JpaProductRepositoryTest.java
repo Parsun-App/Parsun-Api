@@ -416,7 +416,7 @@ class JpaProductRepositoryTest {
                     any(), any(PageRequest.class))).thenReturn(entityPage);
 
             PageResponse<Product> result = adapter.findAllWithFilters(null,
-                    null, null, null, 0, 20, "name", "asc");
+                    null, null, null, null, null, 0, 20, "name", "asc");
 
             assertNotNull(result);
             assertEquals(1, result.totalElements());
@@ -445,7 +445,7 @@ class JpaProductRepositoryTest {
                     any(), any(PageRequest.class))).thenReturn(entityPage);
 
             PageResponse<Product> result = adapter.findAllWithFilters(
-                    "NonExistent", null, true, false, 0, 20, "name", "asc");
+                    "NonExistent", null, true, false, null, null, 0, 20, "name", "asc");
 
             assertNotNull(result);
             assertTrue(result.empty());
@@ -475,7 +475,7 @@ class JpaProductRepositoryTest {
                     any(), pageCaptor.capture())).thenReturn(entityPage);
 
             PageResponse<Product> result = adapter.findAllWithFilters(null,
-                    null, null, null, 0, 20, "invalid", "asc");
+                    null, null, null, null, null, 0, 20, "invalid", "asc");
 
             PageRequest captured = pageCaptor.getValue();
             Sort.Order sortOrder = captured.getSort().iterator().next();
@@ -504,7 +504,7 @@ class JpaProductRepositoryTest {
                     any(), pageCaptor.capture())).thenReturn(entityPage);
 
             PageResponse<Product> result = adapter.findAllWithFilters(null,
-                    null, null, null, 0, 20, "name", "desc");
+                    null, null, null, null, null, 0, 20, "name", "desc");
 
             PageRequest captured = pageCaptor.getValue();
             Sort.Order sortOrder = captured.getSort().iterator().next();

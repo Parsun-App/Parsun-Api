@@ -57,9 +57,10 @@ public class ProductConfig {
     public ListProductsUseCase listProductsUseCase(
             ProductRepository productRepository,
             ProductCategoryGateway categoryRepository,
-            ProductMapper productMapper) {
+            ProductMapper productMapper,
+            com.parsun.parsun_api.catalog.products.application.ports.out.ProductLowStockGateway lowStockGateway) {
         return new ListProductsUseCase(productRepository, categoryRepository,
-                productMapper);
+                productMapper, lowStockGateway);
     }
 
     @Bean

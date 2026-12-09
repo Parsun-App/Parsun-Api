@@ -8,11 +8,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 public interface SpringDataWarehouseRepository
         extends
             JpaRepository<WarehouseEntity, UUID> {
+
+    interface WarehouseOptionProjection {
+        UUID getId();
+
+        String getName();
+    }
 
     boolean existsByCode(String code);
 
@@ -26,6 +33,14 @@ public interface SpringDataWarehouseRepository
             """)
     Page<WarehouseEntity> findAllWithFilters(@Param("search") String search,
             @Param("active") Boolean active, Pageable pageable);
+
+    @Query("""
+            SELECT w.id AS id, w.name AS name FROM WarehouseEntity w
+            WHERE (:active IS NULL OR w.active = :active)
+            ORDER BY w.name ASC
+            """)
+    List<WarehouseOptionProjection> findOptions(
+            @Param("active") Boolean active);
 
     @Query(value = """
             SELECT BIN_TO_UUID(ws.warehouse_id) FROM warehouse_stock ws

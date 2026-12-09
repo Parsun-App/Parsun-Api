@@ -109,6 +109,11 @@ public class JpaWarehouseStockRepository implements WarehouseStockRepository {
     }
 
     @Override
+    public Set<UUID> findLowStockProductIds() {
+        return springDataRepository.findLowStockProductIds();
+    }
+
+    @Override
     public boolean existsByProductId(UUID productId) {
         return springDataRepository.existsByProductId(productId);
     }

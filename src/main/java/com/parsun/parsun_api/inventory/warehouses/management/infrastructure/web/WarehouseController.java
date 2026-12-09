@@ -6,6 +6,7 @@ import com.parsun.parsun_api.inventory.warehouses.management.application.create.
 import com.parsun.parsun_api.inventory.warehouses.management.application.update.request.UpdateWarehouseRequest;
 import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseDetailResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseListResponse;
+import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseOptionResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.application.create.use_case.CreateWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.delete.use_case.DeleteWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.queries.use_case.GetWarehouseUseCase;
@@ -73,6 +74,13 @@ public class WarehouseController {
     public ResponseEntity<PageResponse<WarehouseListResponse>> list(String search, Boolean active,
             int page, int size, String orderBy, String orderDir) {
         return list(search, active, page, size, orderBy, orderDir, null);
+    }
+
+    @GetMapping("/options")
+    @PreAuthorize("hasAuthority('INVENTORY_WAREHOUSES_VIEW_LIST')")
+    public ResponseEntity<java.util.List<WarehouseOptionResponse>> options(
+            @RequestParam(required = false) Boolean active) {
+        return ResponseEntity.ok(listWarehousesUseCase.executeOptions(active));
     }
 
     @PutMapping("/{id}")
