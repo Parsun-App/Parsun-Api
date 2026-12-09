@@ -34,7 +34,8 @@ class GetReceivablesSummaryUseCaseTest {
         ReceivablesSummaryResponse expected = new ReceivablesSummaryResponse(
                 new BigDecimal("50000.00"), 25L, 120L,
                 new BigDecimal("3000.00"), new BigDecimal("15000.00"),
-                LocalDateTime.now());
+                new BigDecimal("40000.00"), 90L, 20L,
+                new BigDecimal("10000.00"), 30L, 5L, LocalDateTime.now());
 
         when(receivablesRepository.findSummary()).thenReturn(expected);
 

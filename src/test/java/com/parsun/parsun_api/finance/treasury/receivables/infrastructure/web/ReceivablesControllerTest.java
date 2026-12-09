@@ -55,6 +55,7 @@ class ReceivablesControllerTest {
     void should_get_summary_and_return_200() {
         ReceivablesSummaryResponse response = new ReceivablesSummaryResponse(
                 BigDecimal.TEN, 5L, 10L, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ONE, 1L, 1L, BigDecimal.ZERO, 1L, 1L,
                 LocalDateTime.now());
 
         when(getReceivablesSummaryUseCase.execute()).thenReturn(response);
