@@ -199,12 +199,6 @@ public final class FastTablePdfRenderer {
             float total) {
         canvas.setStrokeColor(GRID_LINE).setLineWidth(0.3f);
         canvas.moveTo(MARGIN, y).lineTo(MARGIN + total, y).stroke();
-        float x = MARGIN;
-        for (float width : widths) {
-            x += width;
-            canvas.moveTo(x, y).lineTo(x, y + ROW_HEIGHT).stroke();
-        }
-        canvas.moveTo(MARGIN, y).lineTo(MARGIN, y + ROW_HEIGHT).stroke();
     }
 
     private static void drawFooter(PdfCanvas canvas, PageSize size,

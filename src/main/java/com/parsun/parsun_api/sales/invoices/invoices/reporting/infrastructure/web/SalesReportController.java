@@ -83,7 +83,7 @@ public class SalesReportController {
             @RequestParam(required = false) List<UUID> categoryIds,
             @RequestParam(required = false) Integer limit) {
         TopProductReportFilter filter = new TopProductReportFilter(dateFrom,
-                dateTo, categoryIds, (limit == null || limit <= 0) ? 100 : limit);
+                dateTo, categoryIds, limit);
         byte[] pdf = generateTopProductsReportPdfUseCase.execute(filter);
         String filename = "productos-mas-vendidos-" + LocalDate.now() + ".pdf";
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
@@ -100,7 +100,7 @@ public class SalesReportController {
             @RequestParam(required = false) List<UUID> categoryIds,
             @RequestParam(required = false) Integer limit) {
         TopProductReportFilter filter = new TopProductReportFilter(dateFrom,
-                dateTo, categoryIds, (limit == null || limit <= 0) ? 100 : limit);
+                dateTo, categoryIds, limit);
         byte[] excel = generateTopProductsReportExcelUseCase.execute(filter);
         String filename = "productos-mas-vendidos-" + LocalDate.now() + ".xlsx";
         return ResponseEntity.ok()
