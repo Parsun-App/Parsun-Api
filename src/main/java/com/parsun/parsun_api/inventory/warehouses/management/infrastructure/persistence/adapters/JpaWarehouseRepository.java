@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 import static java.util.stream.Collectors.toSet;
@@ -76,6 +77,14 @@ public class JpaWarehouseRepository implements WarehouseRepository {
         Page<WarehouseEntity> result = springDataRepository
                 .findAllWithFilters(search, active, pageable);
         return PageResponseMapper.from(result.map(WarehouseEntity::toDomain));
+    }
+
+    @Override
+    public List<WarehouseOption> findOptions(Boolean active) {
+        return springDataRepository.findOptions(active).stream()
+                .map(option -> new WarehouseOption(option.getId(),
+                        option.getName()))
+                .toList();
     }
 
     @Override

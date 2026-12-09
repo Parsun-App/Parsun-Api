@@ -4,6 +4,7 @@ import com.parsun.parsun_api.inventory.warehouses.management.infrastructure.pers
 
 import com.parsun.parsun_api.shared.dto.PageResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.domain.entity.Warehouse;
+import com.parsun.parsun_api.inventory.warehouses.management.domain.repository.WarehouseRepository;
 import com.parsun.parsun_api.inventory.warehouses.management.infrastructure.persistence.entities.WarehouseEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -446,6 +447,30 @@ class JpaWarehouseRepositoryTest {
             Sort.Order order = captured.getSort().getOrderFor("createdAt");
             assertNotNull(order);
             assertEquals(Sort.Direction.ASC, order.getDirection());
+        }
+    }
+
+    @Nested
+    @DisplayName("FindOptions")
+    class FindOptions {
+
+        @Test
+        void should_MapProjectionsToOptions() {
+            UUID id = UUID.randomUUID();
+            SpringDataWarehouseRepository.WarehouseOptionProjection projection = mock(
+                    SpringDataWarehouseRepository.WarehouseOptionProjection.class);
+            when(projection.getId()).thenReturn(id);
+            when(projection.getName()).thenReturn("Main Warehouse");
+            when(springDataRepository.findOptions(true))
+                    .thenReturn(List.of(projection));
+
+            List<WarehouseRepository.WarehouseOption> result = adapter
+                    .findOptions(true);
+
+            assertEquals(1, result.size());
+            assertEquals(id, result.get(0).id());
+            assertEquals("Main Warehouse", result.get(0).name());
+            verify(springDataRepository).findOptions(true);
         }
     }
 

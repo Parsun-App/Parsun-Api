@@ -5,6 +5,7 @@ import com.parsun.parsun_api.inventory.warehouses.management.application.create.
 import com.parsun.parsun_api.inventory.warehouses.management.application.update.request.UpdateWarehouseRequest;
 import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseDetailResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseListResponse;
+import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseOptionResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.application.create.use_case.CreateWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.delete.use_case.DeleteWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.queries.use_case.GetWarehouseUseCase;
@@ -132,6 +133,24 @@ class WarehouseControllerTest {
         assertNotNull(result.getBody());
         assertTrue(result.getBody().content().isEmpty());
         verify(listWarehousesUseCase).execute(null, null, 0, 20, "name", "asc", null);
+    }
+
+    @Test
+    @DisplayName("should list warehouse options")
+    void should_list_warehouse_options() {
+        String id = UUID.randomUUID().toString();
+        when(listWarehousesUseCase.executeOptions(true))
+                .thenReturn(List.of(new WarehouseOptionResponse(id, "Main")));
+
+        ResponseEntity<List<WarehouseOptionResponse>> result = warehouseController
+                .options(true);
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNotNull(result.getBody());
+        assertEquals(1, result.getBody().size());
+        assertEquals(id, result.getBody().get(0).id());
+        assertEquals("Main", result.getBody().get(0).name());
+        verify(listWarehousesUseCase).executeOptions(true);
     }
 
     @Test
