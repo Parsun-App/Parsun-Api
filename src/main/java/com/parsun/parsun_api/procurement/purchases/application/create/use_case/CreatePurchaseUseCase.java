@@ -75,9 +75,16 @@ public class CreatePurchaseUseCase {
                             a.quantity()))
                     .toList();
 
-            return PurchaseLine.create(product.id(), product.name(),
-                    product.code(), lineRequest.quantity(),
+            PurchaseLine line = PurchaseLine.create(product.id(),
+                    product.name(), product.code(), lineRequest.quantity(),
                     lineRequest.unitCost(), allocations);
+            line.applyLot(product.sellByLot(), product.lotType(),
+                    product.unitsPerLot(),
+                    product.sellByLot() && product.unitsPerLot() != null
+                            ? lineRequest.quantity().multiply(java.math.BigDecimal
+                                    .valueOf(product.unitsPerLot()))
+                            : lineRequest.quantity());
+            return line;
         }).toList();
 
         int year = LocalDate.now().getYear();
