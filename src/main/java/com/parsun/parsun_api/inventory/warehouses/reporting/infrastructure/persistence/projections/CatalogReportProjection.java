@@ -12,5 +12,6 @@ public interface CatalogReportProjection {
     String getWarehouseId();
     String getWarehouseName();
     BigDecimal getQuantity();
+    String getBaseUnit();
     Boolean getActive();
 }

@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.CatalogPdfPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.CatalogReportRepositoryPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.generate_catalog_pdf.use_case.GenerateCatalogPdfUseCase;
@@ -48,6 +49,6 @@ class WarehouseCatalogReportingConfigTest {
 
         assertNotNull(
                 config.catalogReportRepositoryPort(catalogReportJpaRepository));
-        assertNotNull(config.catalogPdfPort(new PdfBranding()));
+        assertNotNull(config.catalogPdfPort(new PdfBranding(), CompanyFeatureFlags.allEnabled()));
     }
 }
