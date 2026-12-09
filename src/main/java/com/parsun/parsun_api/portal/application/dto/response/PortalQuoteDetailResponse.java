@@ -14,7 +14,6 @@ public record PortalQuoteDetailResponse(
     String status,
     BigDecimal total,
     BigDecimal subtotal,
-    BigDecimal tax,
     String notes,
     LocalDate expiryDate,
     String orderNumber,

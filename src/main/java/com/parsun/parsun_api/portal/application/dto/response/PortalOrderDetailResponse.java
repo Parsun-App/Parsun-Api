@@ -13,7 +13,6 @@ public record PortalOrderDetailResponse(
     String status,
     BigDecimal total,
     BigDecimal subtotal,
-    BigDecimal tax,
     String notes,
     String createdByName,
     LocalDateTime createdAt,

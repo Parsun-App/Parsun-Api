@@ -33,8 +33,6 @@ public final class PortalQuoteMapper {
             .map(PortalQuoteMapper::toItemResponse)
             .toList();
 
-        BigDecimal tax = quote.getSubtotal().multiply(new BigDecimal("0.16"));
-
         return new PortalQuoteDetailResponse(
             quote.getId(),
             quote.getQuoteNumber().value(),
@@ -43,7 +41,6 @@ public final class PortalQuoteMapper {
             quote.getStatus().name(),
             quote.getSubtotal(),
             quote.getSubtotal(),
-            tax,
             quote.getNotes(),
             quote.getExpiryDate(),
             quote.getOrderNumber(),
