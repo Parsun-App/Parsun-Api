@@ -120,6 +120,8 @@ public class OrderMapper {
                 line.getId().value(), line.getProductId(),
                 line.getProductName(), line.getProductCode(),
                 line.getQuantity(), line.getUnitPrice(), line.getLineTotal(),
+                line.isSellByLot(), line.getLotType(), line.getUnitsPerLot(),
+                line.getBaseQuantity(),
                 allocationDetails, stockDetails);
     }
 }

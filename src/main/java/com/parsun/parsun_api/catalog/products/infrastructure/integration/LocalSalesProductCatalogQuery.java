@@ -26,7 +26,12 @@ public class LocalSalesProductCatalogQuery implements SalesProductCatalogQuery {
         return products.findById(productId)
                 .map(product -> new ProductReference(product.getId(),
                         product.getCode(), product.getName(),
-                        product.getCategoryId()));
+                        product.getCategoryId(), product.getBaseUnit().name(),
+                        product.isSellByLot(),
+                        product.getLotType() != null
+                                ? product.getLotType().name()
+                                : null,
+                        product.getUnitsPerLot()));
     }
 
     @Override
