@@ -1,7 +1,6 @@
 package com.parsun.parsun_api.sales.invoices.invoices.application.issue.validation;
 
 import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.ActorIdentityGateway;
-import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CustomerCreditGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.entity.Invoice;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.valueobjects.PaymentType;
@@ -13,12 +12,10 @@ import java.util.UUID;
 public class InvoiceIssueValidator {
     private final CustomerCreditGateway creditGuard;
     private final ActorIdentityGateway actors;
-    private final CashRegisterGateway cashRegister;
     public InvoiceIssueValidator(CustomerCreditGateway creditGuard,
-            ActorIdentityGateway actors, CashRegisterGateway cashRegister) {
+            ActorIdentityGateway actors) {
         this.creditGuard = creditGuard;
         this.actors = actors;
-        this.cashRegister = cashRegister;
     }
     public CashPaymentPlan validate(Invoice invoice,
             ActorIdentityGateway.Actor actor, String confirmationPassword,
@@ -59,9 +56,6 @@ public class InvoiceIssueValidator {
                 && paymentMethodId == null) {
             throw new IllegalArgumentException(
                     "Debe seleccionar un metodo de pago para el monto restante");
-        }
-        if (remaining.compareTo(BigDecimal.ZERO) > 0) {
-            cashRegister.requireOpenRegister();
         }
         return new CashPaymentPlan(balanceToUse, remaining);
     }

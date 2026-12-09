@@ -4,7 +4,6 @@ import com.parsun.parsun_api.platform.notifications.application.ports.in.Activit
 
 import com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.pay_partial_debt.request.PayPartialDebtRequest;
@@ -36,7 +35,6 @@ public class PayPartialDebtUseCase {
     private final PaymentAllocationRepository allocationRepository;
     private final PaymentInvoiceGateway invoices;
     private final PaymentCustomerGateway customers;
-    private final CashRegisterGateway cashRegister;
     private final PaymentAllocationService paymentAllocationService;
 
     private final ActivityNotificationRecorder activityNotifications;
@@ -44,7 +42,6 @@ public class PayPartialDebtUseCase {
     public PayPartialDebtUseCase(PaymentRepository paymentRepository,
             PaymentAllocationRepository allocationRepository,
             PaymentInvoiceGateway invoices, PaymentCustomerGateway customers,
-            CashRegisterGateway cashRegister,
             PaymentAllocationService paymentAllocationService,
             ActivityNotificationRecorder activityNotifications) {
         this.activityNotifications = activityNotifications != null
@@ -54,7 +51,6 @@ public class PayPartialDebtUseCase {
         this.allocationRepository = allocationRepository;
         this.invoices = invoices;
         this.customers = customers;
-        this.cashRegister = cashRegister;
         this.paymentAllocationService = paymentAllocationService;
     }
 
@@ -110,9 +106,6 @@ public class PayPartialDebtUseCase {
                     "Payment amount exceeds customer's outstanding debt");
         }
 
-        if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
-            cashRegister.requireOpenRegister();
-        }
         if (balanceUsed.compareTo(BigDecimal.ZERO) > 0) {
             customers.consumeInvoiceBalance(
                     new PaymentCustomerGateway.BalanceConsumption(customerId,
@@ -121,14 +114,13 @@ public class PayPartialDebtUseCase {
         }
 
         Map<UUID, BigDecimal> paidByInvoice = new java.util.LinkedHashMap<>();
-        List<CashRegisterGateway.Movement> cashMovements = new ArrayList<>();
         List<PaymentAllocation> newAllocations = new ArrayList<>();
-        BigDecimal cashAllocated = applyPlannedPayments(paidByInvoice, cashMovements, newAllocations,
+        BigDecimal cashAllocated = applyPlannedPayments(paidByInvoice, newAllocations,
                 remainingBalances,
                 paymentAmount, request, customerId, authenticatedUserId,
                 authenticatedUserName, PaymentSource.PAYMENT_METHOD,
                 "Pago parcial de deuda del cliente");
-        BigDecimal balanceAllocated = applyPlannedPayments(paidByInvoice, cashMovements, newAllocations,
+        BigDecimal balanceAllocated = applyPlannedPayments(paidByInvoice, newAllocations,
                 subtract(remainingBalances, paymentAmount), balanceUsed, request,
                 customerId, authenticatedUserId, authenticatedUserName,
                 PaymentSource.CUSTOMER_BALANCE,
@@ -142,9 +134,6 @@ public class PayPartialDebtUseCase {
 
         if (!newAllocations.isEmpty()) {
             allocationRepository.insertAll(newAllocations);
-        }
-        if (!cashMovements.isEmpty()) {
-            cashRegister.recordMovements(cashMovements);
         }
         Map<UUID, BigDecimal> totalsByInvoice = new HashMap<>();
         for (InvoiceRemainingBalance balance : remainingBalances) {
@@ -185,7 +174,6 @@ public class PayPartialDebtUseCase {
 
     private BigDecimal applyPlannedPayments(
             Map<UUID, BigDecimal> paidByInvoice,
-            List<CashRegisterGateway.Movement> cashMovements,
             List<PaymentAllocation> newAllocations,
             List<InvoiceRemainingBalance> balances, BigDecimal amount,
             PayPartialDebtRequest request, UUID customerId,
@@ -215,11 +203,6 @@ public class PayPartialDebtUseCase {
 
             payment.apply(plan.amount());
             Payment saved = paymentRepository.insert(payment);
-            CashRegisterGateway.Movement movement = cashMovement(saved,
-                    authenticatedUserId, authenticatedUserName);
-            if (movement != null) {
-                cashMovements.add(movement);
-            }
             newAllocations.add(PaymentAllocation.create(
                     saved.getId().value(), plan.invoiceId(), plan.amount()));
             paidByInvoice.merge(plan.invoiceId(), plan.amount(),
@@ -228,19 +211,6 @@ public class PayPartialDebtUseCase {
         }
 
         return allocated;
-    }
-
-    private CashRegisterGateway.Movement cashMovement(Payment payment,
-            UUID userId, String userName) {
-        if (payment.getSource() != PaymentSource.PAYMENT_METHOD) {
-            return null;
-        }
-        return new CashRegisterGateway.Movement(
-                CashRegisterGateway.Direction.IN,
-                CashRegisterGateway.Type.PAYMENT,
-                new CashRegisterGateway.PaymentEntry(payment.getAmount(),
-                        payment.getPaymentMethodId(), payment.getNotes(),
-                        payment.getId().value(), userId, userName));
     }
 
     private List<InvoiceRemainingBalance> subtract(

@@ -11,9 +11,6 @@ import com.parsun.parsun_api.platform.auth.user.domain.services.PasswordEncoder;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.Password;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.UserId;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.UserName;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.movements.services.CashMovementService;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementDirection;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementType;
 import com.parsun.parsun_api.partners.customers.balance.application.consume.use_case.ConsumeCustomerBalanceUseCase;
 import com.parsun.parsun_api.partners.customers.balance.domain.valueobjects.BalanceType;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.entity.Invoice;
@@ -72,9 +69,6 @@ class InvoiceIssuanceFinancialFlowTest {
     @Mock
     private PaymentAllocationRepository allocationRepository;
 
-    @Mock
-    private CashMovementService cashMovementService;
-
     private AuthorizationFlow service;
 
     private final UUID customerId = UUID.randomUUID();
@@ -103,8 +97,6 @@ class InvoiceIssuanceFinancialFlowTest {
                 .thenReturn(java.util.Optional.of(user));
         actor = new com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.ActorIdentityGateway.Actor(
                 authenticatedUserId, "Test User");
-        var cashOperations = new com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.services.CashRegisterOperationsService(
-                cashMovementService);
         service = new AuthorizationFlow(creditGuard,
                 new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalActorIdentityGateway(
                         new com.parsun.parsun_api.platform.auth.user.application.queries.services.RepositoryActorIdentityQuery(
@@ -114,11 +106,7 @@ class InvoiceIssuanceFinancialFlowTest {
                                 consumeCustomerBalanceUseCase)),
                 new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalInvoicePaymentSettlementGateway(
                         new com.parsun.parsun_api.finance.treasury.payments.collection.application.services.CashInvoiceSettlementService(
-                                paymentRepository, allocationRepository,
-                                new com.parsun.parsun_api.finance.treasury.payments.collection.infrastructure.integration.LocalPaymentCashRegisterGateway(
-                                        cashOperations))),
-                new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalInvoiceCashRegisterGateway(
-                        cashOperations));
+                                paymentRepository, allocationRepository)));
     }
 
     private Invoice invoice(PaymentType paymentType) {
@@ -230,13 +218,6 @@ class InvoiceIssuanceFinancialFlowTest {
 
             verify(consumeCustomerBalanceUseCase, never()).execute(any(), any(),
                     any(), any(), any(), any(), any(), any());
-            verify(cashMovementService).record(eq(CashMovementDirection.IN),
-                    eq(CashMovementType.PAYMENT), eq(new BigDecimal("1000.00")),
-                    eq(paymentMethodId),
-                    eq("Pago de factura "
-                            + cashInvoice.getInvoiceNumber().value()),
-                    eq("PAYMENT"), org.mockito.ArgumentMatchers.any(UUID.class),
-                    eq(authenticatedUserId), eq("Test User"));
         }
 
         @Test
@@ -273,13 +254,6 @@ class InvoiceIssuanceFinancialFlowTest {
                     eq(BalanceType.INVOICES), eq(balanceAmount),
                     eq(BalanceType.INVOICES), eq(invoiceId), any(), eq(null),
                     eq(authenticatedUserId));
-            verify(cashMovementService).record(eq(CashMovementDirection.IN),
-                    eq(CashMovementType.PAYMENT), eq(new BigDecimal("500.00")),
-                    eq(paymentMethodId),
-                    eq("Pago de factura "
-                            + cashInvoice.getInvoiceNumber().value()),
-                    eq("PAYMENT"), org.mockito.ArgumentMatchers.any(UUID.class),
-                    eq(authenticatedUserId), eq("Test User"));
         }
 
         @Test
@@ -296,22 +270,6 @@ class InvoiceIssuanceFinancialFlowTest {
                     "Debe seleccionar un metodo de pago para el monto restante",
                     exception.getMessage());
         }
-        @Test
-        void should_fail_closed_register_before_consuming_customer_balance() {
-            Invoice cashInvoice = invoice(PaymentType.CASH);
-            org.mockito.Mockito
-                    .doThrow(new IllegalStateException("Register closed"))
-                    .when(cashMovementService).requireOpenRegister();
-            var error = assertThrows(IllegalStateException.class,
-                    () -> service.authorize(cashInvoice, actor, null, true,
-                            new BigDecimal("500.00"), paymentMethodId,
-                            authenticatedUserId));
-            assertEquals("Register closed", error.getMessage());
-            verify(consumeCustomerBalanceUseCase, never()).execute(any(), any(),
-                    any(), any(), any(), any(), any(), any());
-            org.mockito.Mockito.verifyNoInteractions(paymentRepository,
-                    allocationRepository);
-        }
 
         @Test
         void should_not_consume_balance_when_payment_method_is_missing() {
@@ -322,8 +280,7 @@ class InvoiceIssuanceFinancialFlowTest {
                             authenticatedUserId));
             verify(consumeCustomerBalanceUseCase, never()).execute(any(), any(),
                     any(), any(), any(), any(), any(), any());
-            org.mockito.Mockito.verifyNoInteractions(cashMovementService,
-                    paymentRepository, allocationRepository);
+            org.mockito.Mockito.verifyNoInteractions(paymentRepository, allocationRepository);
         }
 
         @Test
@@ -336,38 +293,7 @@ class InvoiceIssuanceFinancialFlowTest {
                     eq(BalanceType.INVOICES), eq(invoiceId),
                     eq(cashInvoice.getInvoiceNumber().value()), eq(null),
                     eq(authenticatedUserId));
-            org.mockito.Mockito.verifyNoInteractions(cashMovementService,
-                    paymentRepository, allocationRepository);
-        }
-        @Test
-        void should_require_open_register_before_balance_debit_and_payment_recording() {
-            Invoice cashInvoice = invoice(PaymentType.CASH);
-            when(paymentRepository
-                    .getNextSequenceForYear(LocalDate.now().getYear()))
-                    .thenReturn(1);
-            when(paymentRepository.save(any(Payment.class)))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-            when(allocationRepository.save(any(PaymentAllocation.class)))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-            service.authorize(cashInvoice, actor, null, true,
-                    new BigDecimal("500.00"), paymentMethodId,
-                    authenticatedUserId);
-            var ordered = org.mockito.Mockito.inOrder(cashMovementService,
-                    consumeCustomerBalanceUseCase);
-            ordered.verify(cashMovementService).requireOpenRegister();
-            ordered.verify(consumeCustomerBalanceUseCase).execute(
-                    eq(customerId), eq(BalanceType.INVOICES),
-                    eq(new BigDecimal("500.00")), eq(BalanceType.INVOICES),
-                    eq(invoiceId), eq(cashInvoice.getInvoiceNumber().value()),
-                    eq(null), eq(authenticatedUserId));
-            ordered.verify(cashMovementService).record(
-                    eq(CashMovementDirection.IN), eq(CashMovementType.PAYMENT),
-                    eq(new BigDecimal("500.00")), eq(paymentMethodId),
-                    eq("Pago de factura "
-                            + cashInvoice.getInvoiceNumber().value()),
-                    eq("PAYMENT"), any(UUID.class), eq(authenticatedUserId),
-                    eq("Test User"));
-            ordered.verifyNoMoreInteractions();
+            org.mockito.Mockito.verifyNoInteractions(paymentRepository, allocationRepository);
         }
     }
     private static class AuthorizationFlow {
@@ -376,9 +302,8 @@ class InvoiceIssuanceFinancialFlowTest {
         AuthorizationFlow(CustomerCreditGateway credit,
                 com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.ActorIdentityGateway actors,
                 com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CustomerBalanceGateway balances,
-                com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.InvoicePaymentSettlementGateway settlements,
-                com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CashRegisterGateway cashRegister) {
-            validator = new InvoiceIssueValidator(credit, actors, cashRegister);
+                com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.InvoicePaymentSettlementGateway settlements) {
+            validator = new InvoiceIssueValidator(credit, actors);
             payments = new InvoicePaymentService(balances, settlements);
         }
         void authorize(Invoice invoice,

@@ -32,7 +32,6 @@ class ErpAreaStructureTest {
             Map.entry("credit_notes", "sales/invoices/credit_notes"),
             Map.entry("debit_notes", "sales/invoices/debit_notes"),
             Map.entry("payments", "finance/treasury/payments"),
-            Map.entry("cash_register", "finance/treasury/cash_register"),
             Map.entry("receivables", "finance/treasury/receivables"),
             Map.entry("payables", "finance/treasury/payables"),
             Map.entry("payment_methods", "finance/treasury/payment_methods"),

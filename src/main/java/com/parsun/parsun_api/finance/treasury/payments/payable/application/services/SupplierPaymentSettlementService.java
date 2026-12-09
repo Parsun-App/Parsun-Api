@@ -2,7 +2,6 @@ package com.parsun.parsun_api.finance.treasury.payments.payable.application.serv
 
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.PayablePurchaseGateway;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.SupplierBalanceGateway;
-import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.SupplierPaymentCashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.payable.domain.entity.SupplierPayment;
 import com.parsun.parsun_api.finance.treasury.payments.payable.domain.entity.SupplierPaymentAllocation;
 import com.parsun.parsun_api.finance.treasury.payments.payable.domain.repository.SupplierPaymentAllocationRepository;
@@ -18,19 +17,16 @@ public class SupplierPaymentSettlementService {
     private final PayablePurchaseGateway purchaseGateway;
     private final SupplierPaymentAllocationRepository allocations;
     private final SupplierPaymentRepository payments;
-    private final SupplierPaymentCashRegisterGateway cashRegister;
     private final SupplierBalanceGateway balances;
 
     public SupplierPaymentSettlementService(
             PayablePurchaseGateway purchaseGateway,
             SupplierPaymentAllocationRepository allocations,
             SupplierPaymentRepository payments,
-            SupplierPaymentCashRegisterGateway cashRegister,
             SupplierBalanceGateway balances) {
         this.purchaseGateway = purchaseGateway;
         this.allocations = allocations;
         this.payments = payments;
-        this.cashRegister = cashRegister;
         this.balances = balances;
     }
 
@@ -58,10 +54,6 @@ public class SupplierPaymentSettlementService {
                     alreadyPaid.add(toApply));
             remaining = remaining.subtract(toApply);
         }
-        cashRegister.recordOutgoing(payment.getPaymentDate(),
-                payment.getAmount(), payment.getPaymentMethodId(),
-                "Pago a proveedor " + payment.getPaymentNumber().value(),
-                payment.getId().value(), actorId, actorName);
         if (remaining.compareTo(BigDecimal.ZERO) > 0) {
             balances.addCredit(payment.getSupplierId(), remaining,
                     payment.getId().value(),
@@ -92,10 +84,6 @@ public class SupplierPaymentSettlementService {
         allocations.save(SupplierPaymentAllocation.create(
                 payment.getId().value(), purchaseId, amount));
         purchaseGateway.applyPaidTotal(purchaseId, alreadyPaid.add(amount));
-        cashRegister.recordOutgoing(payment.getPaymentDate(), amount,
-                payment.getPaymentMethodId(),
-                "Pago a proveedor " + payment.getPaymentNumber().value(),
-                payment.getId().value(), actorId, actorName);
         BigDecimal remaining = payment.getAmount().subtract(amount);
         if (remaining.compareTo(BigDecimal.ZERO) > 0) {
             balances.addCredit(payment.getSupplierId(), remaining,

@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.finance.treasury.payments.collection.application.services;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.in.CashInvoiceSettlement;
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.domain.entity.Payment;
 import com.parsun.parsun_api.finance.treasury.payments.collection.domain.entity.PaymentAllocation;
 import com.parsun.parsun_api.finance.treasury.payments.collection.domain.repository.PaymentRepository;
@@ -21,10 +20,8 @@ class CashInvoiceSettlementServiceTest {
     private final PaymentRepository payments = mock(PaymentRepository.class);
     private final PaymentAllocationRepository allocations = mock(
             PaymentAllocationRepository.class);
-    private final CashRegisterGateway cashRegister = mock(
-            CashRegisterGateway.class);
     private final CashInvoiceSettlementService service = new CashInvoiceSettlementService(
-            payments, allocations, cashRegister);
+            payments, allocations);
     private final CashInvoiceSettlement.Command command = new CashInvoiceSettlement.Command(
             UUID.randomUUID(), UUID.randomUUID(), "INV-2026-0001",
             new BigDecimal("125.50"), UUID.randomUUID(), UUID.randomUUID(),
@@ -42,13 +39,10 @@ class CashInvoiceSettlementServiceTest {
         service.settle(command);
         var paymentCaptor = ArgumentCaptor.forClass(Payment.class);
         var allocationCaptor = ArgumentCaptor.forClass(PaymentAllocation.class);
-        var cashCaptor = ArgumentCaptor
-                .forClass(CashRegisterGateway.PaymentEntry.class);
-        var ordered = inOrder(payments, cashRegister, allocations);
+        var ordered = inOrder(payments, allocations);
         ordered.verify(payments)
                 .getNextSequenceForYear(LocalDate.now().getYear());
         ordered.verify(payments).save(paymentCaptor.capture());
-        ordered.verify(cashRegister).recordPayment(cashCaptor.capture());
         ordered.verify(allocations).save(allocationCaptor.capture());
         ordered.verify(payments).save(paymentCaptor.capture());
         ordered.verifyNoMoreInteractions();
@@ -71,11 +65,6 @@ class CashInvoiceSettlementServiceTest {
         assertThat(payment.getNotes())
                 .isEqualTo("Pago de factura " + command.invoiceNumber());
         assertThat(payment.getReferenceNumber()).isNull();
-        assertThat(cashCaptor.getValue()).isEqualTo(
-                new CashRegisterGateway.PaymentEntry(command.amount(),
-                        command.paymentMethodId(), payment.getNotes(),
-                        payment.getId().value(), command.actorId(),
-                        command.actorName()));
         assertThat(allocationCaptor.getValue().getInvoiceId())
                 .isEqualTo(command.invoiceId());
         assertThat(allocationCaptor.getValue().getPaymentId())
@@ -102,26 +91,9 @@ class CashInvoiceSettlementServiceTest {
         assertThat(captured.getValue().getAppliedAmount())
                 .isEqualTo(command.amount());
         assertThat(saved.getAppliedAmount()).isEqualByComparingTo("0");
-        verify(cashRegister).recordPayment(new CashRegisterGateway.PaymentEntry(
-                saved.getAmount(), saved.getPaymentMethodId(), saved.getNotes(),
-                saved.getId().value(), command.actorId(), command.actorName()));
         verify(allocations).save(argThat(allocation -> allocation.getPaymentId()
                 .equals(saved.getId().value())
                 && allocation.getInvoiceId().equals(command.invoiceId())
                 && allocation.getAllocatedAmount().equals(command.amount())));
-    }
-    @Test
-    void should_stop_before_allocation_and_second_save_when_cash_recording_fails() {
-        when(payments.getNextSequenceForYear(LocalDate.now().getYear()))
-                .thenReturn(1);
-        when(payments.save(any()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-        doThrow(new IllegalStateException("Cash failure")).when(cashRegister)
-                .recordPayment(any());
-        assertThatThrownBy(() -> service.settle(command))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Cash failure");
-        verify(payments, times(1)).save(any());
-        verifyNoInteractions(allocations);
     }
 }

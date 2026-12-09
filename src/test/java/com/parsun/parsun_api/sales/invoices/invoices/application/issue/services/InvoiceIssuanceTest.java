@@ -33,7 +33,6 @@ class InvoiceIssuanceTest {
     private final InventoryGateway reservations = mock(InventoryGateway.class);
     private final StockDeductionGateway stock = mock(
             StockDeductionGateway.class);
-    private final CashRegisterGateway cash = mock(CashRegisterGateway.class);
     private final UUID actorId = UUID.randomUUID();
     private final UUID methodId = UUID.randomUUID();
     private final UUID warehouseId = UUID.randomUUID();
@@ -42,9 +41,9 @@ class InvoiceIssuanceTest {
     @BeforeEach
     void setUp() {
         service = new IssueInvoiceService(invoices, actors,
-                new InvoiceIssueValidator(credit, actors, cash),
+                new InvoiceIssueValidator(credit, actors),
                 new InvoicePaymentService(balances, settlements), reservations,
-                stock, cash);
+                stock);
         when(actors.requireActor(actorId)).thenReturn(
                 new ActorIdentityGateway.Actor(actorId, "Operator"));
         when(invoices.save(any()))
@@ -101,20 +100,12 @@ class InvoiceIssuanceTest {
     }
 
     @Test
-    void manual_confirmation_preserves_the_existing_invoice_cash_entry() {
-        service.issue(invoice(PaymentType.CASH), cashCommand(),
-                InvoiceOrigin.MANUAL_DRAFT, actorId);
-        verify(cash).recordInvoice(any());
-    }
-
-    @Test
     void credit_emission_does_not_consume_balance_or_settle_cash() {
         when(credit.isCreditAvailable(any(), any())).thenReturn(true);
         service.issue(invoice(PaymentType.CREDIT),
                 new IssueInvoiceCommand(null, true, BigDecimal.TEN, methodId),
                 InvoiceOrigin.CONFIRMED_ORDER, actorId);
         verifyNoInteractions(balances, settlements);
-        verify(cash).recordInvoice(any());
     }
 
     @Test
@@ -134,7 +125,7 @@ class InvoiceIssuanceTest {
         assertThatThrownBy(() -> service.issue(invoice, cashCommand(),
                 InvoiceOrigin.QUOTE, actorId))
                 .isInstanceOf(IllegalStateException.class);
-        verifyNoInteractions(actors, invoices, credit, cash, balances,
+        verifyNoInteractions(actors, invoices, credit, balances,
                 settlements, stock, reservations);
     }
 
@@ -144,7 +135,7 @@ class InvoiceIssuanceTest {
                 new IssueInvoiceCommand(null, false, null, null),
                 InvoiceOrigin.QUOTE, actorId))
                 .isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(invoices, cash, balances, settlements, stock,
+        verifyNoInteractions(invoices, balances, settlements, stock,
                 reservations);
     }
 

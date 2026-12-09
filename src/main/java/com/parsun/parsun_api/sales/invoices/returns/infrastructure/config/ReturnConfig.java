@@ -1,7 +1,6 @@
 package com.parsun.parsun_api.sales.invoices.returns.infrastructure.config;
 
 import com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder;import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnBalanceGateway;
-import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnCashGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInventoryGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInvoiceAdjustmentGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInvoiceQueryGateway;
@@ -27,10 +26,9 @@ public class ReturnConfig {
             ReturnInvoiceQueryGateway invoices,
             ReturnPaymentSettlementGateway payments,
             ReturnBalanceGateway balances, ReturnInventoryGateway inventory,
-            ReturnCashGateway cash,
             ActivityNotificationRecorder activityNotifications) {
         return new CreateReturnUseCase(adjustments, returnRepository, responses,
-                invoices, payments, balances, inventory, cash, activityNotifications);
+                invoices, payments, balances, inventory, activityNotifications);
     }
     @Bean
     public GetAllReturnsUseCase getAllReturnsUseCase(

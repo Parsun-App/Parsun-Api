@@ -60,8 +60,6 @@ class CreateCreditNoteUseCaseTest {
 
         verify(notes).save(any(CreditNote.class));
         verify(invoices).recalculate(invoiceId);
-        verify(effects).recordCashOut(eq(new BigDecimal("30.00")),
-                contains("CN-"), any(), eq(userId), eq("User"));
         verify(effects).addCustomerCredit(eq(customerId),
                 eq(new BigDecimal("65.00")), any(), contains("CN-"),
                 eq("FAC-001"), eq(userId));
@@ -92,8 +90,6 @@ class CreateCreditNoteUseCaseTest {
                 () -> useCase.execute(request("30.00"), userId));
 
         verify(notes, never()).save(any());
-        verify(effects, never()).recordCashOut(any(), any(), any(), any(),
-                any());
         verify(invoices, never()).recalculate(any());
     }
 
@@ -135,8 +131,6 @@ class CreateCreditNoteUseCaseTest {
                 () -> useCase.execute(request("30.00"), userId));
 
         verify(notes, never()).save(any());
-        verify(effects, never()).recordCashOut(any(), any(), any(), any(),
-                any());
     }
 
     private CreateCreditNoteRequest request(String amount) {

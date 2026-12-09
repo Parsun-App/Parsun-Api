@@ -288,29 +288,6 @@ public class V30AuditSeed implements SeedStep {
         create("debit-note-two", "sales", AuditEntityType.DEBIT_NOTE,
                 id("debit-note.two"), "DN-2026-0002", ADMIN_USER, ADMIN,
                 "ISSUED");
-        action("register-closed-open", "finance",
-                AuditEntityType.CASH_REGISTER, id("cash-register.month-2026-10"),
-                "Cash register 2026-10-31", AuditAction.OPEN, ADMIN_USER,
-                ADMIN, Map.of());
-        action("register-closed-close", "finance",
-                AuditEntityType.CASH_REGISTER, id("cash-register.month-2026-10"),
-                "Cash register 2026-10-31", AuditAction.CLOSE, ADMIN_USER,
-                ADMIN, Map.of("declaredBalance", "113.00", "difference",
-                        "0.00"));
-        action("register-open", "finance", AuditEntityType.CASH_REGISTER,
-                id("cash-register.open"), "Cash register 2026-11-01",
-                AuditAction.OPEN, ADMIN_USER, ADMIN,
-                Map.of());
-        action("cash-movement-one", "finance",
-                AuditEntityType.CASH_MOVEMENT, id("cash-movement.month-2026-01.payment-cash"),
-                "Cash movement PAY-2026-0001", AuditAction.RECORD_MOVEMENT,
-                ADMIN_USER, ADMIN, Map.of("direction", "IN", "type", "PAYMENT",
-                        "amount", "10.00"));
-        action("cash-movement-two", "finance",
-                AuditEntityType.CASH_MOVEMENT, id("cash-movement.2026-01-31.purchase-" + id("purchase.cash-one")),
-                "Compra al contado PUR-2026-0200", AuditAction.RECORD_MOVEMENT, ADMIN_USER,
-                ADMIN, Map.of("direction", "OUT", "type", "EXPENSE", "amount",
-                        "2.00"));
         create("payment-method-cash", "finance",
                 AuditEntityType.PAYMENT_METHOD, id("payment-method.cash"),
                 "Cash", ADMIN_USER, ADMIN, "ACTIVE");

@@ -4,7 +4,6 @@ import com.parsun.parsun_api.platform.notifications.application.ports.in.Activit
 
 import com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentActorGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
@@ -28,13 +27,12 @@ public class CreatePaymentUseCase {
     private final PaymentCustomerGateway customers;
     private final PaymentActorGateway actors;
     private final PaymentInvoiceGateway invoices;
-    private final CashRegisterGateway cashRegister;
 
     private final ActivityNotificationRecorder activityNotifications;
 
     public CreatePaymentUseCase(PaymentRepository paymentRepository,
             PaymentCustomerGateway customers, PaymentActorGateway actors,
-            PaymentInvoiceGateway invoices, CashRegisterGateway cashRegister,
+            PaymentInvoiceGateway invoices,
             ActivityNotificationRecorder activityNotifications) {
         this.activityNotifications = activityNotifications != null
                 ? activityNotifications
@@ -43,7 +41,6 @@ public class CreatePaymentUseCase {
         this.customers = customers;
         this.actors = actors;
         this.invoices = invoices;
-        this.cashRegister = cashRegister;
     }
 
     @Transactional
@@ -81,9 +78,6 @@ public class CreatePaymentUseCase {
 
         PaymentStatus status = PaymentStatus.valueOf(request.status());
         validateRefund(request.customerId(), status, request.amount());
-        if (affectsCash(status)) {
-            cashRegister.requireOpenRegister();
-        }
 
         int year = LocalDate.now().getYear();
         int sequence = paymentRepository.getNextSequenceForYear(year);
@@ -96,35 +90,11 @@ public class CreatePaymentUseCase {
                 request.targetInvoiceId(), request.voucherPath());
 
         Payment saved = paymentRepository.save(payment);
-        recordCashMovement(saved);
         activityNotifications.record(ActivityEvent.of("FINANCE_TREASURY_RECEIVABLES",
                 "PAY_WITH_VALIDATION", "PAYMENT",
                 saved.getId().value(), saved.getPaymentNumber().value(),
                 authenticatedUserId));
         return PaymentMapper.toResponse(saved);
-    }
-
-    private boolean affectsCash(PaymentStatus status) {
-        return status == PaymentStatus.APPLIED
-                || status == PaymentStatus.REFUND;
-    }
-
-    private void recordCashMovement(Payment payment) {
-        if (!affectsCash(payment.getStatus())) {
-            return;
-        }
-        boolean refund = payment.getStatus() == PaymentStatus.REFUND;
-        cashRegister.recordMovement(new CashRegisterGateway.Movement(
-                refund
-                        ? CashRegisterGateway.Direction.OUT
-                        : CashRegisterGateway.Direction.IN,
-                refund
-                        ? CashRegisterGateway.Type.REFUND
-                        : CashRegisterGateway.Type.PAYMENT,
-                new CashRegisterGateway.PaymentEntry(payment.getAmount(),
-                        payment.getPaymentMethodId(), payment.getNotes(),
-                        payment.getId().value(), payment.getCreatedBy(),
-                        payment.getCreatedByName())));
     }
 
     private void validateRefund(UUID customerId, PaymentStatus status,

@@ -7,9 +7,6 @@ import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.Password;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.UserId;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.UserName;
 import com.parsun.parsun_api.platform.auth.user.domain.valueobjects.UserRole;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.movements.services.CashMovementService;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementDirection;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementType;
 import com.parsun.parsun_api.sales.invoices.invoices.application.confirm.request.ConfirmInvoiceRequest;
 import com.parsun.parsun_api.sales.invoices.invoices.application.dto.response.InvoiceDetailResponse;
 import com.parsun.parsun_api.sales.invoices.invoices.application.issue.services.InvoicePaymentService;
@@ -70,9 +67,6 @@ class ConfirmInvoiceUseCaseTest {
     private UserRepository userRepository;
 
 
-    @Mock
-    private CashMovementService cashMovementService;
-
     private ConfirmInvoiceUseCase confirmInvoiceUseCase;
 
     private final UUID authenticatedUserId = UUID.randomUUID();
@@ -84,8 +78,6 @@ class ConfirmInvoiceUseCaseTest {
                         any(), any(), any()))
                 .thenReturn(new InvoiceIssueValidator.CashPaymentPlan(
                         java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO));
-        lenient().when(cashMovementService.hasOpenRegister())
-                .thenReturn(true);
         var actors = new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalActorIdentityGateway(
                 new com.parsun.parsun_api.platform.auth.user.application.queries.services.RepositoryActorIdentityQuery(
                         userRepository,
@@ -93,15 +85,11 @@ class ConfirmInvoiceUseCaseTest {
         var inventory = new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalInventoryGatewayAdapter(
                 new com.parsun.parsun_api.inventory.warehouses.stock.application.invoices.services.InvoiceInventoryService(
                         warehouseStockRepository, stockMovementRepository));
-        var cash = new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalInvoiceCashRegisterGateway(
-                new com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.services.CashRegisterOperationsService(
-                        cashMovementService));
         confirmInvoiceUseCase = new ConfirmInvoiceUseCase(invoiceRepository,
                 new IssueInvoiceService(invoiceRepository, actors,
                         authorizationService, mock(InvoicePaymentService.class),
                         inventory,
-                        mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.StockDeductionGateway.class),
-                        cash),
+                        mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.StockDeductionGateway.class)),
                 org.mockito.Mockito.mock(
                         com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
     }
@@ -128,11 +116,6 @@ class ConfirmInvoiceUseCaseTest {
         assertNotNull(response);
         assertEquals("PAID", response.status());
         verify(invoiceRepository, atLeastOnce()).save(any(Invoice.class));
-        
-        verify(cashMovementService).record(eq(CashMovementDirection.IN),
-                eq(CashMovementType.INVOICE), any(BigDecimal.class), isNull(),
-                contains("INV-"), eq("INVOICE"), eq(id),
-                eq(authenticatedUserId), eq("testuser"));
     }
 
     @Test
@@ -157,11 +140,6 @@ class ConfirmInvoiceUseCaseTest {
         assertNotNull(response);
         assertEquals("PENDING_PAYMENT", response.status());
         verify(invoiceRepository, atLeastOnce()).save(any(Invoice.class));
-        
-        verify(cashMovementService).record(eq(CashMovementDirection.IN),
-                eq(CashMovementType.INVOICE), any(BigDecimal.class), isNull(),
-                contains("INV-"), eq("INVOICE"), eq(id),
-                eq(authenticatedUserId), eq("testuser"));
     }
 
     @Test
@@ -238,7 +216,7 @@ class ConfirmInvoiceUseCaseTest {
                         authenticatedUserId));
         verify(invoiceRepository, never()).save(any());
         verify(warehouseStockRepository, never()).save(any());
-        verifyNoInteractions(stockMovementRepository, cashMovementService);
+        verifyNoInteractions(stockMovementRepository);
     }
     @Test
     void should_stop_before_authorization_and_effects_when_actor_is_missing() {
@@ -252,7 +230,7 @@ class ConfirmInvoiceUseCaseTest {
         assertEquals("Usuario no encontrado", error.getMessage());
         verify(invoiceRepository, never()).save(any());
         verifyNoInteractions(authorizationService, warehouseStockRepository,
-                stockMovementRepository, cashMovementService);
+                stockMovementRepository);
     }
     private Invoice buildInvoice(UUID id, InvoiceStatus status,
             PaymentType paymentType) {

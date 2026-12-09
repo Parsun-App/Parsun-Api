@@ -124,9 +124,6 @@ class CashInvoiceConversionMySqlIT {
                     "select count(*) from balance_transactions where customer_id=UUID_TO_BIN(?)",
                     f.customer())).isZero();
             assertThat(count(
-                    "select count(*) from cash_register_movements where register_id=UUID_TO_BIN(?)",
-                    f.register())).isZero();
-            assertThat(count(
                     "select count(*) from stock_movements where warehouse_id=UUID_TO_BIN(?)",
                     f.warehouse())).isZero();
             assertThat(count(
@@ -143,8 +140,7 @@ class CashInvoiceConversionMySqlIT {
     private Fixture seed() {
         Fixture f = new Fixture(UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                UUID.randomUUID());
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         jdbc.update(
                 "insert into users(id,email,user_name,password_hash,role,first_name,last_name,phone,role_id,department_id,active,email_verified,created_at,updated_at) values(UUID_TO_BIN(?),?,'Cash IT','unused','SUPER_ADMIN','Cash','Integration',NULL,UNHEX('90000000000000000000000000000001'),UNHEX('91000000000000000000000000000001'),true,true,NOW(),NOW())",
                 f.actor().toString(), f.actor() + "@cash-it.test");
@@ -174,9 +170,6 @@ class CashInvoiceConversionMySqlIT {
         jdbc.update(
                 "insert into customer_balances(id,customer_id,total_balance) values(UUID_TO_BIN(?),UUID_TO_BIN(?),100)",
                 UUID.randomUUID().toString(), f.customer().toString());
-        jdbc.update(
-                "insert into cash_registers(id,closure_date,status,opened_by,opened_by_name,opened_at,created_at,updated_at) values(UUID_TO_BIN(?),CURRENT_DATE,'OPEN',UUID_TO_BIN(?),'Cash IT',NOW(),NOW(),NOW())",
-                f.register().toString(), f.actor().toString());
         jdbc.update(
                 "insert into quotes(id,quote_number,customer_id,customer_name,customer_rif,status,subtotal,created_at,updated_at) values(UUID_TO_BIN(?),'PRE-2099-9999',UUID_TO_BIN(?),'Cash customer','RIF','DRAFT',100,NOW(),NOW())",
                 f.quote().toString(), f.customer().toString());
@@ -232,8 +225,6 @@ class CashInvoiceConversionMySqlIT {
                 f.order().toString());
         jdbc.update("delete from orders where id=UUID_TO_BIN(?)",
                 f.order().toString());
-        jdbc.update("delete from cash_registers where id=UUID_TO_BIN(?)",
-                f.register().toString());
         jdbc.update(
                 "delete from customer_balances where customer_id=UUID_TO_BIN(?)",
                 f.customer().toString());
@@ -264,8 +255,8 @@ class CashInvoiceConversionMySqlIT {
         return jdbc.queryForObject(sql, BigDecimal.class, id.toString());
     }
     private record Fixture(UUID actor, UUID category, UUID product,
-            UUID customer, UUID warehouse, UUID method, UUID register,
-            UUID quote, UUID order) {
+            UUID customer, UUID warehouse, UUID method, UUID quote,
+            UUID order) {
     }
     private static class InjectedFailure extends RuntimeException {
     }

@@ -22,7 +22,6 @@ import com.parsun.parsun_api.procurement.purchases.application.ports.out.Purchas
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseActorGateway;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.SupplierCreditGateway;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.InventoryGateway;
-import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseCashRegisterGateway;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -81,11 +80,10 @@ public class PurchaseConfig {
             PurchaseDetailResponseAssembler responseAssembler,
             ActivityNotificationRecorder activityNotifications,
             SupplierCreditGateway supplierCreditGateway,
-            PurchaseActorGateway actorGateway,
-            PurchaseCashRegisterGateway purchaseCashRegisterGateway) {
+            PurchaseActorGateway actorGateway) {
         return new ConfirmPurchaseUseCase(purchaseRepository, inventoryGateway,
                 responseAssembler, activityNotifications,
-                supplierCreditGateway, actorGateway, purchaseCashRegisterGateway);
+                supplierCreditGateway, actorGateway);
     }
 
     @Bean
