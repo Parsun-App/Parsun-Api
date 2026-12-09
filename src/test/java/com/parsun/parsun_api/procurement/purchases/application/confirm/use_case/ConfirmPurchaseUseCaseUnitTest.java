@@ -10,8 +10,6 @@ import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PurchaseI
 import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PurchaseLineId;
 import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PurchaseNumber;
 import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PurchaseStatus;
-import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PaymentType;
-import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseCashRegisterGateway;
 import com.parsun.parsun_api.inventory.warehouses.stock.domain.valueobjects.MovementType;
 import com.parsun.parsun_api.inventory.warehouses.stock.domain.valueobjects.ReferenceType;
 import com.parsun.parsun_api.inventory.warehouses.stock.domain.entity.StockMovement;
@@ -54,9 +52,6 @@ class ConfirmPurchaseUseCaseUnitTest {
 
     @Mock
     private WarehouseRepository warehouseRepository;
-
-    @Mock
-    private PurchaseCashRegisterGateway purchaseCashRegisterGateway;
 
     private ConfirmPurchaseUseCase confirmPurchaseUseCase;
 
@@ -185,34 +180,6 @@ class ConfirmPurchaseUseCaseUnitTest {
     }
 
     @Test
-    void should_RecordCashExpense_When_CashPurchaseIsConfirmed() {
-        UUID id = UUID.randomUUID();
-        Purchase purchase = buildCashPurchase(id, PurchaseStatus.DRAFT);
-        ConfirmPurchaseUseCase useCase = new ConfirmPurchaseUseCase(
-                purchaseRepository,
-                new WarehouseInventoryAdapter(new PurchaseInventoryService(
-                        warehouseStockRepository, stockMovementRepository)),
-                new com.parsun.parsun_api.procurement.purchases.application.services.PurchaseDetailResponseAssembler(
-                        new com.parsun.parsun_api.procurement.purchases.infrastructure.integration.LocalPurchaseWarehouseGatewayAdapter(
-                                new com.parsun.parsun_api.inventory.warehouses.stock.application.queries.services.RepositoryPurchaseWarehouseQuery(
-                                        warehouseRepository,
-                                        mock(WarehouseStockRepository.class)))),
-                mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class),
-                null, null, purchaseCashRegisterGateway);
-        when(purchaseRepository.findById(PurchaseId.of(id)))
-                .thenReturn(Optional.of(purchase));
-        when(purchaseRepository.save(any(Purchase.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
-
-        useCase.execute(id);
-
-        verify(purchaseCashRegisterGateway).recordCashPurchase(
-                eq(BigDecimal.TEN), eq(id),
-                eq(purchase.getPurchaseNumber().getValue()),
-                eq(purchase.getCreatedBy()), eq(purchase.getCreatedByName()));
-    }
-
-    @Test
     void should_SavePurchaseExactlyOnce_When_ConfirmationSucceeds() {
         UUID id = UUID.randomUUID();
         Purchase purchase = buildPurchase(id, PurchaseStatus.DRAFT);
@@ -234,18 +201,6 @@ class ConfirmPurchaseUseCaseUnitTest {
                 "J-12345678-9", UUID.randomUUID(), "User Name", status, null,
                 BigDecimal.ZERO, null, null, null, List.of(line),
                 LocalDateTime.now(), LocalDateTime.now());
-    }
-
-    private Purchase buildCashPurchase(UUID id, PurchaseStatus status) {
-        PurchaseLine line = PurchaseLine.create(UUID.randomUUID(), "Product A",
-                "PROD-001", BigDecimal.ONE, BigDecimal.TEN, List.of());
-        LocalDate issueDate = LocalDate.now();
-        return Purchase.reconstitute(PurchaseId.of(id),
-                PurchaseNumber.of(2026, 1), UUID.randomUUID(), "Supplier Name",
-                "J-12345678-9", UUID.randomUUID(), "User Name", status,
-                PaymentType.CASH, issueDate, issueDate.plusDays(30),
-                BigDecimal.ZERO, null, null, BigDecimal.TEN, null, null, null,
-                List.of(line), LocalDateTime.now(), LocalDateTime.now());
     }
 
     private Purchase buildPurchaseWithAllocation(UUID id, PurchaseStatus status,

@@ -7,6 +7,7 @@ import com.parsun.parsun_api.platform.notifications.application.ports.in.Activit
 
 import com.parsun.parsun_api.catalog.products.application.ports.out.ProductCategoryGateway;
 import com.parsun.parsun_api.catalog.products.application.ports.out.ProductPriceTypeGateway;
+import com.parsun.parsun_api.catalog.products.application.ports.out.ProductSettingsGateway;
 import com.parsun.parsun_api.catalog.products.application.dto.request.ProductPriceRequest;
 import com.parsun.parsun_api.catalog.products.application.update.request.UpdateProductRequest;
 import com.parsun.parsun_api.catalog.products.application.dto.response.ProductDetailResponse;
@@ -17,6 +18,7 @@ import com.parsun.parsun_api.catalog.products.application.mappers.ProductMapper;
 import com.parsun.parsun_api.catalog.products.domain.entity.Product;
 import com.parsun.parsun_api.catalog.products.domain.entity.ProductComponent;
 import com.parsun.parsun_api.catalog.products.domain.repository.ProductRepository;
+import com.parsun.parsun_api.catalog.products.domain.valueobjects.LotType;
 import com.parsun.parsun_api.catalog.products.domain.valueobjects.ProductPrice;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,11 +40,23 @@ public class UpdateProductUseCase {
 
     private final ActivityNotificationRecorder activityNotifications;
 
+    private final ProductSettingsGateway settings;
+
     public UpdateProductUseCase(ProductRepository productRepository,
             ProductCategoryGateway categoryRepository,
             ProductPriceTypeGateway priceTypeRepository,
             ProductMapper productMapper, ActiveTogglePermission access,
             ActivityNotificationRecorder activityNotifications) {
+        this(productRepository, categoryRepository, priceTypeRepository,
+                productMapper, access, activityNotifications, null);
+    }
+
+    public UpdateProductUseCase(ProductRepository productRepository,
+            ProductCategoryGateway categoryRepository,
+            ProductPriceTypeGateway priceTypeRepository,
+            ProductMapper productMapper, ActiveTogglePermission access,
+            ActivityNotificationRecorder activityNotifications,
+            ProductSettingsGateway settings) {
         this.activityNotifications = activityNotifications != null
                 ? activityNotifications
                 : ActivityNotificationRecorder.NONE;
@@ -51,6 +65,7 @@ public class UpdateProductUseCase {
         this.priceTypeRepository = priceTypeRepository;
         this.productMapper = productMapper;
         this.access = access;
+        this.settings = settings;
     }
 
     @Transactional
@@ -69,7 +84,15 @@ public class UpdateProductUseCase {
 
         product.update(request.name(), request.description(),
                 request.categoryId(), request.purchasePrice(),
-                request.active());
+                request.taxRate(), request.active());
+
+        if (request.sellByLot() != null || request.lotType() != null
+                || request.unitsPerLot() != null) {
+            requireLotSupport(request.sellByLot());
+            product.updateLot(request.sellByLot(),
+                    LotType.fromOrNull(request.lotType()),
+                    request.unitsPerLot());
+        }
 
         if (Boolean.TRUE.equals(request.composite())
                 && !product.isComposite()) {
@@ -119,6 +142,14 @@ public class UpdateProductUseCase {
                 saved.getCode(), null));
         return productMapper.toDetailResponse(saved, category.name(),
                 componentProducts, priceTypeNames);
+    }
+
+    private void requireLotSupport(Boolean sellByLot) {
+        if (settings != null && !settings.sellByLotEnabled()
+                && Boolean.TRUE.equals(sellByLot)) {
+            throw new IllegalArgumentException(
+                    "Selling by lot is disabled for this company");
+        }
     }
 
     private List<ProductPrice> buildProductPrices(

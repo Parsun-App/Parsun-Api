@@ -1,0 +1,19 @@
+services:
+  api:
+    container_name: cashly-api-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://parsun-mysql:3306/parsun?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+    networks:
+      - parsun
+      - cashly-net
+networks:
+  cashly-net:
+    external: true
+    name: cashly-api_cashly-network
+volumes:
+  maven_cache:
+    external: true
+    name: cashly-api_maven_cache

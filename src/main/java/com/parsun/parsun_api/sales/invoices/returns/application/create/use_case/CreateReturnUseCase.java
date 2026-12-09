@@ -20,7 +20,6 @@ import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.Return
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInvoiceQueryGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnPaymentSettlementGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnBalanceGateway;
-import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnCashGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInventoryGateway;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,7 +37,6 @@ public class CreateReturnUseCase {
     private final ReturnPaymentSettlementGateway paymentSettlements;
     private final ReturnBalanceGateway balances;
     private final ReturnInventoryGateway inventoryGateway;
-    private final ReturnCashGateway cash;
     private final ActivityNotificationRecorder activityNotifications;
 
     public CreateReturnUseCase(
@@ -48,7 +46,7 @@ public class CreateReturnUseCase {
             ReturnInvoiceQueryGateway invoiceQueries,
             ReturnPaymentSettlementGateway paymentSettlements,
             ReturnBalanceGateway balances,
-            ReturnInventoryGateway inventoryGateway, ReturnCashGateway cash,
+            ReturnInventoryGateway inventoryGateway,
             ActivityNotificationRecorder activityNotifications) {
         this.activityNotifications = activityNotifications != null
                 ? activityNotifications
@@ -60,7 +58,6 @@ public class CreateReturnUseCase {
         this.paymentSettlements = paymentSettlements;
         this.balances = balances;
         this.inventoryGateway = inventoryGateway;
-        this.cash = cash;
     }
 
     @Transactional
@@ -82,9 +79,6 @@ public class CreateReturnUseCase {
                 request.reason(), total, lines, authenticatedUserId, userName);
 
         Return saved = returnRepository.save(return_);
-        cash.record(new ReturnCashGateway.Entry(saved.getTotal(),
-                saved.getId().value(), saved.getReturnNumber().value(),
-                authenticatedUserId, userName));
 
         inventoryGateway
                 .restoreStock(ReturnInventoryGateway.Command.from(saved, null));

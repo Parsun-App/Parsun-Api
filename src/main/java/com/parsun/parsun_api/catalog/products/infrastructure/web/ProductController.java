@@ -115,6 +115,25 @@ public class ProductController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/low-stock")
+    @PreAuthorize("hasAuthority('CATALOG_PRODUCTS_VIEW_LIST')")
+    public ResponseEntity<PageResponse<ProductListResponse>> getLowStock(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) List<UUID> categoryId,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) Boolean composite,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "name") String orderBy,
+            @RequestParam(defaultValue = "asc") String orderDir) {
+        UUID category = categoryId == null || categoryId.isEmpty()
+                ? null
+                : categoryId.get(0);
+        return ResponseEntity.ok(listProductsUseCase.execute(search, category,
+                active, composite, true, page, size, orderBy, orderDir,
+                null));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_PRODUCTS_VIEW_DETAIL')")
     public ResponseEntity<ProductDetailResponse> getById(

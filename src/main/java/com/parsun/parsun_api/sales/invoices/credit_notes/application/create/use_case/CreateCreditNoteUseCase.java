@@ -65,9 +65,6 @@ public class CreateCreditNoteUseCase {
                 authenticatedUserId, "User");
         CreditNote saved = creditNoteRepository.save(note);
 
-        effects.recordCashOut(saved.getAmount(), saved.getNoteNumber().value(),
-                saved.getId().value(), authenticatedUserId,
-                saved.getCreatedByName());
         invoices.recalculate(saved.getInvoiceId());
 
         CreditNoteFinancialPositionGateway.Position position = financialPosition

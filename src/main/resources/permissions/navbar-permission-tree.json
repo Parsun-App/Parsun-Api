@@ -521,63 +521,6 @@
           "labelKey": "platform.auth.submodules.finance_treasury",
           "domains": [
             {
-              "module": "FINANCE_TREASURY_CASH_REGISTER",
-              "labelKey": "platform.auth.domains.finance_treasury_cash_register",
-              "permissions": [
-                {
-                  "code": "FINANCE_TREASURY_CASH_REGISTER_VIEW_LIST",
-                  "labelKey": "platform.auth.permissions.finance_treasury_cash_register.view_list",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_cash_register.view_list.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_CASH_REGISTER_CASH_HISTORY",
-                  "labelKey": "platform.auth.permissions.finance_treasury_cash_register.cash_history",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_cash_register.cash_history.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_CASH_REGISTER_REPORT_CASH_REGISTER",
-                  "labelKey": "platform.auth.permissions.finance_treasury_cash_register.report_cash_register",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_cash_register.report_cash_register.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_CASH_REGISTER_OPEN",
-                  "labelKey": "platform.auth.permissions.finance_treasury_cash_register.open",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_cash_register.open.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_CASH_REGISTER_CLOSE",
-                  "labelKey": "platform.auth.permissions.finance_treasury_cash_register.close",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_cash_register.close.description"
-                }
-              ]
-            },
-            {
-              "module": "FINANCE_TREASURY_EXPENSES",
-              "labelKey": "platform.auth.domains.finance_treasury_expenses",
-              "permissions": [
-                {
-                  "code": "FINANCE_TREASURY_EXPENSES_VIEW_LIST",
-                  "labelKey": "platform.auth.permissions.finance_treasury_expenses.view_list",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_expenses.view_list.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_EXPENSES_DELETE",
-                  "labelKey": "platform.auth.permissions.finance_treasury_expenses.delete",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_expenses.delete.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_EXPENSES_CREATE",
-                  "labelKey": "platform.auth.permissions.finance_treasury_expenses.create",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_expenses.create.description"
-                },
-                {
-                  "code": "FINANCE_TREASURY_EXPENSES_CANCEL",
-                  "labelKey": "platform.auth.permissions.finance_treasury_expenses.cancel",
-                  "descriptionKey": "platform.auth.permissions.finance_treasury_expenses.cancel.description"
-                }
-              ]
-            },
-            {
               "module": "FINANCE_TREASURY_RECEIVABLES",
               "labelKey": "platform.auth.domains.finance_treasury_receivables",
               "permissions": [

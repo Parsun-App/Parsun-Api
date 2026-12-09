@@ -5,7 +5,6 @@ import com.parsun.parsun_api.platform.notifications.application.ports.in.Activit
 import com.parsun.parsun_api.partners.customers.profile.application.mappers.CustomerMapper;
 import com.parsun.parsun_api.partners.customers.credit.application.ports.out.CreditValidationGateway;
 import com.parsun.parsun_api.partners.customers.balance.application.ports.out.CustomerActorGateway;
-import com.parsun.parsun_api.partners.customers.balance.application.ports.out.CustomerCashGateway;
 import com.parsun.parsun_api.partners.customers.balance.application.add.use_case.AddToCustomerBalanceUseCase;
 import com.parsun.parsun_api.partners.customers.balance.application.consume.use_case.ConsumeCustomerBalanceUseCase;
 import com.parsun.parsun_api.partners.customers.balance.application.advance.use_case.CreateCustomerAdvanceUseCase;
@@ -149,21 +148,17 @@ public class CustomerConfig {
     @Bean
     public CreateCustomerAdvanceUseCase createCustomerAdvanceUseCase(
             AddToCustomerBalanceUseCase addToCustomerBalanceUseCase,
-            CustomerCashGateway cashGateway,
-            CustomerActorGateway actorGateway,
             ActivityNotificationRecorder activityNotifications) {
         return new CreateCustomerAdvanceUseCase(addToCustomerBalanceUseCase,
-                cashGateway, actorGateway, activityNotifications);
+                activityNotifications);
     }
 
     @Bean
     public RefundCustomerBalanceUseCase refundCustomerBalanceUseCase(
             ConsumeCustomerBalanceUseCase consumeCustomerBalanceUseCase,
-            CustomerCashGateway cashGateway,
-            CustomerActorGateway actorGateway,
             ActivityNotificationRecorder activityNotifications) {
         return new RefundCustomerBalanceUseCase(consumeCustomerBalanceUseCase,
-                cashGateway, actorGateway, activityNotifications);
+                activityNotifications);
     }
 
     @Bean

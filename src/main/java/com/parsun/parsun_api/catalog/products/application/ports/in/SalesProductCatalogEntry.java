@@ -7,6 +7,7 @@ import java.util.UUID;
 public record SalesProductCatalogEntry(UUID id, String code, String name,
         UUID categoryId, String categoryName, boolean composite, boolean active,
         String photo, BigDecimal customerPrice, BigDecimal totalStock,
+        String baseUnit, boolean sellByLot, String lotType, Integer unitsPerLot,
         List<Stock> stock) {
     public SalesProductCatalogEntry {
         stock = List.copyOf(stock);

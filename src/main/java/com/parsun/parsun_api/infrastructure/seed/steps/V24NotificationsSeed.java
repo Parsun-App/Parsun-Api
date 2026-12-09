@@ -86,14 +86,6 @@ public class V24NotificationsSeed implements SeedStep {
         moduleActivity("treasury-payment-method", "CREATE", "PAYMENT_METHOD",
                 id("payment-method.card"), "Credit/Debit card", true,
                 at(1, 11));
-        moduleActivity("treasury-cash-register-open", "OPEN", "CASH_REGISTER",
-                id("cash-register.open"), "Caja 2026-11-01", true, at(2, 12));
-        moduleActivity("treasury-cash-register-close", "CLOSE",
-                "CASH_REGISTER", id("cash-register.month-2026-10"),
-                "Caja 2026-10-31", false, at(3, 13));
-        moduleActivity("treasury-expense", "RECORD_EXIT", "EXPENSE",
-                id("cash-movement.2026-01-31.purchase-" + id("purchase.cash-one")),
-                "Compra al contado PUR-2026-0200", false, at(4, 14));
         moduleActivity("partners-customer", "CREATE", "CUSTOMER", CUSTOMER_ONE,
                 "Mercado Central, C.A.", true, at(5, 9));
         moduleActivity("partners-supplier", "CREATE", "SUPPLIER",

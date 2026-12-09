@@ -72,13 +72,14 @@ class ListProductsUseCaseTest {
         ProductListResponse listResponse = new ProductListResponse(
                 product.getId().toString(), product.getCode(),
                 product.getName(), categoryId.toString(), "Electronics", false,
-                true, new BigDecimal("10.00"), List.of(), true, false);
+                true, new BigDecimal("10.00"), BigDecimal.ZERO, "UNIT", false,
+                null, null, List.of(), true, false);
 
         PageResponse<Product> page = new PageResponse<>(List.of(product), 1L, 1,
                 10, 0, true, true, false);
 
-        when(productRepository.findAllWithFilters(null, null, null, null, null, null,
-                0, 10, "name", "asc")).thenReturn(page);
+        when(productRepository.findAllWithFilters(null, null, null, null, null, null, 0, 10,
+                "name", "asc")).thenReturn(page);
         when(productRepository.findIdsWithReferences(any()))
                 .thenReturn(Set.of());
         when(lowStockGateway.lowStockProductIds(any())).thenReturn(Set.of());
@@ -99,8 +100,8 @@ class ListProductsUseCaseTest {
         PageResponse<Product> emptyPage = new PageResponse<>(List.of(), 0L, 0,
                 10, 0, true, true, true);
 
-        when(productRepository.findAllWithFilters(null, null, null, null, null, null,
-                0, 10, "name", "asc")).thenReturn(emptyPage);
+        when(productRepository.findAllWithFilters(null, null, null, null, null, null, 0, 10,
+                "name", "asc")).thenReturn(emptyPage);
         when(lowStockGateway.lowStockProductIds(any())).thenReturn(Set.of());
 
         PageResponse<ProductListResponse> result = useCase.execute(null, null,

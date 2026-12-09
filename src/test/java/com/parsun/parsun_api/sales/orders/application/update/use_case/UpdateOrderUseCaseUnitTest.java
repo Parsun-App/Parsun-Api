@@ -219,6 +219,7 @@ class UpdateOrderUseCaseUnitTest {
     private OrderProductCatalogGateway.ProductReference productRef(
             Product product) {
         return new OrderProductCatalogGateway.ProductReference(product.getId(),
-                product.getCode(), product.getName(), product.getCategoryId());
+                product.getCode(), product.getName(),
+                product.getCategoryId(), "UNIT", false, null, null);
     }
 }

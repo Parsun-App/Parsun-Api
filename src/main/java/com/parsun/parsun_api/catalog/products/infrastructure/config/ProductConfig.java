@@ -3,6 +3,7 @@ package com.parsun.parsun_api.catalog.products.infrastructure.config;
 import com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder;
 import com.parsun.parsun_api.catalog.products.application.ports.out.ProductCategoryGateway;
 import com.parsun.parsun_api.catalog.products.application.ports.out.ProductPriceTypeGateway;
+import com.parsun.parsun_api.catalog.products.application.ports.out.ProductSettingsGateway;
 import com.parsun.parsun_api.catalog.products.application.mappers.ProductMapper;
 import com.parsun.parsun_api.catalog.products.application.create.use_case.CreateProductUseCase;
 import com.parsun.parsun_api.catalog.products.application.delete.use_case.DeleteProductUseCase;
@@ -34,9 +35,11 @@ public class ProductConfig {
             ProductCategoryGateway categoryRepository,
             ProductPriceTypeGateway priceTypeRepository,
             ProductMapper productMapper,
-            ActivityNotificationRecorder activityNotifications) {
+            ActivityNotificationRecorder activityNotifications,
+            ProductSettingsGateway settings) {
         return new CreateProductUseCase(productRepository, categoryRepository,
-                priceTypeRepository, productMapper, activityNotifications);
+                priceTypeRepository, productMapper, activityNotifications,
+                settings);
     }
 
     @Bean
@@ -67,10 +70,11 @@ public class ProductConfig {
             ProductPriceTypeGateway priceTypeRepository,
             ProductMapper productMapper,
             com.parsun.parsun_api.shared.application.ports.in.ActiveTogglePermission access,
-            ActivityNotificationRecorder activityNotifications) {
+            ActivityNotificationRecorder activityNotifications,
+            ProductSettingsGateway settings) {
         return new UpdateProductUseCase(productRepository, categoryRepository,
                 priceTypeRepository, productMapper, access,
-                activityNotifications);
+                activityNotifications, settings);
     }
 
     @Bean

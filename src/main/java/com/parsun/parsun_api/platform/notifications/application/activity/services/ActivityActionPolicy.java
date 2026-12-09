@@ -13,10 +13,9 @@ public final class ActivityActionPolicy {
             "REJECT_PAYMENT", "REFUND", "ADVANCE", "TOGGLE_ACTIVE");
 
     private static final Set<String> READ_ONLY = Set.of("VIEW_LIST",
-            "VIEW_DETAIL", "VIEW_STOCK", "MOVEMENT_HISTORY", "CASH_HISTORY",
+            "VIEW_DETAIL", "VIEW_STOCK", "MOVEMENT_HISTORY",
             "VIEW_DEBT", "VIEW_BALANCE", "VIEW", "REPORT_PDF", "DOWNLOAD_PDF",
-            "COMMERCIAL_CATALOG_PDF", "REPORT_STOCK", "REPORT_MOVEMENTS",
-            "REPORT_CASH_REGISTER");
+            "COMMERCIAL_CATALOG_PDF", "REPORT_STOCK", "REPORT_MOVEMENTS");
 
     private ActivityActionPolicy() {
     }

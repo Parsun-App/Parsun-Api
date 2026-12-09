@@ -30,7 +30,9 @@ public class InvoiceDocumentQueryService implements InvoiceDocumentQuery {
                         .map(line -> new InvoiceDocumentSnapshot.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitPrice(),
-                                line.lineTotal()))
+                                line.lineTotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
 

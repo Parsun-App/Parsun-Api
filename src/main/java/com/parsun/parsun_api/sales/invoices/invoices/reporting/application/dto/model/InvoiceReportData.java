@@ -15,6 +15,13 @@ public record InvoiceReportData(UUID id, String invoiceNumber,
     }
 
     public record Line(String productCode, String productName,
-            BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
+            BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineTotal,
+            boolean sellByLot, String lotType, Integer unitsPerLot,
+            BigDecimal baseQuantity) {
+        public Line(String productCode, String productName, BigDecimal quantity,
+                BigDecimal unitPrice, BigDecimal lineTotal) {
+            this(productCode, productName, quantity, unitPrice, lineTotal,
+                    false, null, null, quantity);
+        }
     }
 }

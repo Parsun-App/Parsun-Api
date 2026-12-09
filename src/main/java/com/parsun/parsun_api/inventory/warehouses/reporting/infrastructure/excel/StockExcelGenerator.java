@@ -12,7 +12,19 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import com.parsun.parsun_api.shared.infrastructure.format.QuantityFormatter;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 public class StockExcelGenerator implements StockExcelPort {
+
+    private final CompanyFeatureFlags flags;
+
+    public StockExcelGenerator() {
+        this(CompanyFeatureFlags.allEnabled());
+    }
+
+    public StockExcelGenerator(CompanyFeatureFlags flags) {
+        this.flags = flags != null ? flags : CompanyFeatureFlags.allEnabled();
+    }
 
     private static String[] headers() {
         return new String[]{
@@ -69,7 +81,10 @@ public class StockExcelGenerator implements StockExcelPort {
                 createStringCell(row, 1, item.productName(), cellStyle);
                 createStringCell(row, 2, item.sku(), cellStyle);
                 createStringCell(row, 3, item.categoryName(), cellStyle);
-                createNumericCell(row, 4, item.quantity(), cellStyle);
+                createStringCell(row, 4,
+                        QuantityFormatter.format(item.quantity(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        cellStyle);
                 createStringCell(row, 5, ReportMessages.code(item.status()),
                         cellStyle);
             }

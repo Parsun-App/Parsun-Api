@@ -12,6 +12,8 @@ public class LocalInvoiceCatalogGateway implements InvoiceCatalogGateway {
     }
     public Optional<Product> findProduct(UUID id) {
         return products.findProduct(id).map(product -> new Product(product.id(),
-                product.name(), product.code()));
+                product.name(), product.code(), product.baseUnit(),
+                product.sellByLot(), product.lotType(),
+                product.unitsPerLot()));
     }
 }

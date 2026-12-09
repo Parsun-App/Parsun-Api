@@ -14,7 +14,8 @@ public record OrderDetailResponse(UUID id, String orderNumber, UUID customerId,
         BigDecimal creditLimit, BigDecimal availableCredit) {
     public record OrderLineDetailResponse(UUID id, UUID productId,
             String productName, String productCode, BigDecimal quantity,
-            BigDecimal unitPrice, BigDecimal lineTotal,
+            BigDecimal unitPrice, BigDecimal lineTotal, boolean sellByLot,
+            String lotType, Integer unitsPerLot, BigDecimal baseQuantity,
             List<AllocationDetail> warehouseAllocations,
             List<WarehouseStockDetail> warehouseStocks) {
         public record AllocationDetail(UUID warehouseId, String warehouseCode,

@@ -33,7 +33,8 @@ class UpdatePurchaseCatalogTest {
         when(repository.findById(PurchaseId.of(id)))
                 .thenReturn(Optional.of(purchase));
         when(products.findById(productId)).thenReturn(Optional.of(
-                new PurchaseProductGateway.Entry(productId, "PRD-004", "Tea")));
+                new PurchaseProductGateway.Entry(productId, "PRD-004", "Tea",
+                        "UNIT", false, null, null)));
         when(repository.save(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         var request = new UpdatePurchaseRequest("updated",

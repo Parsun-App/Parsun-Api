@@ -30,7 +30,9 @@ public class LocalPurchaseProductCatalogGateway
                 product.categoryId(),
                 categories.findById(product.categoryId())
                         .map(ProductCategoryQuery.Entry::name).orElse(""),
-                product.active(), product.purchasePrice())).toList();
+                product.active(), product.purchasePrice(), product.baseUnit(),
+                product.sellByLot(), product.lotType(),
+                product.unitsPerLot())).toList();
         return new PageResponse<>(content, result.totalElements(),
                 result.totalPages(), result.size(), result.number(),
                 result.first(), result.last(), result.empty());

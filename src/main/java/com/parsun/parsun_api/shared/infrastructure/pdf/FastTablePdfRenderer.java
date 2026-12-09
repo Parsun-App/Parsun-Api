@@ -199,12 +199,6 @@ public final class FastTablePdfRenderer {
             float total) {
         canvas.setStrokeColor(GRID_LINE).setLineWidth(0.3f);
         canvas.moveTo(MARGIN, y).lineTo(MARGIN + total, y).stroke();
-        float x = MARGIN;
-        for (float width : widths) {
-            x += width;
-            canvas.moveTo(x, y).lineTo(x, y + ROW_HEIGHT).stroke();
-        }
-        canvas.moveTo(MARGIN, y).lineTo(MARGIN, y + ROW_HEIGHT).stroke();
     }
 
     private static void drawFooter(PdfCanvas canvas, PageSize size,
@@ -238,11 +232,17 @@ public final class FastTablePdfRenderer {
             return value;
         }
         String ellipsis = "…";
-        int length = value.length();
-        while (length > 0 && font.getWidth(
-                value.substring(0, length) + ellipsis, size) > maxWidth) {
-            length--;
+        int lo = 0;
+        int hi = value.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (font.getWidth(value.substring(0, mid) + ellipsis,
+                    size) <= maxWidth) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
-        return value.substring(0, length) + ellipsis;
+        return value.substring(0, lo) + ellipsis;
     }
 }

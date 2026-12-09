@@ -28,7 +28,9 @@ class InvoiceDocumentQueryAdapterTest {
         var line = new InvoiceDetailResponse.InvoiceLineDetailResponse(
                 UUID.randomUUID(), UUID.randomUUID(), "Product", "P01",
                 new BigDecimal("2.25"), new BigDecimal("12.40"),
-                new BigDecimal("27.90"), List.of(), List.of(), BigDecimal.ZERO);
+                new BigDecimal("27.90"), false, null, null,
+                new BigDecimal("2.25"), List.of(), List.of(),
+                BigDecimal.ZERO);
         var source = new InvoiceDetailResponse(id, "INV01", UUID.randomUUID(),
                 "Customer", "RIF01", UUID.randomUUID(), "Operator",
                 UUID.randomUUID(), "ORD01", "CANCELLED", "Cancelled", "CREDIT",

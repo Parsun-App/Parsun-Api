@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.InventoryGateway;
-import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CashRegisterGateway;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,14 +43,13 @@ class CancelInvoiceUseCaseUnitTest {
     private ActivityNotificationRecorder activityNotifications;
 
     @Mock
-    private CashRegisterGateway cashRegisterGateway;
 
     private CancelInvoiceUseCase cancelInvoiceUseCase;
 
     @BeforeEach
     void setUp() {
         cancelInvoiceUseCase = new CancelInvoiceUseCase(invoiceRepository,
-                inventoryGateway, activityNotifications, cashRegisterGateway);
+                inventoryGateway, activityNotifications);
     }
 
     @Test
@@ -72,7 +70,6 @@ class CancelInvoiceUseCaseUnitTest {
         assertEquals("CANCELLED", response.status());
         verify(invoiceRepository).findById(InvoiceId.of(id));
         verify(invoiceRepository).save(invoice);
-        verify(cashRegisterGateway).cancelInvoice(id);
         verify(activityNotifications).record(org.mockito.ArgumentMatchers.any());
     }
 

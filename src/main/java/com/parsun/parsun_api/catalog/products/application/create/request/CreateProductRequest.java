@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.catalog.products.application.create.request;
 
 import com.parsun.parsun_api.catalog.products.application.dto.request.ProductPriceRequest;
+import com.parsun.parsun_api.shared.domain.valueobjects.UnitOfMeasure;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -27,7 +28,26 @@ public record CreateProductRequest(
 
         @Valid List<ComponentRequest> components,
 
-        @Valid List<ProductPriceRequest> productPrices) {
+        @Valid List<ProductPriceRequest> productPrices,
+
+        UnitOfMeasure baseUnit,
+
+        Boolean sellByLot,
+
+        @Size(max = 20, message = "Lot type cannot exceed 20 characters") String lotType,
+
+        Integer unitsPerLot,
+
+        @DecimalMin(value = "0.0", message = "Tax rate must be non-negative") BigDecimal taxRate) {
+    public CreateProductRequest(String code, String name, String description,
+            UUID categoryId, Boolean composite, BigDecimal purchasePrice,
+            List<ComponentRequest> components,
+            List<ProductPriceRequest> productPrices) {
+        this(code, name, description, categoryId, composite, purchasePrice,
+                components, productPrices, UnitOfMeasure.UNIT, false, null,
+                null, BigDecimal.ZERO);
+    }
+
     public record ComponentRequest(
             @NotNull(message = "Component product ID is required") UUID componentProductId,
 

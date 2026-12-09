@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.MovementsExcelPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.MovementsPdfPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.MovementsReportRepositoryPort;
@@ -52,7 +53,7 @@ class MovementsReportConfigTest {
 
         assertNotNull(config
                 .movementsReportRepositoryPort(movementsReportJpaRepository));
-        assertNotNull(config.movementsPdfPort(new PdfBranding()));
-        assertNotNull(config.movementsExcelPort());
+        assertNotNull(config.movementsPdfPort(new PdfBranding(), CompanyFeatureFlags.allEnabled()));
+        assertNotNull(config.movementsExcelPort(CompanyFeatureFlags.allEnabled()));
     }
 }

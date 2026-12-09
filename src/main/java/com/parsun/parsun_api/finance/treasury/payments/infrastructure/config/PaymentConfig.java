@@ -17,7 +17,6 @@ import com.parsun.parsun_api.finance.treasury.payments.credit.application.ports.
 import com.parsun.parsun_api.finance.treasury.payments.credit.application.ports.out.InvoiceCreditLedgerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.credit.application.ports.out.CreditNoteLedgerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.credit.application.ports.out.DebitNoteLedgerGateway;
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentActorGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
@@ -36,10 +35,9 @@ public class PaymentConfig {
             PaymentCustomerGateway customerGateway,
             PaymentActorGateway actorGateway,
             PaymentInvoiceGateway invoiceGateway,
-            CashRegisterGateway cashRegisterGateway,
             ActivityNotificationRecorder activityNotifications) {
         return new CreatePaymentUseCase(paymentRepository, customerGateway,
-                actorGateway, invoiceGateway, cashRegisterGateway,
+                actorGateway, invoiceGateway,
                 activityNotifications);
     }
 
@@ -85,11 +83,10 @@ public class PaymentConfig {
             PaymentAllocationRepository paymentAllocationRepository,
             PaymentInvoiceGateway invoiceGateway,
             PaymentCustomerGateway customerGateway,
-            CashRegisterGateway cashRegisterGateway,
             ActivityNotificationRecorder activityNotifications) {
         return new PayInvoiceUseCase(paymentRepository,
                 paymentAllocationRepository, invoiceGateway, customerGateway,
-                cashRegisterGateway, activityNotifications);
+                activityNotifications);
     }
 
     @Bean
@@ -98,13 +95,11 @@ public class PaymentConfig {
             PaymentAllocationRepository paymentAllocationRepository,
             PaymentInvoiceGateway invoiceGateway,
             PaymentCustomerGateway customerGateway,
-            CashRegisterGateway cashRegisterGateway,
             PaymentAllocationService paymentAllocationService,
             ActivityNotificationRecorder activityNotifications) {
         return new PayAllCustomerDebtUseCase(paymentRepository,
                 paymentAllocationRepository, invoiceGateway, customerGateway,
-                cashRegisterGateway, paymentAllocationService,
-                activityNotifications);
+                paymentAllocationService, activityNotifications);
     }
 
     @Bean
@@ -113,13 +108,11 @@ public class PaymentConfig {
             PaymentAllocationRepository paymentAllocationRepository,
             PaymentInvoiceGateway invoiceGateway,
             PaymentCustomerGateway customerGateway,
-            CashRegisterGateway cashRegisterGateway,
             PaymentAllocationService paymentAllocationService,
             ActivityNotificationRecorder activityNotifications) {
         return new PayPartialDebtUseCase(paymentRepository,
                 paymentAllocationRepository, invoiceGateway, customerGateway,
-                cashRegisterGateway, paymentAllocationService,
-                activityNotifications);
+                paymentAllocationService, activityNotifications);
     }
 
     @Bean
@@ -127,14 +120,13 @@ public class PaymentConfig {
             PaymentRepository paymentRepository,
             PaymentAllocationRepository allocationRepository,
             PaymentInvoiceGateway invoiceGateway,
-            CashRegisterGateway cashRegisterGateway,
             PaymentAllocationService paymentAllocationService,
             com.parsun.parsun_api.platform.notifications.application.ports.in.CustomerNotificationRecorder notificationService,
             ActivityNotificationRecorder activityNotifications) {
         return new ApprovePaymentUseCase(paymentRepository,
                 allocationRepository, invoiceGateway,
-                cashRegisterGateway, paymentAllocationService,
-                notificationService, activityNotifications);
+                paymentAllocationService, notificationService,
+                activityNotifications);
     }
 
     @Bean

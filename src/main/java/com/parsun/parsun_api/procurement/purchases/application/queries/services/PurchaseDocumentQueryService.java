@@ -34,7 +34,9 @@ public class PurchaseDocumentQueryService implements PurchaseDocumentQuery {
                         .map(line -> new PurchaseDocumentSnapshot.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitCost(),
-                                line.subtotal()))
+                                line.subtotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
     public List<PurchaseDocumentRow> findAll(PurchaseDocumentFilter filter) {

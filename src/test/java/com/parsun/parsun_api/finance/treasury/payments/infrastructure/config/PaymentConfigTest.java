@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.finance.treasury.payments.infrastructure.config;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentActorGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
@@ -32,8 +31,6 @@ class PaymentConfigTest {
     @Mock
     private PaymentActorGateway actorGateway;
     @Mock
-    private CashRegisterGateway cashRegisterGateway;
-    @Mock
     private PaymentInvoiceGateway paymentInvoiceGateway;
 
     @Test
@@ -42,7 +39,7 @@ class PaymentConfigTest {
 
         CreatePaymentUseCase useCase = config.createPaymentUseCase(
                 paymentRepository, customerGateway, actorGateway,
-                paymentInvoiceGateway, cashRegisterGateway, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+                paymentInvoiceGateway, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
 
         assertNotNull(useCase);
     }

@@ -168,6 +168,8 @@ public class InvoiceMapper {
                 line.getId().value(), line.getProductId(),
                 line.getProductName(), line.getProductCode(),
                 line.getQuantity(), line.getUnitPrice(), line.getLineTotal(),
-                allocationDetails, stockDetails, line.getReturnedQuantity());
+                line.isSellByLot(), line.getLotType(), line.getUnitsPerLot(),
+                line.getBaseQuantity(), allocationDetails, stockDetails,
+                line.getReturnedQuantity());
     }
 }

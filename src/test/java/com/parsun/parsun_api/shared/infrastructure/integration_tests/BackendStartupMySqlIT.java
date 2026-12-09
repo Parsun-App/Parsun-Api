@@ -64,7 +64,6 @@ class BackendStartupMySqlIT {
         return Stream.of(new Endpoint("auth", "/api/users"),
                 new Endpoint("auth.role", "/api/roles"),
                 new Endpoint("auth.department", "/api/departments"),
-                new Endpoint("cash_register", "/api/cash-register/history"),
                 new Endpoint("categories", "/api/categories"),
                 new Endpoint("credit_notes", "/api/credit-notes"),
                 new Endpoint("customers", "/api/customers"),

@@ -17,15 +17,6 @@ class ApplicationPackageConventionTest {
             "repositories", "adapters", "queries", "mappers", "projections");
 
     @Test
-    void should_use_cash_register_for_the_cash_register_module_package()
-            throws IOException {
-        assertThat(productionPaths().stream()
-                .filter(path -> segments(path).contains("cashregister")))
-                .as("The cash register module package is cash_register")
-                .isEmpty();
-    }
-
-    @Test
     void should_use_short_infrastructure_paths() throws IOException {
         assertThat(productionPaths().stream()
                 .filter(this::hasDirectionalInfrastructureWrapper))

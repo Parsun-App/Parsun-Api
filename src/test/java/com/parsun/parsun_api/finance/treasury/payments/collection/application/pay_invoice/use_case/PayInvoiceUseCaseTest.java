@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.finance.treasury.payments.collection.application.pay_invoice.use_case;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.entity.Invoice;
@@ -37,7 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,9 +55,6 @@ class PayInvoiceUseCaseTest {
     @Mock
     private PaymentCustomerGateway customerGateway;
 
-    @Mock
-    private CashRegisterGateway cashRegisterGateway;
-
     @Captor
     private ArgumentCaptor<Payment> paymentCaptor;
 
@@ -77,7 +72,7 @@ class PayInvoiceUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new PayInvoiceUseCase(paymentRepository, allocationRepository,
-                invoiceGateway, customerGateway, cashRegisterGateway, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+                invoiceGateway, customerGateway, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
     }
 
     private Invoice invoiceWithTotal(BigDecimal total) {
@@ -122,16 +117,6 @@ class PayInvoiceUseCaseTest {
                 .save(paymentCaptor.capture());
         Payment saved = paymentCaptor.getValue();
         assertEquals(new BigDecimal("500.00"), saved.getAmount());
-        verify(cashRegisterGateway)
-                .recordMovement(new CashRegisterGateway.Movement(
-                        CashRegisterGateway.Direction.IN,
-                        CashRegisterGateway.Type.PAYMENT,
-                        new CashRegisterGateway.PaymentEntry(
-                                new BigDecimal("500.00"), paymentMethodId,
-                                "Pago de factura "
-                                        + invoice.getInvoiceNumber().value(),
-                                saved.getId().value(), authenticatedUserId,
-                                authenticatedUserName)));
     }
 
     @Test
@@ -159,27 +144,6 @@ class PayInvoiceUseCaseTest {
                         balanceAmount, invoiceId,
                         invoice.getInvoiceNumber().value(),
                         authenticatedUserId));
-    }
-
-    @Test
-    void should_NotRequireCashRegister_When_InvoiceIsPaidOnlyWithCustomerBalance() {
-        Invoice invoice = invoiceWithTotal(new BigDecimal("200.00"));
-        PayInvoiceRequest request = new PayInvoiceRequest(null, null,
-                LocalDate.now(), new BigDecimal("200.00"), true,
-                new BigDecimal("200.00"));
-        when(invoiceGateway.findById(invoiceId))
-                .thenReturn(Optional.of(snapshot(invoice)));
-        when(paymentRepository
-                .getNextSequenceForYear(LocalDate.now().getYear()))
-                .thenReturn(1);
-        when(paymentRepository.save(any(Payment.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        useCase.execute(invoiceId, request, authenticatedUserId,
-                authenticatedUserName);
-
-        verify(cashRegisterGateway, never()).requireOpenRegister();
-        verify(cashRegisterGateway, never()).recordMovement(any());
     }
 
     @Test

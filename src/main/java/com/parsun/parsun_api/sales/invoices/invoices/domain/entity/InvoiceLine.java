@@ -17,6 +17,10 @@ public class InvoiceLine {
     private final BigDecimal quantity;
     private final BigDecimal unitPrice;
     private final BigDecimal lineTotal;
+    private boolean sellByLot;
+    private String lotType;
+    private Integer unitsPerLot;
+    private BigDecimal baseQuantity;
     private BigDecimal returnedQuantity;
     private final List<InvoiceLineAllocation> allocations;
 
@@ -45,6 +49,7 @@ public class InvoiceLine {
         this.productName = productName;
         this.productCode = productCode;
         this.quantity = quantity;
+        this.baseQuantity = quantity;
         this.unitPrice = unitPrice;
         this.lineTotal = quantity.multiply(unitPrice);
         this.returnedQuantity = returnedQuantity != null
@@ -90,6 +95,26 @@ public class InvoiceLine {
     }
     public BigDecimal getLineTotal() {
         return lineTotal;
+    }
+    public boolean isSellByLot() {
+        return sellByLot;
+    }
+    public String getLotType() {
+        return lotType;
+    }
+    public Integer getUnitsPerLot() {
+        return unitsPerLot;
+    }
+    public BigDecimal getBaseQuantity() {
+        return baseQuantity;
+    }
+    public void applyLot(boolean sellByLot, String lotType,
+            Integer unitsPerLot, BigDecimal baseQuantity) {
+        this.sellByLot = sellByLot;
+        this.lotType = sellByLot ? lotType : null;
+        this.unitsPerLot = sellByLot ? unitsPerLot : null;
+        this.baseQuantity = sellByLot && baseQuantity != null ? baseQuantity
+                : quantity;
     }
     public BigDecimal getReturnedQuantity() {
         return returnedQuantity;

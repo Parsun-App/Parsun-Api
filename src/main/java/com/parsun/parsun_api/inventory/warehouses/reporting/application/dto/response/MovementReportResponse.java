@@ -7,5 +7,12 @@ import java.util.UUID;
 public record MovementReportResponse(UUID movementId, String warehouseName,
         String productName, String sku, String movementType,
         BigDecimal quantity, BigDecimal previousStock, BigDecimal newStock,
-        String notes, LocalDateTime createdAt) {
+        String baseUnit, String notes, LocalDateTime createdAt) {
+    public MovementReportResponse(UUID movementId, String warehouseName,
+            String productName, String sku, String movementType,
+            BigDecimal quantity, BigDecimal previousStock,
+            BigDecimal newStock, String notes, LocalDateTime createdAt) {
+        this(movementId, warehouseName, productName, sku, movementType,
+                quantity, previousStock, newStock, null, notes, createdAt);
+    }
 }

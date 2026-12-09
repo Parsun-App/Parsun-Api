@@ -119,6 +119,7 @@ public class ValeryInvoicesSeeder {
         line.setProductName(ValeryCsv.trim(ValeryCsv.text(row, 3), 200));
         line.setProductCode(ValeryCsv.trim(ValeryCsv.text(row, 2), 50));
         line.setQuantity(quantity);
+        line.setBaseQuantity(quantity);
         line.setUnitPrice(price);
         line.setLineTotal(ValeryCsv.money(row, 6));
         line.setReturnedQuantity(BigDecimal.ZERO);

@@ -48,7 +48,8 @@ class GetProductsForOrderUseCaseUnitTest {
                 new BigDecimal("10"));
         var product = new OrderProductCatalogGateway.ProductEntry(productId,
                 "SKU-1", "Product", categoryId, "Category", false, true, null,
-                BigDecimal.TEN, new BigDecimal("12"), List.of(stock));
+                BigDecimal.TEN, new BigDecimal("12"), "UNIT", false, null,
+                null, List.of(stock));
         when(products.findForCustomer(customerId, "prod", categoryId, false,
                 true, 1, 5))
                 .thenReturn(new PageResponse<>(List.of(product), 7, 2, 5, 1,

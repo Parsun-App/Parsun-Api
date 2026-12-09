@@ -13,6 +13,13 @@ public record PurchaseDocumentSnapshot(UUID id, String purchaseNumber,
         lines = List.copyOf(lines);
     }
     public record Line(String productCode, String productName,
-            BigDecimal quantity, BigDecimal unitCost, BigDecimal subtotal) {
+            BigDecimal quantity, BigDecimal unitCost, BigDecimal subtotal,
+            boolean sellByLot, String lotType, Integer unitsPerLot,
+            BigDecimal baseQuantity) {
+        public Line(String productCode, String productName, BigDecimal quantity,
+                BigDecimal unitCost, BigDecimal subtotal) {
+            this(productCode, productName, quantity, unitCost, subtotal,
+                    false, null, null, quantity);
+        }
     }
 }

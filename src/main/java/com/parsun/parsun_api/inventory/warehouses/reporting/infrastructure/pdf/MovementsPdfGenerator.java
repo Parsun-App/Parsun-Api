@@ -6,6 +6,8 @@ import com.parsun.parsun_api.shared.infrastructure.i18n.ReportMessages;
 import com.parsun.parsun_api.shared.infrastructure.pdf.FastTablePdfRenderer;
 import com.parsun.parsun_api.shared.infrastructure.pdf.FastTablePdfRenderer.Column;
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.infrastructure.format.QuantityFormatter;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.itextpdf.layout.properties.TextAlignment;
 
 import java.time.LocalDate;
@@ -15,13 +17,19 @@ import java.util.List;
 public class MovementsPdfGenerator implements MovementsPdfPort {
 
     private final PdfBranding branding;
+    private final CompanyFeatureFlags flags;
 
     public MovementsPdfGenerator() {
         this(new PdfBranding());
     }
 
     public MovementsPdfGenerator(PdfBranding branding) {
+        this(branding, CompanyFeatureFlags.allEnabled());
+    }
+
+    public MovementsPdfGenerator(PdfBranding branding, CompanyFeatureFlags flags) {
         this.branding = branding;
+        this.flags = flags != null ? flags : CompanyFeatureFlags.allEnabled();
     }
 
     @Override
@@ -62,9 +70,12 @@ public class MovementsPdfGenerator implements MovementsPdfPort {
                                 : "-",
                         item.warehouseName(), item.productName(), item.sku(),
                         ReportMessages.code(item.movementType()),
-                        formatQuantity(item.quantity()),
-                        formatQuantity(item.previousStock()),
-                        formatQuantity(item.newStock()),
+                        QuantityFormatter.format(item.quantity(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        QuantityFormatter.format(item.previousStock(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        QuantityFormatter.format(item.newStock(),
+                                item.baseUnit(), flags.unitsEnabled()),
                         item.notes() != null ? item.notes() : "-"})
                 .toList();
         String subtitle = ReportMessages

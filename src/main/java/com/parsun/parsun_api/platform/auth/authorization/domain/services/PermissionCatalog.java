@@ -103,10 +103,6 @@ public final class PermissionCatalog {
                                         10))),
                 area("FINANCE", "finance", 50,
                         submodule("FINANCE_TREASURY", "finance_treasury", 10,
-                                domain(PermissionModule.FINANCE_TREASURY_CASH_REGISTER,
-                                        10),
-                                domain(PermissionModule.FINANCE_TREASURY_EXPENSES,
-                                        15),
                                 domain(PermissionModule.FINANCE_TREASURY_RECEIVABLES,
                                         20),
                                 domain(PermissionModule.FINANCE_TREASURY_PAYABLES,
@@ -192,8 +188,6 @@ public final class PermissionCatalog {
         orders.put(PermissionAction.RECORD_EXIT, 170);
         orders.put(PermissionAction.REPORT_STOCK, 180);
         orders.put(PermissionAction.REPORT_MOVEMENTS, 190);
-        orders.put(PermissionAction.CASH_HISTORY, 200);
-        orders.put(PermissionAction.REPORT_CASH_REGISTER, 210);
         orders.put(PermissionAction.OPEN, 220);
         orders.put(PermissionAction.CLOSE, 230);
         orders.put(PermissionAction.VIEW_DEBT, 240);

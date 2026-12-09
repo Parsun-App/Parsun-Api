@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.sales.invoices.debit_notes.application.create.use_case;
 
-import com.parsun.parsun_api.sales.invoices.debit_notes.application.ports.out.DebitNoteCashGateway;
 import com.parsun.parsun_api.sales.invoices.debit_notes.application.ports.out.DebitNoteInvoiceGateway;
 import com.parsun.parsun_api.sales.invoices.debit_notes.application.create.request.CreateDebitNoteRequest;
 import com.parsun.parsun_api.sales.invoices.debit_notes.domain.entity.DebitNote;
@@ -24,9 +23,6 @@ class CreateDebitNoteUseCaseTest {
     private DebitNoteRepository notes;
     @Mock
     private DebitNoteInvoiceGateway invoices;
-    @Mock
-    private DebitNoteCashGateway cash;
-
     private CreateDebitNoteUseCase useCase;
     private UUID invoiceId;
     private UUID customerId;
@@ -34,7 +30,7 @@ class CreateDebitNoteUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        useCase = new CreateDebitNoteUseCase(notes, invoices, cash, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+        useCase = new CreateDebitNoteUseCase(notes, invoices, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
         invoiceId = UUID.randomUUID();
         customerId = UUID.randomUUID();
         userId = UUID.randomUUID();
@@ -44,7 +40,7 @@ class CreateDebitNoteUseCaseTest {
     }
 
     @Test
-    void givenValidInvoice_whenCreatingDebitNote_thenRecordsCashInAndRecalculates() {
+    void givenValidInvoice_whenCreatingDebitNote_thenRecalculates() {
         when(notes.getNextSequenceForYear(anyInt())).thenReturn(1);
         when(notes.save(any(DebitNote.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -52,8 +48,6 @@ class CreateDebitNoteUseCaseTest {
         useCase.execute(request(), userId);
 
         verify(notes).save(any(DebitNote.class));
-        verify(cash).recordCashIn(eq(new BigDecimal("50.00")), contains("DN-"),
-                any(), eq(userId), eq("User"));
         verify(invoices).recalculate(invoiceId);
     }
 
@@ -67,7 +61,6 @@ class CreateDebitNoteUseCaseTest {
                 () -> useCase.execute(request(), userId));
 
         verify(notes, never()).save(any());
-        verifyNoInteractions(cash);
         verify(invoices, never()).recalculate(any());
     }
 
@@ -81,7 +74,6 @@ class CreateDebitNoteUseCaseTest {
                 () -> useCase.execute(request(), userId));
 
         verify(notes, never()).save(any());
-        verifyNoInteractions(cash);
     }
 
     private CreateDebitNoteRequest request() {

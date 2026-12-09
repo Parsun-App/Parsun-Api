@@ -16,11 +16,13 @@ public interface QuoteProductCatalogGateway {
             UUID categoryId, Boolean composite, int page, int size);
 
     record ProductReference(UUID id, String code, String name,
-            UUID categoryId) {
+            UUID categoryId, String baseUnit, boolean sellByLot,
+            String lotType, Integer unitsPerLot) {
     }
 
     record ProductEntry(UUID id, String code, String name, UUID categoryId,
             String categoryName, boolean composite, boolean active,
-            String photo, BigDecimal customerPrice) {
+            String photo, BigDecimal customerPrice, String baseUnit,
+            boolean sellByLot, String lotType, Integer unitsPerLot) {
     }
 }

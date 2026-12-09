@@ -90,7 +90,7 @@ class PermissionCatalogControllerTest {
                 .andExpect(jsonPath("$[4].submodules.length()").value(1))
                 .andExpect(jsonPath("$[4].submodules[0].submodule")
                         .value("FINANCE_TREASURY"))
-                .andExpect(jsonPath("$[4].submodules[0].domains[2].module")
+                .andExpect(jsonPath("$[4].submodules[0].domains[0].module")
                         .value("FINANCE_TREASURY_RECEIVABLES"))
                 .andExpect(jsonPath("$[5].area").value("CONTACTS"))
                 .andExpect(jsonPath("$[6].area").value("ANALYTICS"))

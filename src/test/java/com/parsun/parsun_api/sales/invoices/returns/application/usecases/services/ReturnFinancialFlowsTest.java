@@ -3,7 +3,6 @@ package com.parsun.parsun_api.sales.invoices.returns.application.usecases.servic
 import com.parsun.parsun_api.sales.invoices.returns.application.create.use_case.CreateReturnUseCase;
 import com.parsun.parsun_api.sales.invoices.returns.application.delete.use_case.DeleteReturnUseCase;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnBalanceGateway;
-import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnCashGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInventoryGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInvoiceAdjustmentGateway;
 import com.parsun.parsun_api.sales.invoices.returns.application.ports.out.ReturnInvoiceQueryGateway;
@@ -38,7 +37,6 @@ class ReturnFinancialFlowsTest {
             ReturnBalanceGateway.class);
     private final ReturnInventoryGateway inventory = mock(
             ReturnInventoryGateway.class);
-    private final ReturnCashGateway cash = mock(ReturnCashGateway.class);
     private final ReturnResponseAssembler mapper = mock(
             ReturnResponseAssembler.class);
     private final UUID invoiceId = UUID.randomUUID(),
@@ -61,11 +59,10 @@ class ReturnFinancialFlowsTest {
                 new ReturnInvoiceQueryGateway.InvoiceSnapshot("INV-01", false,
                         new BigDecimal("80"), true));
         var useCase = new CreateReturnUseCase(adjustments, repository, mapper,
-                invoices, payments, balances, inventory, cash, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+                invoices, payments, balances, inventory, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
         useCase.execute(request("MANUAL"), creator, "Operator");
-        var ordered = inOrder(cash, inventory, adjustments, invoices, payments,
+        var ordered = inOrder(inventory, adjustments, invoices, payments,
                 balances);
-        ordered.verify(cash).record(any());
         ordered.verify(inventory).restoreStock(any());
         ordered.verify(adjustments).apply(any());
         ordered.verify(invoices).requireById(invoiceId);
@@ -89,7 +86,7 @@ class ReturnFinancialFlowsTest {
                 new ReturnInvoiceQueryGateway.InvoiceSnapshot("INV-01", false,
                         new BigDecimal("2"), true));
         new CreateReturnUseCase(adjustments, repository, mapper, invoices,
-                payments, balances, inventory, cash, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class))
+                payments, balances, inventory, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class))
                 .execute(request("MANUAL"), creator, "Operator");
         verify(balances).credit(argThat(command -> command.amount()
                 .compareTo(new BigDecimal("90")) == 0));

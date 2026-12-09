@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.StockExcelPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.StockPdfPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.StockReportRepositoryPort;
@@ -52,7 +53,7 @@ class StockReportConfigTest {
 
         assertNotNull(
                 config.stockReportRepositoryPort(stockReportJpaRepository));
-        assertNotNull(config.stockPdfPort(new PdfBranding()));
-        assertNotNull(config.stockExcelPort());
+        assertNotNull(config.stockPdfPort(new PdfBranding(), CompanyFeatureFlags.allEnabled()));
+        assertNotNull(config.stockExcelPort(CompanyFeatureFlags.allEnabled()));
     }
 }

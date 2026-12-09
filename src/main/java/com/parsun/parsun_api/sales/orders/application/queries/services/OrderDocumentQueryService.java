@@ -32,7 +32,9 @@ public class OrderDocumentQueryService implements OrderDocumentQuery {
                         .map(line -> new OrderDocumentSnapshot.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitPrice(),
-                                line.lineTotal()))
+                                line.lineTotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
     public List<OrderDocumentRow> findAll(OrderDocumentFilter filter) {

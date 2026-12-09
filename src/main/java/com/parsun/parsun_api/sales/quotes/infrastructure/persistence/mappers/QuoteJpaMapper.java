@@ -77,6 +77,10 @@ public class QuoteJpaMapper {
         entity.setQuantity(line.getQuantity());
         entity.setUnitPrice(line.getUnitPrice());
         entity.setLineTotal(line.getLineTotal());
+        entity.setSellByLot(line.isSellByLot());
+        entity.setLotType(line.getLotType());
+        entity.setUnitsPerLot(line.getUnitsPerLot());
+        entity.setBaseQuantity(line.getBaseQuantity());
         entity.setCategorySnapshot(line.getCategoryId());
 
         List<QuoteAllocationJpaEntity> allocationEntities = line
@@ -110,10 +114,13 @@ public class QuoteJpaMapper {
                         a.getAllocatedQuantity()))
                 .toList();
 
-        return QuoteLine.reconstitute(QuoteLineId.of(entity.getId()),
+        QuoteLine line = QuoteLine.reconstitute(QuoteLineId.of(entity.getId()),
                 entity.getProductId(), entity.getProductName(),
                 entity.getProductCode(), entity.getCategoryIdSnapshot(),
                 entity.getQuantity(), entity.getUnitPrice(),
                 entity.getLineTotal(), allocations);
+        line.applyLot(entity.isSellByLot(), entity.getLotType(),
+                entity.getUnitsPerLot(), entity.getBaseQuantity());
+        return line;
     }
 }
