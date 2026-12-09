@@ -46,7 +46,7 @@ CREATE TABLE `quote_lines` (
   `sell_by_lot` tinyint(1) NOT NULL DEFAULT '0',
   `lot_type` varchar(20) DEFAULT NULL,
   `units_per_lot` int DEFAULT NULL,
-  `base_quantity` decimal(15,4) NOT NULL,
+  `base_quantity` decimal(15,4) NOT NULL DEFAULT '1.0000',
   `company_id` binary(16) NOT NULL DEFAULT 0x92000000000000000000000000000001,
   PRIMARY KEY (`id`),
   KEY `idx_quote_lines_quote_id` (`quote_id`),
