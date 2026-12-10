@@ -79,6 +79,9 @@ public class PurchaseMapper {
 
     private static String effectiveStatus(Purchase purchase) {
         String returnStatus = purchase.getReturnStatus();
+        if ("FULLY_RETURNED".equals(returnStatus)) {
+            return "CANCELLED";
+        }
         return returnStatus != null && !returnStatus.isBlank()
                 ? returnStatus
                 : purchase.getStatus().name();
