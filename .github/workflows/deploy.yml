@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://parsun-api-production-543c.up.railway.app
+      url: https://parsun-api-production-2c6f0b6b.up.railway.app
 
     steps:
       - name: Checkout
@@ -37,9 +37,15 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Deploy
-        run: sh scripts/railway-deploy.sh
+        run: |
+          if [ -z "${RAILWAY_TOKEN:-}" ] && [ -z "${RAILWAY_API_TOKEN:-}" ]; then
+            echo "::warning::No Railway token configured. Add RAILWAY_API_TOKEN or RAILWAY_TOKEN to enable deployments."
+            exit 0
+          fi
+          sh scripts/railway-deploy.sh
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
-          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID || '66b251d2-15eb-446a-a126-b01e64b5fea8' }}
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT: ${{ vars.RAILWAY_ENVIRONMENT || 'production' }}
           RAILWAY_SERVICE: ${{ inputs.service }}
