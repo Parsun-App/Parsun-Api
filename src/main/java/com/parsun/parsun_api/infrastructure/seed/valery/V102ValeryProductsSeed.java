@@ -51,6 +51,7 @@ public class V102ValeryProductsSeed implements SeedStep {
             product.setDescription(ValeryCsv.trim(ValeryCsv.text(row, 6), 500));
             product.setCategoryId(categoryId(ValeryCsv.text(row, 3)));
             product.setComposite("C".equalsIgnoreCase(type));
+            product.setBaseUnit(ValeryProductUnits.resolve(code).name());
             product.setActive(!"I".equalsIgnoreCase(ValeryCsv.text(row, 4)));
             product.setPurchasePrice(ValeryCsv.money(row, 5));
             product.setCreatedAt(CREATED_AT);
