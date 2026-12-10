@@ -73,6 +73,8 @@ public class StockExcelGenerator implements StockExcelPort {
                 cell.setCellStyle(headerStyle);
             }
 
+            boolean unitsEnabled = flags.unitsEnabled();
+
             for (int i = 0; i < items.size(); i++) {
                 Row row = sheet.createRow(4 + i);
                 StockReportResponse item = items.get(i);
@@ -83,7 +85,7 @@ public class StockExcelGenerator implements StockExcelPort {
                 createStringCell(row, 3, item.categoryName(), cellStyle);
                 createStringCell(row, 4,
                         QuantityFormatter.format(item.quantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 createStringCell(row, 5, ReportMessages.code(item.status()),
                         cellStyle);

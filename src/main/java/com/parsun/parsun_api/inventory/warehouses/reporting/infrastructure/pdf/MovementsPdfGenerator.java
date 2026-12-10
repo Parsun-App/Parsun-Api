@@ -34,6 +34,7 @@ public class MovementsPdfGenerator implements MovementsPdfPort {
 
     @Override
     public byte[] generatePdf(List<MovementReportResponse> items) {
+        boolean unitsEnabled = flags.unitsEnabled();
         DateTimeFormatter dtf = ReportMessages.dateTimeFormatter();
         List<Column> columns = List.of(
                 new Column(ReportMessages
@@ -71,11 +72,11 @@ public class MovementsPdfGenerator implements MovementsPdfPort {
                         item.warehouseName(), item.productName(), item.sku(),
                         ReportMessages.code(item.movementType()),
                         QuantityFormatter.format(item.quantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         QuantityFormatter.format(item.previousStock(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         QuantityFormatter.format(item.newStock(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         item.notes() != null ? item.notes() : "-"})
                 .toList();
         String subtitle = ReportMessages

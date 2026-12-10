@@ -33,6 +33,7 @@ public class CatalogPdfGenerator implements CatalogPdfPort {
 
     @Override
     public byte[] generatePdf(List<CatalogReportResponse> items) {
+        boolean unitsEnabled = flags.unitsEnabled();
         List<Column> columns = List.of(
                 new Column(ReportMessages
                         .text("inventory.warehouses.reports.product"), 3f,
@@ -67,7 +68,7 @@ public class CatalogPdfGenerator implements CatalogPdfPort {
                                         "inventory.warehouses.reports.simple"),
                         item.quantity() != null
                                 ? QuantityFormatter.format(item.quantity(),
-                                        item.baseUnit(), flags.unitsEnabled())
+                                        item.baseUnit(), unitsEnabled)
                                 : "0",
                         Boolean.TRUE.equals(item.active())
                                 ? ReportMessages.text(
