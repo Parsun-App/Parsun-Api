@@ -69,6 +69,7 @@ public class TopProductsReportExcelGenerator
             }
 
             int rowIndex = 4;
+            boolean unitsEnabled = flags.unitsEnabled();
             for (TopProductReportRow item : data.rows()) {
                 Row row = sheet.createRow(rowIndex++);
                 String label = item.code() == null || item.code().isBlank()
@@ -79,15 +80,15 @@ public class TopProductsReportExcelGenerator
                 numericCell(row, 2, item.invoiceCount(), cellStyle);
                 stringCell(row, 3,
                         QuantityFormatter.format(item.stockQuantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 stringCell(row, 4,
                         QuantityFormatter.format(item.quantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 stringCell(row, 5,
                         QuantityFormatter.format(item.returnedQuantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 moneyCell(row, 6, item.grossTotal().doubleValue(), moneyStyle);
                 moneyCell(row, 7, item.returns().doubleValue(), moneyStyle);

@@ -15,6 +15,7 @@ import com.itextpdf.layout.properties.TextAlignment;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class SalesReportPdfGenerator implements SalesReportPdfPort {
 
@@ -34,9 +35,13 @@ public class SalesReportPdfGenerator implements SalesReportPdfPort {
     @Override
     public byte[] generatePdf(SalesReportData data) {
         boolean detailed = "DETAILED".equals(data.mode());
+        boolean unitsEnabled = flags.unitsEnabled();
+        Map<String, List<SalesReportDetailLine>> detailsByGroup = data
+                .detailsByGroup();
         return FastTablePdfRenderer.render(branding, PageSize.A4.rotate(),
                 ReportMessages.text("sales.invoices.reports.salesReport"),
-                subtitle(data), columns(detailed), rows(data, detailed),
+                subtitle(data), columns(detailed),
+                rows(data, detailed, unitsEnabled, detailsByGroup),
                 trailingLines(data, detailed),
                 ReportMessages.text("sales.invoices.reports.page"),
                 ReportMessages.text("sales.invoices.reports.of"));
@@ -74,18 +79,19 @@ public class SalesReportPdfGenerator implements SalesReportPdfPort {
     }
 
     private List<String[]> rows(SalesReportData data,
-            boolean detailed) {
+            boolean detailed, boolean unitsEnabled,
+            Map<String, List<SalesReportDetailLine>> detailsByGroup) {
         List<String[]> rows = new ArrayList<>();
         for (SalesReportRow row : data.rows()) {
-            List<SalesReportDetailLine> details = data
-                    .detailsFor(row.groupKey());
+            List<SalesReportDetailLine> details = detailsByGroup
+                    .getOrDefault(row.groupKey(), List.of());
             BigDecimal returnedQuantity = details.stream()
                     .map(SalesReportDetailLine::returnedQuantity)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             rows.add(groupValues(row, returnedQuantity, detailed));
             if (detailed) {
                 for (SalesReportDetailLine detail : details) {
-                    rows.add(detailValues(detail));
+                    rows.add(detailValues(detail, unitsEnabled));
                 }
             }
         }
@@ -105,16 +111,17 @@ public class SalesReportPdfGenerator implements SalesReportPdfPort {
                 money(row.grossTotal())};
     }
 
-    private String[] detailValues(SalesReportDetailLine detail) {
+    private String[] detailValues(SalesReportDetailLine detail,
+            boolean unitsEnabled) {
         String label = detail.code() == null || detail.code().isBlank()
                 ? detail.label()
                 : detail.code() + " · " + detail.label();
         return new String[]{"    • " + label,
                 String.valueOf(detail.invoiceCount()),
                 QuantityFormatter.format(detail.quantity(),
-                        detail.baseUnit(), flags.unitsEnabled()),
+                        detail.baseUnit(), unitsEnabled),
                 QuantityFormatter.format(detail.returnedQuantity(),
-                        detail.baseUnit(), flags.unitsEnabled()),
+                        detail.baseUnit(), unitsEnabled),
                 money(detail.grossTotal()), money(detail.returns()),
                 money(detail.netTotal())};
     }
