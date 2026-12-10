@@ -80,10 +80,20 @@ class MovementTypeUnitTest {
     }
 
     @Test
-    @DisplayName("values() returns 9 items")
-    void shouldHaveNineValues() {
+    @DisplayName("PURCHASE_RETURN_EXIT enum value exists")
+    void shouldHavePurchaseReturnExitValue() {
+        assertNotNull(MovementType.valueOf("PURCHASE_RETURN_EXIT"));
+        assertEquals(MovementType.PURCHASE_RETURN_EXIT,
+                MovementType.valueOf("PURCHASE_RETURN_EXIT"));
+        assertTrue(MovementType.PURCHASE_RETURN_EXIT.isExit());
+        assertFalse(MovementType.PURCHASE_RETURN_EXIT.isEntry());
+    }
+
+    @Test
+    @DisplayName("values() returns 10 items")
+    void shouldHaveTenValues() {
         MovementType[] values = MovementType.values();
-        assertEquals(9, values.length);
+        assertEquals(10, values.length);
     }
 
     @Test

@@ -16,11 +16,16 @@ import java.util.UUID;
 
 public class ListPurchasesUseCase {
 
-    private static final List<String> DEFAULT_STATUSES = List.of("DRAFT");
-    private static final List<String> CANCELLABLE_STATUSES = List.of("DRAFT",
-            "CONFIRMED");
+    private static final List<String> DRAFT_STATUSES = List.of("DRAFT");
     private static final List<String> ALL_STATUSES = List.of("DRAFT",
-            "CONFIRMED", "CANCELLED");
+            "MANUFACTURING", "SENT", "RECEIVING", "CONFIRMED", "PAID",
+            "PARTIALLY_PAID", "OVERDUE", "CANCELLED", "PARTIAL_RETURN",
+            "FULLY_RETURNED");
+    private static final List<String> DEFAULT_STATUSES = ALL_STATUSES.stream()
+            .filter(status -> !"CONFIRMED".equals(status)).toList();
+    private static final List<String> CANCELLABLE_STATUSES = List.of("DRAFT",
+            "MANUFACTURING", "SENT", "RECEIVING", "CONFIRMED",
+            "PARTIALLY_PAID");
 
     private final PurchaseRepository purchaseRepository;
 
@@ -43,14 +48,19 @@ public class ListPurchasesUseCase {
             return execute(fromDate, toDate, supplierId, status, productId,
                     categoryId, orderBy, orderDir);
         var eligibleStatuses = switch (action) {
-            case EDIT, CONFIRM, DELETE -> DEFAULT_STATUSES;
+            case EDIT, CONFIRM, DELETE -> DRAFT_STATUSES;
             case CANCEL -> CANCELLABLE_STATUSES;
             default -> throw new IllegalArgumentException(
                     "Unsupported purchase action: " + action);
         };
-        if (status != null && !status.isBlank() && !"ALL".equals(status)
-                && !eligibleStatuses.contains(status)) {
-            return List.of();
+        if (status != null && !status.isBlank() && !"ALL".equals(status)) {
+            boolean anyEligible = java.util.Arrays
+                    .stream(status.split(",")).map(String::trim)
+                    .filter(value -> !value.isBlank())
+                    .anyMatch(eligibleStatuses::contains);
+            if (!anyEligible) {
+                return List.of();
+            }
         }
         return query(fromDate, toDate, supplierId, eligibleStatuses, productId,
                 categoryId, orderBy, orderDir);
@@ -102,9 +112,14 @@ public class ListPurchasesUseCase {
     private Collection<String> statuses(String status) {
         if (status == null || status.isBlank())
             return DEFAULT_STATUSES;
-        if ("ALL".equals(status))
+        List<String> requested = java.util.Arrays
+                .stream(status.split(",")).map(String::trim)
+                .filter(value -> !value.isBlank()).distinct().toList();
+        if (requested.contains("ALL"))
             return ALL_STATUSES;
-        return List.of(status);
+        List<String> valid = requested.stream()
+                .filter(ALL_STATUSES::contains).toList();
+        return valid.isEmpty() ? DEFAULT_STATUSES : valid;
     }
 
 }

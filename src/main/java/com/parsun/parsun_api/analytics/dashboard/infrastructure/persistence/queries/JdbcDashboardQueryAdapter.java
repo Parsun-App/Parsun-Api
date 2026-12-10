@@ -142,7 +142,7 @@ public class JdbcDashboardQueryAdapter implements DashboardQueryGateway {
         BigDecimal total = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(delta), 0) FROM ("
                         + "  SELECT p.subtotal AS delta FROM purchases p"
-                        + "   WHERE p.status NOT IN ('CANCELLED', 'DRAFT')"
+                        + "   WHERE p.status NOT IN ('CANCELLED', 'DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING')"
                         + "     AND p.created_at >= ? AND p.created_at < ?"
                         + "  UNION ALL"
                         + "  SELECT -pr.total FROM purchase_returns pr"
@@ -371,7 +371,7 @@ public class JdbcDashboardQueryAdapter implements DashboardQueryGateway {
                         + "LEFT JOIN (SELECT purchase_id, SUM(allocated_amount) AS paid "
                         + "FROM supplier_payment_allocations GROUP BY purchase_id) pa "
                         + "ON pa.purchase_id = p.id "
-                        + "WHERE p.status NOT IN ('DRAFT', 'CANCELLED', 'PAID', 'FULLY_RETURNED') "
+                        + "WHERE p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED') "
                         + "AND " + balanceExpression + " > 0 "
                         + dueFilter
                         + "ORDER BY p.due_date ASC, s.legal_name ASC, p.purchase_number ASC "

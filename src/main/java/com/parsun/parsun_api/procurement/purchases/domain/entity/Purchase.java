@@ -184,10 +184,46 @@ public class Purchase {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public void confirm() {
+    public void markManufacturing() {
         if (this.status != PurchaseStatus.DRAFT) {
             throw new IllegalStateException(
-                    "Only DRAFT purchases can be confirmed");
+                    "Only DRAFT purchases can start manufacturing");
+        }
+        this.status = PurchaseStatus.MANUFACTURING;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void markSent() {
+        if (this.status != PurchaseStatus.DRAFT
+                && this.status != PurchaseStatus.MANUFACTURING) {
+            throw new IllegalStateException(
+                    "Only DRAFT or MANUFACTURING purchases can be sent, current: "
+                            + this.status);
+        }
+        this.status = PurchaseStatus.SENT;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void startReceiving() {
+        if (this.status != PurchaseStatus.DRAFT
+                && this.status != PurchaseStatus.MANUFACTURING
+                && this.status != PurchaseStatus.SENT) {
+            throw new IllegalStateException(
+                    "Only DRAFT, MANUFACTURING or SENT purchases can start receiving, current: "
+                            + this.status);
+        }
+        this.status = PurchaseStatus.RECEIVING;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void confirm() {
+        if (this.status != PurchaseStatus.DRAFT
+                && this.status != PurchaseStatus.MANUFACTURING
+                && this.status != PurchaseStatus.SENT
+                && this.status != PurchaseStatus.RECEIVING) {
+            throw new IllegalStateException(
+                    "Only purchases pending reception can be confirmed, current: "
+                            + this.status);
         }
         this.status = this.paymentType == PaymentType.CASH
                 ? PurchaseStatus.PAID
@@ -232,13 +268,36 @@ public class Purchase {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void removeReturn(BigDecimal amount) {
+        Objects.requireNonNull(amount, "Return amount cannot be null");
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Return amount must be greater than zero");
+        }
+        BigDecimal newReturned = getReturnedTotal().subtract(amount);
+        if (newReturned.compareTo(BigDecimal.ZERO) < 0) {
+            newReturned = BigDecimal.ZERO;
+        }
+        this.returnedTotal = newReturned;
+        if (newReturned.compareTo(BigDecimal.ZERO) == 0) {
+            this.returnStatus = null;
+        } else {
+            this.returnStatus = newReturned.compareTo(subtotal) >= 0
+                    ? "FULLY_RETURNED"
+                    : "PARTIAL_RETURN";
+        }
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void cancel(String reason) {
         if (this.status != PurchaseStatus.DRAFT
+                && this.status != PurchaseStatus.MANUFACTURING
+                && this.status != PurchaseStatus.SENT
+                && this.status != PurchaseStatus.RECEIVING
                 && this.status != PurchaseStatus.CONFIRMED
                 && this.status != PurchaseStatus.PARTIALLY_PAID) {
             throw new IllegalStateException(
-                    "Only DRAFT or CONFIRMED purchases can be cancelled, current: "
-                            + this.status);
+                    "Purchase cannot be cancelled in status: " + this.status);
         }
         Objects.requireNonNull(reason, "Cancellation reason cannot be null");
         if (reason.isBlank()) {

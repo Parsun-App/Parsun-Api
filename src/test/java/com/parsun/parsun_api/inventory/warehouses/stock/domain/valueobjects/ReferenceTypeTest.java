@@ -9,9 +9,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReferenceTypeTest {
 
     @Test
-    void should_HaveSixValues() {
+    void should_HaveSevenValues() {
         ReferenceType[] values = ReferenceType.values();
-        assertEquals(6, values.length);
+        assertEquals(7, values.length);
     }
 
     @Test
@@ -57,6 +57,7 @@ class ReferenceTypeTest {
         assertSame(ReferenceType.RETURN, ReferenceType.values()[2]);
         assertSame(ReferenceType.TRANSFER, ReferenceType.values()[3]);
         assertSame(ReferenceType.PURCHASE, ReferenceType.values()[4]);
-        assertSame(ReferenceType.MANUAL, ReferenceType.values()[5]);
+        assertSame(ReferenceType.PURCHASE_RETURN, ReferenceType.values()[5]);
+        assertSame(ReferenceType.MANUAL, ReferenceType.values()[6]);
     }
 }

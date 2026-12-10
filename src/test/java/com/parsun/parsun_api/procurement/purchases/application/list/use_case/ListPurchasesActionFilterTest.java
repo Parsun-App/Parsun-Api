@@ -17,8 +17,9 @@ class ListPurchasesActionFilterTest {
         useCase.execute(null, null, null, "ALL", null, null, "createdAt",
                 "desc", DocumentAction.CANCEL);
         verify(repository).findAllWithFilters(null, null, null,
-                java.util.List.of("DRAFT", "CONFIRMED"), null, null,
-                "createdAt", "desc");
+                java.util.List.of("DRAFT", "MANUFACTURING", "SENT",
+                        "RECEIVING", "CONFIRMED", "PARTIALLY_PAID"),
+                null, null, "createdAt", "desc");
     }
 
     @Test
@@ -37,5 +38,27 @@ class ListPurchasesActionFilterTest {
         assertTrue(useCase.execute(null, null, null, "CANCELLED", null, null,
                 "createdAt", "desc", DocumentAction.CANCEL).isEmpty());
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    void shouldDefaultToAllStatusesExceptConfirmed() {
+        useCase.execute(null, null, null, null, null, null, "createdAt",
+                "desc");
+
+        verify(repository).findAllWithFilters(null, null, null,
+                java.util.List.of("DRAFT", "MANUFACTURING", "SENT",
+                        "RECEIVING", "PAID", "PARTIALLY_PAID", "OVERDUE",
+                        "CANCELLED", "PARTIAL_RETURN", "FULLY_RETURNED"),
+                null, null, "createdAt", "desc");
+    }
+
+    @Test
+    void shouldAcceptCommaSeparatedStatuses() {
+        useCase.execute(null, null, null, "DRAFT,MANUFACTURING", null, null,
+                "createdAt", "desc");
+
+        verify(repository).findAllWithFilters(null, null, null,
+                java.util.List.of("DRAFT", "MANUFACTURING"), null, null,
+                "createdAt", "desc");
     }
 }

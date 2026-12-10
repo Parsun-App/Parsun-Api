@@ -54,7 +54,7 @@ public class PurchaseMapper {
                 purchase.getPurchaseNumber().value(), purchase.getSupplierId(),
                 purchase.getSupplierName(), purchase.getSupplierRif(),
                 purchase.getCreatedBy(), purchase.getCreatedByName(),
-                purchase.getStatus().name(),
+                effectiveStatus(purchase),
                 purchase.getPaymentType() != null
                         ? purchase.getPaymentType().name()
                         : null,
@@ -68,13 +68,20 @@ public class PurchaseMapper {
     public static PurchaseListResponse toListResponse(Purchase purchase) {
         return new PurchaseListResponse(purchase.getId().value(),
                 purchase.getPurchaseNumber().value(), purchase.getSupplierId(),
-                purchase.getSupplierName(), purchase.getStatus().name(),
+                purchase.getSupplierName(), effectiveStatus(purchase),
                 purchase.getPaymentType() != null
                         ? purchase.getPaymentType().name()
                         : null,
                 purchase.getIssueDate(), purchase.getDueDate(),
                 purchase.getSubtotal(), purchase.getLines().size(),
                 purchase.getCreatedAt());
+    }
+
+    private static String effectiveStatus(Purchase purchase) {
+        String returnStatus = purchase.getReturnStatus();
+        return returnStatus != null && !returnStatus.isBlank()
+                ? returnStatus
+                : purchase.getStatus().name();
     }
 
     private static PurchaseDetailResponse.LineDetailResponse toLineDetailResponse(

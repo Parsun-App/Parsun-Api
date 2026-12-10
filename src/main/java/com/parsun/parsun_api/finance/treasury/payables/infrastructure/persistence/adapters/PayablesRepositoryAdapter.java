@@ -34,7 +34,8 @@ public class PayablesRepositoryAdapter implements PayablesQueryGateway {
                 FROM supplier_payment_allocations
                 GROUP BY purchase_id
             ) pa ON pa.purchase_id = p.id
-            WHERE p.status NOT IN ('DRAFT', 'CANCELLED', 'PAID',
+            WHERE p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT',
+                                   'RECEIVING', 'CANCELLED', 'PAID',
                                    'FULLY_RETURNED')
             GROUP BY p.supplier_id
             HAVING total_debt > 0
@@ -183,7 +184,7 @@ public class PayablesRepositoryAdapter implements PayablesQueryGateway {
         StringBuilder where = new StringBuilder(" WHERE p.supplier_id = :supplierId ");
         if (!includeNonDebt) {
             where.append(
-                    " AND p.status NOT IN ('DRAFT', 'CANCELLED', 'PAID', 'FULLY_RETURNED') ");
+                    " AND p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED') ");
             where.append(
                     " AND (p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0 ");
         }

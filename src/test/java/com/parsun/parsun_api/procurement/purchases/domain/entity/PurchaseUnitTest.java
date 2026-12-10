@@ -200,7 +200,7 @@ class PurchaseUnitTest {
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class, purchase::confirm);
 
-        assertEquals("Only DRAFT purchases can be confirmed",
+        assertEquals("Only purchases pending reception can be confirmed, current: CONFIRMED",
                 exception.getMessage());
     }
 
@@ -250,7 +250,7 @@ class PurchaseUnitTest {
                 () -> purchase.cancel("Segunda cancelación"));
 
         assertEquals(
-                "Only DRAFT or CONFIRMED purchases can be cancelled, current: CANCELLED",
+                "Purchase cannot be cancelled in status: CANCELLED",
                 exception.getMessage());
     }
 
@@ -365,5 +365,67 @@ class PurchaseUnitTest {
         assertEquals(PurchaseStatus.CONFIRMED, purchase.getStatus());
         assertEquals(now, purchase.getConfirmedAt());
         assertEquals(now, purchase.getCreatedAt());
+    }
+
+    // ==================== FULFILLMENT TRANSITIONS ====================
+
+    @Test
+    void should_MarkManufacturing_When_StatusIsDraft() {
+        Purchase purchase = draft();
+
+        purchase.markManufacturing();
+
+        assertEquals(PurchaseStatus.MANUFACTURING, purchase.getStatus());
+    }
+
+    @Test
+    void should_MarkSent_When_StatusIsManufacturing() {
+        Purchase purchase = draft();
+        purchase.markManufacturing();
+
+        purchase.markSent();
+
+        assertEquals(PurchaseStatus.SENT, purchase.getStatus());
+    }
+
+    @Test
+    void should_StartReceiving_When_StatusIsSent() {
+        Purchase purchase = draft();
+        purchase.markManufacturing();
+        purchase.markSent();
+
+        purchase.startReceiving();
+
+        assertEquals(PurchaseStatus.RECEIVING, purchase.getStatus());
+    }
+
+    @Test
+    void should_Confirm_When_StatusIsReceiving() {
+        Purchase purchase = draft();
+        purchase.markManufacturing();
+        purchase.markSent();
+        purchase.startReceiving();
+
+        purchase.confirm();
+
+        assertEquals(PurchaseStatus.CONFIRMED, purchase.getStatus());
+        assertNotNull(purchase.getConfirmedAt());
+    }
+
+    @Test
+    void should_RemoveReturn_When_ReturnedAmountIsReverted() {
+        Purchase purchase = draft();
+        purchase.registerReturn(new BigDecimal("5.00"));
+        assertEquals("PARTIAL_RETURN", purchase.getReturnStatus());
+
+        purchase.removeReturn(new BigDecimal("5.00"));
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(purchase.getReturnedTotal()));
+        assertNull(purchase.getReturnStatus());
+    }
+
+    private Purchase draft() {
+        return Purchase.create(PURCHASE_NUMBER, SUPPLIER_ID, SUPPLIER_NAME,
+                SUPPLIER_RIF, CREATED_BY, CREATED_BY_NAME, null, validLines);
     }
 }

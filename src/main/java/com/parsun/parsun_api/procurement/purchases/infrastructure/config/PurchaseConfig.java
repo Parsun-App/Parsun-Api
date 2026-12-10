@@ -14,6 +14,7 @@ import com.parsun.parsun_api.procurement.purchases.application.products.use_case
 import com.parsun.parsun_api.procurement.purchases.application.get.use_case.GetPurchaseByIdUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.list.use_case.ListPurchasesUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.update.use_case.UpdatePurchaseUseCase;
+import com.parsun.parsun_api.procurement.purchases.application.fulfillment.use_case.AdvancePurchaseFulfillmentUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.services.PurchaseDetailResponseAssembler;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseProductGateway;
 import com.parsun.parsun_api.procurement.purchases.domain.repository.PurchaseRepository;
@@ -80,10 +81,11 @@ public class PurchaseConfig {
             PurchaseDetailResponseAssembler responseAssembler,
             ActivityNotificationRecorder activityNotifications,
             SupplierCreditGateway supplierCreditGateway,
-            PurchaseActorGateway actorGateway) {
+            PurchaseActorGateway actorGateway,
+            com.parsun.parsun_api.procurement.purchases.returns.domain.repository.PurchaseReturnRepository purchaseReturnRepository) {
         return new ConfirmPurchaseUseCase(purchaseRepository, inventoryGateway,
                 responseAssembler, activityNotifications,
-                supplierCreditGateway, actorGateway);
+                supplierCreditGateway, actorGateway, purchaseReturnRepository);
     }
 
     @Bean
@@ -101,6 +103,15 @@ public class PurchaseConfig {
             PurchaseRepository purchaseRepository,
             ActivityNotificationRecorder activityNotifications) {
         return new DeletePurchaseUseCase(purchaseRepository, activityNotifications);
+    }
+
+    @Bean
+    public AdvancePurchaseFulfillmentUseCase advancePurchaseFulfillmentUseCase(
+            PurchaseRepository purchaseRepository,
+            PurchaseDetailResponseAssembler responseAssembler,
+            ActivityNotificationRecorder activityNotifications) {
+        return new AdvancePurchaseFulfillmentUseCase(purchaseRepository,
+                responseAssembler, activityNotifications);
     }
 
     @Bean
