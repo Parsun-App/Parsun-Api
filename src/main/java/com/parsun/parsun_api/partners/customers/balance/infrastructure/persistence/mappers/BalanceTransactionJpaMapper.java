@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.partners.customers.balance.infrastructure.persistence.mappers;
 
 import com.parsun.parsun_api.partners.customers.balance.domain.entity.BalanceTransaction;
+import com.parsun.parsun_api.partners.customers.balance.domain.valueobjects.BalanceType;
 import com.parsun.parsun_api.partners.customers.balance.infrastructure.persistence.entities.BalanceTransactionEntity;
 
 public final class BalanceTransactionJpaMapper {
@@ -27,13 +28,33 @@ public final class BalanceTransactionJpaMapper {
     public static BalanceTransaction toDomain(BalanceTransactionEntity entity) {
         return BalanceTransaction.reconstitute(entity.getId(),
                 entity.getCustomerId(),
-                com.parsun.parsun_api.partners.customers.balance.domain.valueobjects.BalanceType
-                        .valueOf(entity.getType()),
+                toBalanceType(entity.getType()),
                 entity.getAmount(),
-                com.parsun.parsun_api.partners.customers.balance.domain.valueobjects.BalanceType
-                        .valueOf(entity.getReferenceType()),
+                toBalanceType(entity.getReferenceType()),
                 entity.getReferenceId(), entity.getNumber(),
                 entity.getReferenceNumber(), entity.getCreatedBy(),
                 entity.getCreatedAt());
+    }
+
+    private static BalanceType toBalanceType(String value) {
+        if (value == null || value.isBlank()) {
+            return BalanceType.INVOICES;
+        }
+        return switch (value.trim().toUpperCase()) {
+            case "FAC", "CHD", "INVOICE", "INVOICES" ->
+                BalanceType.INVOICES;
+            case "ADV", "ADVANCED" -> BalanceType.ADVANCED;
+            case "RET", "RETURNS" -> BalanceType.RETURNS;
+            case "PAY", "PAYMENTS" -> BalanceType.PAYMENTS;
+            case "REF", "REFUND" -> BalanceType.REFUND;
+            case "CREDIT_NOTE", "CN" -> BalanceType.CREDIT_NOTE;
+            default -> {
+                try {
+                    yield BalanceType.valueOf(value.trim().toUpperCase());
+                } catch (IllegalArgumentException exception) {
+                    yield BalanceType.INVOICES;
+                }
+            }
+        };
     }
 }

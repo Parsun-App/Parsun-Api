@@ -35,9 +35,18 @@ public class PurchaseMapper {
             Map<UUID, Warehouse> allWarehouses,
             Map<UUID, List<Stock>> stockByProductId,
             java.math.BigDecimal paidAmount) {
+        return toDetailResponse(purchase, allWarehouses, stockByProductId,
+                paidAmount, Collections.emptyMap());
+    }
+
+    public static PurchaseDetailResponse toDetailResponse(Purchase purchase,
+            Map<UUID, Warehouse> allWarehouses,
+            Map<UUID, List<Stock>> stockByProductId,
+            java.math.BigDecimal paidAmount,
+            Map<UUID, java.math.BigDecimal> returnedByLine) {
         List<PurchaseDetailResponse.LineDetailResponse> lineResponses = purchase
                 .getLines().stream().map(line -> toLineDetailResponse(line,
-                        allWarehouses, stockByProductId))
+                        allWarehouses, stockByProductId, returnedByLine))
                 .toList();
         java.math.BigDecimal subtotal = purchase.getSubtotal() != null
                 ? purchase.getSubtotal()
@@ -89,7 +98,8 @@ public class PurchaseMapper {
 
     private static PurchaseDetailResponse.LineDetailResponse toLineDetailResponse(
             PurchaseLine line, Map<UUID, Warehouse> allWarehouses,
-            Map<UUID, List<Stock>> stockByProductId) {
+            Map<UUID, List<Stock>> stockByProductId,
+            Map<UUID, java.math.BigDecimal> returnedByLine) {
 
         List<PurchaseDetailResponse.LineDetailResponse.AllocationDetail> allocationDetails = line
                 .getAllocations().stream().map(a -> {
@@ -107,7 +117,10 @@ public class PurchaseMapper {
                 line.getProductName(), line.getProductCode(),
                 line.getQuantity(), line.getUnitCost(), line.getLineTotal(),
                 line.isSellByLot(), line.getLotType(), line.getUnitsPerLot(),
-                line.getBaseQuantity(), allocationDetails, stockItems);
+                line.getBaseQuantity(),
+                returnedByLine.getOrDefault(line.getId().value(),
+                        java.math.BigDecimal.ZERO),
+                allocationDetails, stockItems);
     }
 
     private static List<PurchaseDetailResponse.LineDetailResponse.StockItemDetail> buildStockItems(

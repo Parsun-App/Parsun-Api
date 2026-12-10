@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class SalesReportExcelGenerator implements SalesReportExcelPort {
 
@@ -73,9 +74,12 @@ public class SalesReportExcelGenerator implements SalesReportExcelPort {
             }
 
             int rowIndex = 4;
+            boolean unitsEnabled = flags.unitsEnabled();
+            Map<String, List<SalesReportDetailLine>> detailsByGroup = data
+                    .detailsByGroup();
             for (SalesReportRow item : data.rows()) {
-                List<SalesReportDetailLine> details = data
-                        .detailsFor(item.groupKey());
+                List<SalesReportDetailLine> details = detailsByGroup
+                        .getOrDefault(item.groupKey(), List.of());
                 BigDecimal returnedQuantity = details.stream()
                         .map(SalesReportDetailLine::returnedQuantity)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -85,7 +89,8 @@ public class SalesReportExcelGenerator implements SalesReportExcelPort {
                 if (detailed) {
                     for (SalesReportDetailLine detail : details) {
                         Row detailRow = sheet.createRow(rowIndex++);
-                        fillDetailRow(detailRow, detail, cellStyle, moneyStyle);
+                        fillDetailRow(detailRow, detail, cellStyle, moneyStyle,
+                                unitsEnabled);
                     }
                 }
             }
@@ -144,7 +149,7 @@ public class SalesReportExcelGenerator implements SalesReportExcelPort {
     }
 
     private void fillDetailRow(Row row, SalesReportDetailLine detail,
-            CellStyle textStyle, CellStyle moneyStyle) {
+            CellStyle textStyle, CellStyle moneyStyle, boolean unitsEnabled) {
         String label = detail.code() == null || detail.code().isBlank()
                 ? detail.label()
                 : detail.code() + " · " + detail.label();
@@ -152,11 +157,11 @@ public class SalesReportExcelGenerator implements SalesReportExcelPort {
         numericCell(row, 1, detail.invoiceCount(), textStyle);
         stringCell(row, 2,
                 QuantityFormatter.format(detail.quantity(),
-                        detail.baseUnit(), flags.unitsEnabled()),
+                        detail.baseUnit(), unitsEnabled),
                 textStyle);
         stringCell(row, 3,
                 QuantityFormatter.format(detail.returnedQuantity(),
-                        detail.baseUnit(), flags.unitsEnabled()),
+                        detail.baseUnit(), unitsEnabled),
                 textStyle);
         moneyCell(row, 4, detail.grossTotal().doubleValue(), moneyStyle);
         moneyCell(row, 5, detail.returns().doubleValue(), moneyStyle);

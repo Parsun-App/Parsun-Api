@@ -34,10 +34,12 @@ public class TopProductsReportPdfGenerator
 
     @Override
     public byte[] generatePdf(TopProductReportData data) {
+        boolean unitsEnabled = flags.unitsEnabled();
         return FastTablePdfRenderer.render(branding, PageSize.A4.rotate(),
                 ReportMessages.text(
                         "sales.invoices.reports.topProductsReport"),
-                subtitle(data), columns(), rows(data), trailingLines(data),
+                subtitle(data), columns(), rows(data, unitsEnabled),
+                trailingLines(data),
                 ReportMessages.text("sales.invoices.reports.page"),
                 ReportMessages.text("sales.invoices.reports.of"));
     }
@@ -74,22 +76,24 @@ public class TopProductsReportPdfGenerator
         return columns;
     }
 
-    private List<String[]> rows(TopProductReportData data) {
-        return data.rows().stream().map(this::values).toList();
+    private List<String[]> rows(TopProductReportData data,
+            boolean unitsEnabled) {
+        return data.rows().stream()
+                .map(row -> values(row, unitsEnabled)).toList();
     }
 
-    private String[] values(TopProductReportRow row) {
+    private String[] values(TopProductReportRow row, boolean unitsEnabled) {
         String label = row.code() == null || row.code().isBlank()
                 ? row.name()
                 : row.code() + " · " + row.name();
         return new String[]{String.valueOf(row.rank()), label,
                 String.valueOf(row.invoiceCount()),
                 QuantityFormatter.format(row.stockQuantity(), row.baseUnit(),
-                        flags.unitsEnabled()),
+                        unitsEnabled),
                 QuantityFormatter.format(row.quantity(), row.baseUnit(),
-                        flags.unitsEnabled()),
+                        unitsEnabled),
                 QuantityFormatter.format(row.returnedQuantity(),
-                        row.baseUnit(), flags.unitsEnabled()),
+                        row.baseUnit(), unitsEnabled),
                 money(row.grossTotal()),
                 money(row.returns()), money(row.netTotal())};
     }

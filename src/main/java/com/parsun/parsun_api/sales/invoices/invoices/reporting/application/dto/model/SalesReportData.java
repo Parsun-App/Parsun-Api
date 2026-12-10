@@ -19,6 +19,11 @@ public record SalesReportData(LocalDateTime generatedAt, LocalDate from,
                 .filter(detail -> detail.groupKey().equals(groupKey)).toList();
     }
 
+    public java.util.Map<String, List<SalesReportDetailLine>> detailsByGroup() {
+        return details.stream().collect(java.util.stream.Collectors
+                .groupingBy(SalesReportDetailLine::groupKey));
+    }
+
     public record Totals(long groups, BigDecimal quantity,
             BigDecimal returnedQuantity, BigDecimal grossTotal,
             BigDecimal returns, BigDecimal netTotal) {

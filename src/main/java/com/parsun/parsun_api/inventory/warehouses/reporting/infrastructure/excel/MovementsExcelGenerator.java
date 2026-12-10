@@ -77,6 +77,7 @@ public class MovementsExcelGenerator implements MovementsExcelPort {
             }
 
             DateTimeFormatter dtf = ReportMessages.dateTimeFormatter();
+            boolean unitsEnabled = flags.unitsEnabled();
 
             for (int i = 0; i < items.size(); i++) {
                 Row row = sheet.createRow(4 + i);
@@ -94,15 +95,15 @@ public class MovementsExcelGenerator implements MovementsExcelPort {
                         ReportMessages.code(item.movementType()), cellStyle);
                 createStringCell(row, 5,
                         QuantityFormatter.format(item.quantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 createStringCell(row, 6,
                         QuantityFormatter.format(item.previousStock(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 createStringCell(row, 7,
                         QuantityFormatter.format(item.newStock(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         cellStyle);
                 createStringCell(row, 8,
                         item.notes() != null ? item.notes() : "-", cellStyle);

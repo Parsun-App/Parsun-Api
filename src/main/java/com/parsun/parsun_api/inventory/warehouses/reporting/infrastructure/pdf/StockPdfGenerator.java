@@ -33,6 +33,7 @@ public class StockPdfGenerator implements StockPdfPort {
 
     @Override
     public byte[] generatePdf(List<StockReportResponse> items) {
+        boolean unitsEnabled = flags.unitsEnabled();
         List<Column> columns = List.of(
                 new Column(ReportMessages
                         .text("inventory.warehouses.reports.warehouse"), 2.5f,
@@ -56,7 +57,7 @@ public class StockPdfGenerator implements StockPdfPort {
                 .map(item -> new String[]{item.warehouseName(),
                         item.productName(), item.sku(), item.categoryName(),
                         QuantityFormatter.format(item.quantity(),
-                                item.baseUnit(), flags.unitsEnabled()),
+                                item.baseUnit(), unitsEnabled),
                         ReportMessages.code(item.status())})
                 .toList();
         String subtitle = ReportMessages
