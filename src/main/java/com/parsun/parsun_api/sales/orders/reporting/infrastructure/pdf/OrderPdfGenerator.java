@@ -87,7 +87,8 @@ public class OrderPdfGenerator implements OrderPdfPort {
             document.add(buildSectionTitle(
                     ReportMessages.text("sales.orders.reports.invoiceDetails"),
                     bold));
-            document.add(buildLinesTable(order, bold, regular));
+            boolean sellByLotEnabled = flags.sellByLotEnabled();
+            document.add(buildLinesTable(order, bold, regular, sellByLotEnabled));
             document.add(buildTotalsTable(order, bold, regular));
 
             if (order.notes() != null && !order.notes().isEmpty()) {
@@ -190,7 +191,7 @@ public class OrderPdfGenerator implements OrderPdfPort {
     }
 
     private Table buildLinesTable(OrderReportData order, PdfFont bold,
-            PdfFont regular) {
+            PdfFont regular, boolean sellByLotEnabled) {
         float[] columnWidths = {2f, 4f, 2f, 2f, 2f};
         Table table = new Table(UnitValue.createPercentArray(columnWidths))
                 .useAllAvailableWidth();
@@ -217,9 +218,9 @@ public class OrderPdfGenerator implements OrderPdfPort {
             addTableCell(table,
                     line.productCode() != null ? line.productCode() : "-",
                     regular, rowBg, TextAlignment.CENTER);
-            addTableCell(table, describe(line), regular, rowBg,
+            addTableCell(table, describe(line, sellByLotEnabled), regular, rowBg,
                     TextAlignment.LEFT);
-            addTableCell(table, quantity(line), regular, rowBg,
+            addTableCell(table, quantity(line, sellByLotEnabled), regular, rowBg,
                     TextAlignment.CENTER);
             addTableCell(table, "$ " + formatDecimal(line.unitPrice()), regular,
                     rowBg, TextAlignment.RIGHT);
@@ -288,16 +289,16 @@ public class OrderPdfGenerator implements OrderPdfPort {
         table.addCell(cell);
     }
 
-    private String describe(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line) {
-        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+    private String describe(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line, boolean sellByLotEnabled) {
+        if (!sellByLotEnabled || !line.sellByLot()) {
             return line.productName();
         }
         return line.productName() + " (" + lotLabel(line.lotType()) + " x "
                 + line.unitsPerLot() + ")";
     }
 
-    private String quantity(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line) {
-        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+    private String quantity(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line, boolean sellByLotEnabled) {
+        if (!sellByLotEnabled || !line.sellByLot()) {
             return formatDecimal(line.quantity());
         }
         return formatDecimal(line.quantity()) + " " + lotLabel(line.lotType())

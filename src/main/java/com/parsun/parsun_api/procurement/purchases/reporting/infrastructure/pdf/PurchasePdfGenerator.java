@@ -95,7 +95,8 @@ public class PurchasePdfGenerator implements PurchasePdfPort {
                     ReportMessages.text(
                             "procurement.purchases.reports.purchaseDetails"),
                     bold));
-            document.add(buildLinesTable(purchase, bold, regular));
+            boolean sellByLotEnabled = flags.sellByLotEnabled();
+            document.add(buildLinesTable(purchase, bold, regular, sellByLotEnabled));
             document.add(buildTotalsTable(purchase, bold, regular));
 
             if (purchase.notes() != null && !purchase.notes().isEmpty()) {
@@ -195,7 +196,7 @@ public class PurchasePdfGenerator implements PurchasePdfPort {
     }
 
     private Table buildLinesTable(PurchaseReportData purchase, PdfFont bold,
-            PdfFont regular) {
+            PdfFont regular, boolean sellByLotEnabled) {
         float[] columnWidths = {2f, 4f, 2f, 2f, 2f};
         Table table = new Table(UnitValue.createPercentArray(columnWidths))
                 .useAllAvailableWidth();
@@ -224,9 +225,9 @@ public class PurchasePdfGenerator implements PurchasePdfPort {
             addTableCell(table,
                     line.productCode() != null ? line.productCode() : "-",
                     regular, rowBg, TextAlignment.CENTER);
-            addTableCell(table, describe(line), regular, rowBg,
+            addTableCell(table, describe(line, sellByLotEnabled), regular, rowBg,
                     TextAlignment.LEFT);
-            addTableCell(table, quantity(line), regular, rowBg,
+            addTableCell(table, quantity(line, sellByLotEnabled), regular, rowBg,
                     TextAlignment.CENTER);
             addTableCell(table, "$ " + formatDecimal(line.unitCost()), regular,
                     rowBg, TextAlignment.RIGHT);
@@ -288,16 +289,16 @@ public class PurchasePdfGenerator implements PurchasePdfPort {
         table.addCell(cell);
     }
 
-    private String describe(com.parsun.parsun_api.procurement.purchases.reporting.application.dto.model.PurchaseReportData.Line line) {
-        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+    private String describe(com.parsun.parsun_api.procurement.purchases.reporting.application.dto.model.PurchaseReportData.Line line, boolean sellByLotEnabled) {
+        if (!sellByLotEnabled || !line.sellByLot()) {
             return line.productName();
         }
         return line.productName() + " (" + lotLabel(line.lotType()) + " x "
                 + line.unitsPerLot() + ")";
     }
 
-    private String quantity(com.parsun.parsun_api.procurement.purchases.reporting.application.dto.model.PurchaseReportData.Line line) {
-        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+    private String quantity(com.parsun.parsun_api.procurement.purchases.reporting.application.dto.model.PurchaseReportData.Line line, boolean sellByLotEnabled) {
+        if (!sellByLotEnabled || !line.sellByLot()) {
             return formatDecimal(line.quantity());
         }
         return formatDecimal(line.quantity()) + " " + lotLabel(line.lotType())
