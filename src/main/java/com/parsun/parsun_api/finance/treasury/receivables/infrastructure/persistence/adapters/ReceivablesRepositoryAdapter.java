@@ -310,7 +310,8 @@ public class ReceivablesRepositoryAdapter implements ReceivablesQueryGateway {
         Query debtQuery = entityManager.createNativeQuery(
                 """
                         SELECT COALESCE(SUM(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
-                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)), 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)), 0) AS total_debt,
+                            COUNT(*) AS invoice_count
                         FROM invoices i
                         LEFT JOIN (
                             SELECT p_allocs.invoice_id, SUM(p_allocs.allocated_amount) AS total_paid
@@ -334,9 +335,11 @@ public class ReceivablesRepositoryAdapter implements ReceivablesQueryGateway {
                             - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) > 0
                         """);
         debtQuery.setParameter("customerId", customerId);
-        BigDecimal totalDebt = (BigDecimal) debtQuery.getSingleResult();
-        if (totalDebt == null)
-            totalDebt = BigDecimal.ZERO;
+        Object[] totals = (Object[]) debtQuery.getSingleResult();
+        BigDecimal totalDebt = totals[0] != null
+                ? (BigDecimal) totals[0]
+                : BigDecimal.ZERO;
+        long invoicesWithDebt = ((Number) totals[1]).longValue();
 
         BigDecimal creditLimit = customer.map(
                 ReceivablesCustomerProfileGateway.CustomerProfile::creditLimit)
@@ -344,64 +347,6 @@ public class ReceivablesRepositoryAdapter implements ReceivablesQueryGateway {
         BigDecimal availableDebt = customer.isPresent()
                 ? creditLimit.subtract(totalDebt).max(BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-
-        Query invoicesQuery = entityManager.createNativeQuery(
-                """
-                        SELECT i.id, i.invoice_number, i.status, i.due_date, i.created_at,
-                               i.subtotal,
-                               COALESCE(i.returned_total, 0) AS returned_total,
-                               COALESCE(pa.total_paid, 0) AS total_paid,
-                               COALESCE(cn.total_credit, 0) AS credit_applied,
-                               COALESCE(dn.total_debit, 0) AS debit_applied,
-                               (i.subtotal - COALESCE(i.returned_total, 0)
-                                 - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS total,
-                               (i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
-                                 - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS balance,
-                               p_all.payment_id AS pending_payment_id,
-                               p_all.payment_status AS pending_payment_status
-                        FROM invoices i
-                        LEFT JOIN (
-                            SELECT p_allocs.invoice_id, SUM(p_allocs.allocated_amount) AS total_paid
-                            FROM payment_allocations p_allocs
-                            GROUP BY p_allocs.invoice_id
-                        ) pa ON i.id = pa.invoice_id
-                        LEFT JOIN (
-                            SELECT cn2.invoice_id, SUM(cn2.amount) AS total_credit
-                            FROM credit_notes cn2
-                            GROUP BY cn2.invoice_id
-                        ) cn ON cn.invoice_id = i.id
-                        LEFT JOIN (
-                            SELECT dn2.invoice_id, SUM(dn2.amount) AS total_debit
-                            FROM debit_notes dn2
-                            GROUP BY dn2.invoice_id
-                        ) dn ON dn.invoice_id = i.id
-                        LEFT JOIN (
-                            SELECT pa2.invoice_id, ANY_VALUE(pa2.payment_id) AS payment_id, 'APPLIED' AS payment_status
-                            FROM payment_allocations pa2
-                            JOIN payments p2 ON p2.id = pa2.payment_id
-                            WHERE p2.status = 'APPLIED'
-                            GROUP BY pa2.invoice_id
-                        ) p_all ON p_all.invoice_id = i.id
-                        WHERE i.customer_id = :customerId
-                          AND i.status NOT IN ('CANCELLED', 'DRAFT')
-                          AND i.status <> 'FULLY_RETURNED'
-                          AND (i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
-                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) > 0
-                        ORDER BY i.created_at DESC
-                        """);
-        invoicesQuery.setParameter("customerId", customerId);
-        @SuppressWarnings("unchecked")
-        List<Object[]> invoiceRows = invoicesQuery.getResultList();
-
-        List<CustomerInvoiceDebtResponse> invoices = invoiceRows.stream()
-                .map(row -> new CustomerInvoiceDebtResponse(toUuid(row[0]),
-                        (String) row[1], (String) row[2], toLocalDate(row[4]),
-                        toLocalDate(row[3]), (BigDecimal) row[5],
-                        (BigDecimal) row[6], (BigDecimal) row[7],
-                        (BigDecimal) row[8], (BigDecimal) row[9],
-                        (BigDecimal) row[10], (BigDecimal) row[11],
-                        toUuid(row[12]), (String) row[13]))
-                .toList();
 
         String phone = customer
                 .flatMap(profile -> profile.phones().stream().findFirst())
@@ -421,8 +366,8 @@ public class ReceivablesRepositoryAdapter implements ReceivablesQueryGateway {
                         .orElse(null),
                 phone, email, totalDebt, BigDecimal.ZERO,
                 availableDebt.add(customerBalance), creditLimit,
-                availableDebt.add(customerBalance), customerBalance, invoices,
-                0L);
+                availableDebt.add(customerBalance), customerBalance,
+                invoicesWithDebt, 0L);
     }
 
     @Override

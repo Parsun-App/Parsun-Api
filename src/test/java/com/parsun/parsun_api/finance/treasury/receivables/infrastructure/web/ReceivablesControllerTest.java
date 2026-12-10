@@ -92,7 +92,7 @@ class ReceivablesControllerTest {
         CustomerDebtSummaryResponse response = new CustomerDebtSummaryResponse(
                 id, "Customer", "J-123", null, null, BigDecimal.TEN,
                 BigDecimal.ZERO, BigDecimal.TEN, BigDecimal.valueOf(100),
-                BigDecimal.valueOf(90), BigDecimal.ZERO, List.of(), 0L);
+                BigDecimal.valueOf(90), BigDecimal.ZERO, 0L, 0L);
 
         when(getCustomerDebtUseCase.execute(id)).thenReturn(response);
 
