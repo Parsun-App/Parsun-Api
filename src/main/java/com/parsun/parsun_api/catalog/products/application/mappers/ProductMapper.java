@@ -15,7 +15,7 @@ import java.util.UUID;
 public class ProductMapper {
 
     public ProductListResponse toListResponse(Product product,
-            String categoryName, boolean deletable) {
+            String categoryName, boolean deletable, boolean lowStock) {
         List<ProductPriceListItem> prices = product.getProductPrices().stream()
                 .map(pp -> new ProductPriceListItem(
                         pp.getPriceTypeId().toString(), pp.getPrice()))
@@ -24,7 +24,11 @@ public class ProductMapper {
                 product.getCode(), product.getName(),
                 product.getCategoryId().toString(), categoryName,
                 product.isComposite(), product.isActive(),
-                product.getPurchasePrice(), prices, deletable);
+                product.getPurchasePrice(),
+                product.getBaseUnit().name(), product.isSellByLot(),
+                product.getLotType() != null ? product.getLotType().name()
+                        : null,
+                product.getUnitsPerLot(), prices, deletable, lowStock);
     }
 
     public ProductDetailResponse toDetailResponse(Product product,
@@ -68,7 +72,11 @@ public class ProductMapper {
                 product.getCategoryId().toString(), categoryName,
                 product.isComposite(), product.isActive(), deletable,
                 product.getPhoto(),
-                product.getPurchasePrice(), components, productPrices,
+                product.getPurchasePrice(),
+                product.getBaseUnit().name(), product.isSellByLot(),
+                product.getLotType() != null ? product.getLotType().name()
+                        : null,
+                product.getUnitsPerLot(), components, productPrices,
                 product.getCreatedAt(), product.getUpdatedAt());
     }
 }

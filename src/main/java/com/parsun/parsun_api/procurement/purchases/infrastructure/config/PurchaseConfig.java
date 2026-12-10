@@ -14,6 +14,7 @@ import com.parsun.parsun_api.procurement.purchases.application.products.use_case
 import com.parsun.parsun_api.procurement.purchases.application.get.use_case.GetPurchaseByIdUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.list.use_case.ListPurchasesUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.update.use_case.UpdatePurchaseUseCase;
+import com.parsun.parsun_api.procurement.purchases.application.fulfillment.use_case.AdvancePurchaseFulfillmentUseCase;
 import com.parsun.parsun_api.procurement.purchases.application.services.PurchaseDetailResponseAssembler;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseProductGateway;
 import com.parsun.parsun_api.procurement.purchases.domain.repository.PurchaseRepository;
@@ -22,7 +23,6 @@ import com.parsun.parsun_api.procurement.purchases.application.ports.out.Purchas
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseActorGateway;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.SupplierCreditGateway;
 import com.parsun.parsun_api.procurement.purchases.application.ports.out.InventoryGateway;
-import com.parsun.parsun_api.procurement.purchases.application.ports.out.PurchaseCashRegisterGateway;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -82,10 +82,10 @@ public class PurchaseConfig {
             ActivityNotificationRecorder activityNotifications,
             SupplierCreditGateway supplierCreditGateway,
             PurchaseActorGateway actorGateway,
-            PurchaseCashRegisterGateway purchaseCashRegisterGateway) {
+            com.parsun.parsun_api.procurement.purchases.returns.domain.repository.PurchaseReturnRepository purchaseReturnRepository) {
         return new ConfirmPurchaseUseCase(purchaseRepository, inventoryGateway,
                 responseAssembler, activityNotifications,
-                supplierCreditGateway, actorGateway, purchaseCashRegisterGateway);
+                supplierCreditGateway, actorGateway, purchaseReturnRepository);
     }
 
     @Bean
@@ -103,6 +103,15 @@ public class PurchaseConfig {
             PurchaseRepository purchaseRepository,
             ActivityNotificationRecorder activityNotifications) {
         return new DeletePurchaseUseCase(purchaseRepository, activityNotifications);
+    }
+
+    @Bean
+    public AdvancePurchaseFulfillmentUseCase advancePurchaseFulfillmentUseCase(
+            PurchaseRepository purchaseRepository,
+            PurchaseDetailResponseAssembler responseAssembler,
+            ActivityNotificationRecorder activityNotifications) {
+        return new AdvancePurchaseFulfillmentUseCase(purchaseRepository,
+                responseAssembler, activityNotifications);
     }
 
     @Bean

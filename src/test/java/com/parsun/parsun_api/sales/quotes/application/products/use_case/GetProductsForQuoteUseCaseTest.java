@@ -45,7 +45,8 @@ class GetProductsForQuoteUseCaseTest {
                         List.of(new QuoteProductCatalogGateway.ProductEntry(
                                 productId, "P-1", "Product", categoryId,
                                 "Category", false, true, "photo",
-                                new BigDecimal("7.50"))),
+                                new BigDecimal("7.50"), "UNIT", false, null,
+                                null)),
                         1L, 1, 10, 2, false, true, false));
 
         var result = useCase.execute(customerId, "search", categoryId, false, 2,

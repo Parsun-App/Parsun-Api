@@ -4,6 +4,7 @@ import com.parsun.parsun_api.catalog.categories.domain.entity.Category;
 import com.parsun.parsun_api.catalog.categories.domain.repository.CategoryRepository;
 import com.parsun.parsun_api.catalog.products.application.dto.response.ProductListResponse;
 import com.parsun.parsun_api.catalog.products.application.mappers.ProductMapper;
+import com.parsun.parsun_api.catalog.products.application.ports.out.ProductLowStockGateway;
 import com.parsun.parsun_api.catalog.products.domain.entity.Product;
 import com.parsun.parsun_api.catalog.products.domain.repository.ProductRepository;
 import com.parsun.parsun_api.shared.dto.PageResponse;
@@ -42,6 +43,9 @@ class ListProductsUseCaseTest {
     @Mock
     private ProductMapper productMapper;
 
+    @Mock
+    private ProductLowStockGateway lowStockGateway;
+
     private ListProductsUseCase useCase;
 
     @BeforeEach
@@ -49,7 +53,7 @@ class ListProductsUseCaseTest {
         useCase = new ListProductsUseCase(productRepository,
                 new LocalProductCategoryGatewayAdapter(
                         new RepositoryProductCategoryQuery(categoryRepository)),
-                productMapper);
+                productMapper, lowStockGateway);
     }
 
     @Test
@@ -68,20 +72,22 @@ class ListProductsUseCaseTest {
         ProductListResponse listResponse = new ProductListResponse(
                 product.getId().toString(), product.getCode(),
                 product.getName(), categoryId.toString(), "Electronics", false,
-                true, new BigDecimal("10.00"), List.of(), true);
+                true, new BigDecimal("10.00"), "UNIT", false,
+                null, null, List.of(), true, false);
 
         PageResponse<Product> page = new PageResponse<>(List.of(product), 1L, 1,
                 10, 0, true, true, false);
 
-        when(productRepository.findAllWithFilters(null, null, null, null, 0, 10,
+        when(productRepository.findAllWithFilters(null, null, null, null, null, null, 0, 10,
                 "name", "asc")).thenReturn(page);
         when(productRepository.findIdsWithReferences(any()))
                 .thenReturn(Set.of());
+        when(lowStockGateway.lowStockProductIds(any())).thenReturn(Set.of());
         when(productMapper.toListResponse(any(Product.class), anyString(),
-                anyBoolean())).thenReturn(listResponse);
+                anyBoolean(), anyBoolean())).thenReturn(listResponse);
 
         PageResponse<ProductListResponse> result = useCase.execute(null, null,
-                null, null, 0, 10, "name", "asc");
+                null, null, null, 0, 10, "name", "asc");
 
         assertNotNull(result);
         assertEquals(1, result.content().size());
@@ -94,11 +100,12 @@ class ListProductsUseCaseTest {
         PageResponse<Product> emptyPage = new PageResponse<>(List.of(), 0L, 0,
                 10, 0, true, true, true);
 
-        when(productRepository.findAllWithFilters(null, null, null, null, 0, 10,
+        when(productRepository.findAllWithFilters(null, null, null, null, null, null, 0, 10,
                 "name", "asc")).thenReturn(emptyPage);
+        when(lowStockGateway.lowStockProductIds(any())).thenReturn(Set.of());
 
         PageResponse<ProductListResponse> result = useCase.execute(null, null,
-                null, null, 0, 10, "name", "asc");
+                null, null, null, 0, 10, "name", "asc");
 
         assertNotNull(result);
         assertTrue(result.content().isEmpty());

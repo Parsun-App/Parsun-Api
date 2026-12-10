@@ -68,7 +68,7 @@ class ProductMapperTest {
         Product product = simpleProduct();
 
         ProductListResponse response = mapper.toListResponse(product,
-                categoryName, true);
+                categoryName, true, false);
 
         assertNotNull(response);
         assertEquals(productId.toString(), response.id());
@@ -94,7 +94,7 @@ class ProductMapperTest {
                 LocalDateTime.now(), LocalDateTime.now());
 
         ProductListResponse response = mapper.toListResponse(product,
-                categoryName, true);
+                categoryName, true, false);
 
         assertEquals(1, response.productPrices().size());
         assertEquals(priceTypeId.toString(),

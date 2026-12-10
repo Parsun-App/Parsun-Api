@@ -40,7 +40,7 @@ public interface PurchaseJpaRepository
             WHERE (:dateFrom IS NULL OR p.createdAt >= :dateFrom)
             AND (:dateTo IS NULL OR p.createdAt <= :dateTo)
             AND (:supplierId IS NULL OR p.supplierId = :supplierId)
-            AND p.status IN :statuses
+            AND (p.status IN :statuses OR p.returnStatus IN :statuses)
             AND (:productId IS NULL OR EXISTS (
                 SELECT 1 FROM PurchaseLineEntity pl WHERE pl.purchase = p AND pl.productId = :productId
             ))
@@ -63,7 +63,7 @@ public interface PurchaseJpaRepository
             WHERE (:dateFrom IS NULL OR p.createdAt >= :dateFrom)
             AND (:dateTo IS NULL OR p.createdAt <= :dateTo)
             AND (:supplierId IS NULL OR p.supplierId = :supplierId)
-            AND p.status IN :statuses
+            AND (p.status IN :statuses OR p.returnStatus IN :statuses)
             AND (:productId IS NULL OR EXISTS (
                 SELECT 1 FROM PurchaseLineEntity pl WHERE pl.purchase = p AND pl.productId = :productId
             ))
@@ -79,7 +79,7 @@ public interface PurchaseJpaRepository
             WHERE (:dateFrom IS NULL OR p.createdAt >= :dateFrom)
             AND (:dateTo IS NULL OR p.createdAt <= :dateTo)
             AND (:supplierId IS NULL OR p.supplierId = :supplierId)
-            AND p.status IN :statuses
+            AND (p.status IN :statuses OR p.returnStatus IN :statuses)
             AND (:productId IS NULL OR EXISTS (
                 SELECT 1 FROM PurchaseLineEntity pl WHERE pl.purchase = p AND pl.productId = :productId
             ))

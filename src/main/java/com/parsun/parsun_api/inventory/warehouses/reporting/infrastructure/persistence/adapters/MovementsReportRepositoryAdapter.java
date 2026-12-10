@@ -39,6 +39,7 @@ public class MovementsReportRepositoryAdapter
         return new MovementReportResponse(UUID.fromString(p.getMovementId()),
                 p.getWarehouseName(), p.getProductName(), p.getSku(),
                 p.getMovementType(), p.getQuantity(), p.getPreviousStock(),
-                p.getNewStock(), p.getNotes(), p.getCreatedAt());
+                p.getNewStock(), p.getBaseUnit(), p.getNotes(),
+                p.getCreatedAt());
     }
 }

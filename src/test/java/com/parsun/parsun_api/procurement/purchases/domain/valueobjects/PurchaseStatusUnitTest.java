@@ -12,8 +12,11 @@ class PurchaseStatusUnitTest {
     void should_HaveAllExpectedEnumValues() {
         PurchaseStatus[] values = PurchaseStatus.values();
 
-        assertEquals(8, values.length);
+        assertEquals(11, values.length);
         assertNotNull(PurchaseStatus.valueOf("DRAFT"));
+        assertNotNull(PurchaseStatus.valueOf("MANUFACTURING"));
+        assertNotNull(PurchaseStatus.valueOf("SENT"));
+        assertNotNull(PurchaseStatus.valueOf("RECEIVING"));
         assertNotNull(PurchaseStatus.valueOf("CONFIRMED"));
         assertNotNull(PurchaseStatus.valueOf("PAID"));
         assertNotNull(PurchaseStatus.valueOf("PARTIALLY_PAID"));

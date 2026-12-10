@@ -106,10 +106,17 @@ public class CreateOrderUseCase {
             List<OrderLineAllocation> allocations = applyStockAllocations(
                     lineRequest, product.id());
 
+            java.math.BigDecimal baseQuantity = product.sellByLot()
+                    && product.unitsPerLot() != null
+                            ? lineRequest.quantity().multiply(java.math.BigDecimal
+                                    .valueOf(product.unitsPerLot()))
+                            : lineRequest.quantity();
+
             return OrderLine.create(product.id(), product.name(),
                     product.code(), product.categoryId(),
                     lineRequest.quantity(), lineRequest.unitPrice(),
-                    allocations);
+                    product.sellByLot(), product.lotType(),
+                    product.unitsPerLot(), baseQuantity, allocations);
         }).toList();
     }
 

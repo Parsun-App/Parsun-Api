@@ -8,6 +8,7 @@ import com.parsun.parsun_api.inventory.warehouses.management.application.create.
 import com.parsun.parsun_api.inventory.warehouses.management.application.delete.use_case.DeleteWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.stock.application.movements.use_case.GetStockMovementsUseCase;
 import com.parsun.parsun_api.inventory.warehouses.stock.application.queries.use_case.GetWarehouseStockUseCase;
+import com.parsun.parsun_api.inventory.warehouses.stock.application.minimum.use_case.UpdateProductMinimumStockUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.queries.use_case.GetWarehouseUseCase;
 import com.parsun.parsun_api.inventory.warehouses.management.application.queries.use_case.ListWarehousesUseCase;
 import com.parsun.parsun_api.inventory.warehouses.stock.application.adjustment.use_case.StockAdjustmentUseCase;
@@ -118,6 +119,13 @@ public class WarehouseConfig {
             StockCatalogGateway catalog) {
         return new GetWarehouseStockUseCase(warehouseRepository,
                 warehouseStockRepository, catalog);
+    }
+
+    @Bean
+    public UpdateProductMinimumStockUseCase updateProductMinimumStockUseCase(
+            WarehouseStockRepository warehouseStockRepository) {
+        return new UpdateProductMinimumStockUseCase(
+                warehouseStockRepository);
     }
 
     @Bean

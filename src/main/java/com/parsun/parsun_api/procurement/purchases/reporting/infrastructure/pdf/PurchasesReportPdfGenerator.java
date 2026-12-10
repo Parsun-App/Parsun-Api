@@ -116,6 +116,12 @@ public class PurchasesReportPdfGenerator implements PurchasesReportPdfPort {
         return switch (status) {
             case "DRAFT" ->
                 ReportMessages.text("procurement.purchases.reports.draft");
+            case "MANUFACTURING" -> ReportMessages
+                    .text("procurement.purchases.reports.manufacturing");
+            case "SENT" ->
+                ReportMessages.text("procurement.purchases.reports.sent");
+            case "RECEIVING" ->
+                ReportMessages.text("procurement.purchases.reports.receiving");
             case "CONFIRMED" ->
                 ReportMessages.text("procurement.purchases.reports.confirmed");
             case "CANCELLED" ->

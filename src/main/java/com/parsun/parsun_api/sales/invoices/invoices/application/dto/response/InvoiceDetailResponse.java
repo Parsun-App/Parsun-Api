@@ -42,7 +42,8 @@ public record InvoiceDetailResponse(UUID id, String invoiceNumber,
 
     public record InvoiceLineDetailResponse(UUID id, UUID productId,
             String productName, String productCode, BigDecimal quantity,
-            BigDecimal unitPrice, BigDecimal lineTotal,
+            BigDecimal unitPrice, BigDecimal lineTotal, boolean sellByLot,
+            String lotType, Integer unitsPerLot, BigDecimal baseQuantity,
             List<WarehouseAllocationResponse> warehouseAllocations,
             List<WarehouseStockDetail> warehouseStocks,
             BigDecimal returnedQuantity) {

@@ -63,6 +63,7 @@ public class CatalogReportRepositoryAdapter
                 p.getProductName(), p.getSku(),
                 UUID.fromString(p.getCategoryId()), p.getCategoryName(),
                 p.getComposite(), UUID.fromString(p.getWarehouseId()),
-                p.getWarehouseName(), p.getQuantity(), p.getActive());
+                p.getWarehouseName(), p.getQuantity(), p.getBaseUnit(),
+                p.getActive());
     }
 }

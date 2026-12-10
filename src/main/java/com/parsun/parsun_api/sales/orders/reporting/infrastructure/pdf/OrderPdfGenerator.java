@@ -33,16 +33,23 @@ import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 public class OrderPdfGenerator implements OrderPdfPort {
 
     private final PdfBranding branding;
+    private final CompanyFeatureFlags flags;
 
     public OrderPdfGenerator() {
         this(new PdfBranding());
     }
 
     public OrderPdfGenerator(PdfBranding branding) {
+        this(branding, CompanyFeatureFlags.allEnabled());
+    }
+
+    public OrderPdfGenerator(PdfBranding branding, CompanyFeatureFlags flags) {
         this.branding = branding;
+        this.flags = flags != null ? flags : CompanyFeatureFlags.allEnabled();
     }
 
     private static final DeviceRgb LIGHT_GRAY_ROW = new DeviceRgb(245, 245,
@@ -210,9 +217,9 @@ public class OrderPdfGenerator implements OrderPdfPort {
             addTableCell(table,
                     line.productCode() != null ? line.productCode() : "-",
                     regular, rowBg, TextAlignment.CENTER);
-            addTableCell(table, line.productName(), regular, rowBg,
+            addTableCell(table, describe(line), regular, rowBg,
                     TextAlignment.LEFT);
-            addTableCell(table, formatDecimal(line.quantity()), regular, rowBg,
+            addTableCell(table, quantity(line), regular, rowBg,
                     TextAlignment.CENTER);
             addTableCell(table, "$ " + formatDecimal(line.unitPrice()), regular,
                     rowBg, TextAlignment.RIGHT);
@@ -279,6 +286,26 @@ public class OrderPdfGenerator implements OrderPdfPort {
             cell.setBackgroundColor(bg);
         }
         table.addCell(cell);
+    }
+
+    private String describe(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line) {
+        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+            return line.productName();
+        }
+        return line.productName() + " (" + lotLabel(line.lotType()) + " x "
+                + line.unitsPerLot() + ")";
+    }
+
+    private String quantity(com.parsun.parsun_api.sales.orders.reporting.application.dto.model.OrderReportData.Line line) {
+        if (!flags.sellByLotEnabled() || !line.sellByLot()) {
+            return formatDecimal(line.quantity());
+        }
+        return formatDecimal(line.quantity()) + " " + lotLabel(line.lotType())
+                + " (" + formatDecimal(line.baseQuantity()) + " u)";
+    }
+
+    private static String lotLabel(String lotType) {
+        return lotType != null ? lotType : "-";
     }
 
     private static class PageFooterHandler implements IEventHandler {

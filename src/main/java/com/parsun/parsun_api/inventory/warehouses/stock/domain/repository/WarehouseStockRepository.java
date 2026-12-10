@@ -21,6 +21,7 @@ public interface WarehouseStockRepository {
     List<WarehouseStock> findByWarehouseId(UUID warehouseId);
     List<WarehouseStock> findByProductId(UUID productId);
     List<WarehouseStock> findAllByProductIdIn(Set<UUID> productIds);
+    Set<UUID> findLowStockProductIds();
     PageResponse<WarehouseStock> findByWarehouseIdPaged(UUID warehouseId,
             int page, int size);
     boolean existsByProductId(UUID productId);

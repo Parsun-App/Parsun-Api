@@ -17,11 +17,17 @@ public class OrderLine {
     private final BigDecimal quantity;
     private final BigDecimal unitPrice;
     private final BigDecimal lineTotal;
+    private final boolean sellByLot;
+    private final String lotType;
+    private final Integer unitsPerLot;
+    private final BigDecimal baseQuantity;
     private final List<OrderLineAllocation> allocations;
 
     private OrderLine(OrderLineId id, UUID productId, String productName,
             String productCode, UUID categoryId, BigDecimal quantity,
-            BigDecimal unitPrice, List<OrderLineAllocation> allocations) {
+            BigDecimal unitPrice, boolean sellByLot, String lotType,
+            Integer unitsPerLot, BigDecimal baseQuantity,
+            List<OrderLineAllocation> allocations) {
         Objects.requireNonNull(id, "OrderLine id cannot be null");
         Objects.requireNonNull(productId, "Product id cannot be null");
         Objects.requireNonNull(productName, "Product name cannot be null");
@@ -46,6 +52,10 @@ public class OrderLine {
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.lineTotal = quantity.multiply(unitPrice);
+        this.sellByLot = sellByLot;
+        this.lotType = lotType;
+        this.unitsPerLot = unitsPerLot;
+        this.baseQuantity = baseQuantity != null ? baseQuantity : quantity;
         this.allocations = allocations != null
                 ? new java.util.ArrayList<>(allocations)
                 : new java.util.ArrayList<>();
@@ -61,8 +71,18 @@ public class OrderLine {
     public static OrderLine create(UUID productId, String productName,
             String productCode, UUID categoryId, BigDecimal quantity,
             BigDecimal unitPrice, List<OrderLineAllocation> allocations) {
+        return create(productId, productName, productCode, categoryId,
+                quantity, unitPrice, false, null, null, quantity, allocations);
+    }
+
+    public static OrderLine create(UUID productId, String productName,
+            String productCode, UUID categoryId, BigDecimal quantity,
+            BigDecimal unitPrice, boolean sellByLot, String lotType,
+            Integer unitsPerLot, BigDecimal baseQuantity,
+            List<OrderLineAllocation> allocations) {
         return new OrderLine(OrderLineId.generate(), productId, productName,
-                productCode, categoryId, quantity, unitPrice, allocations);
+                productCode, categoryId, quantity, unitPrice, sellByLot,
+                lotType, unitsPerLot, baseQuantity, allocations);
     }
 
     public static OrderLine reconstitute(OrderLineId id, UUID productId,
@@ -77,7 +97,18 @@ public class OrderLine {
             BigDecimal quantity, BigDecimal unitPrice,
             List<OrderLineAllocation> allocations) {
         return new OrderLine(id, productId, productName, productCode,
-                categoryId, quantity, unitPrice, allocations);
+                categoryId, quantity, unitPrice, false, null, null, quantity,
+                allocations);
+    }
+
+    public static OrderLine reconstitute(OrderLineId id, UUID productId,
+            String productName, String productCode, UUID categoryId,
+            BigDecimal quantity, BigDecimal unitPrice, boolean sellByLot,
+            String lotType, Integer unitsPerLot, BigDecimal baseQuantity,
+            List<OrderLineAllocation> allocations) {
+        return new OrderLine(id, productId, productName, productCode,
+                categoryId, quantity, unitPrice, sellByLot, lotType,
+                unitsPerLot, baseQuantity, allocations);
     }
 
     public OrderLineId getId() {
@@ -103,6 +134,18 @@ public class OrderLine {
     }
     public BigDecimal getLineTotal() {
         return lineTotal;
+    }
+    public boolean isSellByLot() {
+        return sellByLot;
+    }
+    public String getLotType() {
+        return lotType;
+    }
+    public Integer getUnitsPerLot() {
+        return unitsPerLot;
+    }
+    public BigDecimal getBaseQuantity() {
+        return baseQuantity;
     }
     public List<OrderLineAllocation> getAllocations() {
         return allocations;

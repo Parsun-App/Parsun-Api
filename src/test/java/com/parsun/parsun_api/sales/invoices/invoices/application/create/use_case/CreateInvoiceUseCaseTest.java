@@ -133,7 +133,8 @@ class CreateInvoiceUseCaseTest {
         InvoiceCatalogGateway catalog = productId -> productRepository
                 .findById(productId)
                 .map(product -> new InvoiceCatalogGateway.Product(
-                        product.getId(), product.getName(), product.getCode()));
+                        product.getId(), product.getName(), product.getCode(),
+                        "UNIT", false, null, null));
         InvoiceOrderGateway orderGateway = new com.parsun.parsun_api.sales.invoices.invoices.infrastructure.integration.LocalInvoiceOrderGateway(
                 orderRepository);
         InvoiceQuoteGateway quoteGateway = quoteId -> quoteRepository
@@ -149,8 +150,7 @@ class CreateInvoiceUseCaseTest {
                 new IssueInvoiceService(invoiceRepository, actors,
                         authorizationService, mock(InvoicePaymentService.class),
                         mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.InventoryGateway.class),
-                        mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.StockDeductionGateway.class),
-                        mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CashRegisterGateway.class)),
+                        mock(com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.StockDeductionGateway.class)),
                 quoteGateway, activityNotifications);
     }
 

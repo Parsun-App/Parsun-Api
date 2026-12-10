@@ -4,8 +4,6 @@ import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobje
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.APPROVE_PAYMENT;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.BALANCE;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.CANCEL;
-import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.CASH_HISTORY;
-import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.CLOSE;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.COMMERCIAL_CATALOG_PDF;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.CONFIRM;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.CONVERT_TO_INVOICE;
@@ -16,7 +14,6 @@ import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobje
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.DUPLICATE;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.EDIT;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.MOVEMENT_HISTORY;
-import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.OPEN;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.PARTIAL_PAYMENT;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.PAY_ALL;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.PAY_DIRECT;
@@ -25,7 +22,6 @@ import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobje
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.RECORD_EXIT;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REFUND;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REJECT_PAYMENT;
-import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REPORT_CASH_REGISTER;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REPORT_MOVEMENTS;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REPORT_PDF;
 import static com.parsun.parsun_api.platform.auth.authorization.domain.valueobjects.PermissionAction.REPORT_STOCK;
@@ -88,10 +84,6 @@ public final class PermissionRegistry {
                 VIEW_LIST, VIEW_DETAIL, DELETE, CREATE));
         result.put(PermissionModule.SALES_INVOICES_DEBIT_NOTES, EnumSet.of(
                 VIEW_LIST, VIEW_DETAIL, DELETE, CREATE));
-        result.put(PermissionModule.FINANCE_TREASURY_CASH_REGISTER, EnumSet.of(
-                VIEW_LIST, CASH_HISTORY, REPORT_CASH_REGISTER, OPEN, CLOSE));
-        result.put(PermissionModule.FINANCE_TREASURY_EXPENSES, EnumSet.of(
-                VIEW_LIST, CREATE, DELETE, CANCEL));
         result.put(PermissionModule.FINANCE_TREASURY_RECEIVABLES, EnumSet.of(
                 VIEW_LIST, VIEW_DEBT, REPORT_PDF, PAY_ALL, PARTIAL_PAYMENT,
                 PAY_DIRECT, PAY_WITH_VALIDATION, REFUND, ADVANCE,

@@ -28,7 +28,9 @@ public class PurchaseDocumentQueryAdapter
                         .map(line -> new PurchaseReportData.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitCost(),
-                                line.subtotal()))
+                                line.subtotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
     public List<PurchaseReportRow> findAll(PurchaseReportFilter filter) {

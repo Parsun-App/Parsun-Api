@@ -9,6 +9,7 @@ public interface PurchaseProductCatalogQuery {
             int size);
 
     record Entry(UUID id, String code, String name, UUID categoryId,
-            boolean active, BigDecimal purchasePrice) {
+            boolean active, BigDecimal purchasePrice, String baseUnit,
+            boolean sellByLot, String lotType, Integer unitsPerLot) {
     }
 }

@@ -108,16 +108,34 @@ public class JpaProductRepository implements ProductRepository {
 
     @Override
     public PageResponse<Product> findAllWithFilters(String search,
-            UUID categoryId, Boolean active, Boolean composite, int page,
-            int size, String orderBy, String orderDir) {
+            UUID categoryId, Boolean active, Boolean composite,
+            Boolean lowStock, Set<UUID> lowStockProductIds, int page, int size,
+            String orderBy, String orderDir) {
         String field = ALLOWED_ORDER_BY.contains(orderBy) ? orderBy : "name";
         Sort sort = "desc".equalsIgnoreCase(orderDir)
                 ? Sort.by(field).descending()
                 : Sort.by(field).ascending();
         PageRequest pageable = PageRequest.of(page, size, sort);
 
-        Page<ProductEntity> result = springDataRepository.findAllWithFilters(
-                search, categoryId, active, composite, pageable);
+        Page<ProductEntity> result;
+        if (lowStock == null) {
+            result = springDataRepository.findAllWithFilters(search,
+                    categoryId, active, composite, pageable);
+        } else if (lowStock) {
+            result = lowStockProductIds == null || lowStockProductIds.isEmpty()
+                    ? Page.empty(pageable)
+                    : springDataRepository.findAllWithFiltersWithLowStock(
+                            search, categoryId, active, composite,
+                            lowStockProductIds, pageable);
+        } else if (lowStockProductIds == null
+                || lowStockProductIds.isEmpty()) {
+            result = springDataRepository.findAllWithFilters(search,
+                    categoryId, active, composite, pageable);
+        } else {
+            result = springDataRepository.findAllWithFiltersWithoutLowStock(
+                    search, categoryId, active, composite, lowStockProductIds,
+                    pageable);
+        }
 
         Page<Product> mapped = result.map(ProductEntity::toDomain);
         return PageResponseMapper.from(mapped);

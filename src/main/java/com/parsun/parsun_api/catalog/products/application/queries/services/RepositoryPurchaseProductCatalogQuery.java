@@ -18,11 +18,19 @@ public class RepositoryPurchaseProductCatalogQuery
     public PageResponse<Entry> find(String search, UUID categoryId, int page,
             int size) {
         var result = products.findAllWithFilters(search, categoryId, true,
-                false, page, size, "name", "asc");
+                false, null, null, page, size, "name", "asc");
         var content = result.content().stream()
                 .map(product -> new Entry(product.getId(), product.getCode(),
                         product.getName(), product.getCategoryId(),
-                        product.isActive(), product.getPurchasePrice()))
+                        product.isActive(), product.getPurchasePrice(),
+                        product.getBaseUnit() != null
+                                ? product.getBaseUnit().name()
+                                : "UNIT",
+                        product.isSellByLot(),
+                        product.getLotType() != null
+                                ? product.getLotType().name()
+                                : null,
+                        product.getUnitsPerLot()))
                 .toList();
         return new PageResponse<>(content, result.totalElements(),
                 result.totalPages(), result.size(), result.number(),

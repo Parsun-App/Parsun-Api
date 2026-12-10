@@ -83,6 +83,10 @@ class ReceivablesRepositoryAdapterTest {
                     .thenReturn(100L);
             when(receivablesJpaRepository.findTotalPendingValidationAmount())
                     .thenReturn(new BigDecimal("10000.00"));
+            when(receivablesJpaRepository.findDebtBreakdown())
+                    .thenReturn(List.<Object[]>of(new Object[] {
+                            new BigDecimal("30000.00"), 60L, 15L,
+                            new BigDecimal("20000.00"), 40L, 10L }));
             doReturn(new BigDecimal("75000.00")).when(nativeQuery)
                     .getSingleResult();
 
@@ -96,6 +100,14 @@ class ReceivablesRepositoryAdapterTest {
                     .isEqualByComparingTo(new BigDecimal("10000.00"));
             assertThat(result.totalCustomerBalance())
                     .isEqualByComparingTo(new BigDecimal("75000.00"));
+            assertThat(result.overdueDebt())
+                    .isEqualByComparingTo(new BigDecimal("30000.00"));
+            assertThat(result.overdueInvoicesCount()).isEqualTo(60L);
+            assertThat(result.overdueCustomersCount()).isEqualTo(15L);
+            assertThat(result.currentDebt())
+                    .isEqualByComparingTo(new BigDecimal("20000.00"));
+            assertThat(result.currentInvoicesCount()).isEqualTo(40L);
+            assertThat(result.currentCustomersCount()).isEqualTo(10L);
             assertThat(result.calculatedAt()).isNotNull();
         }
 
@@ -109,6 +121,8 @@ class ReceivablesRepositoryAdapterTest {
                     .thenReturn(0L);
             when(receivablesJpaRepository.findTotalPendingValidationAmount())
                     .thenReturn(null);
+            when(receivablesJpaRepository.findDebtBreakdown())
+                    .thenReturn(List.of());
             doReturn(null).when(nativeQuery).getSingleResult();
 
             ReceivablesSummaryResponse result = adapter.findSummary();
@@ -121,6 +135,14 @@ class ReceivablesRepositoryAdapterTest {
                     .isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(result.totalCustomerBalance())
                     .isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(result.overdueDebt())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(result.overdueInvoicesCount()).isZero();
+            assertThat(result.overdueCustomersCount()).isZero();
+            assertThat(result.currentDebt())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(result.currentInvoicesCount()).isZero();
+            assertThat(result.currentCustomersCount()).isZero();
         }
     }
 

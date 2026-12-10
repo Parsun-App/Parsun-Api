@@ -4,6 +4,7 @@ import com.parsun.parsun_api.analytics.dashboard.application.dto.response.Dashbo
 import com.parsun.parsun_api.analytics.dashboard.application.dto.response.InvoiceDueResponse;
 import com.parsun.parsun_api.analytics.dashboard.application.dto.response.MonthlySalesResponse;
 import com.parsun.parsun_api.analytics.dashboard.application.dto.response.ProfitSummaryResponse;
+import com.parsun.parsun_api.analytics.dashboard.application.dto.response.PurchaseDueResponse;
 import com.parsun.parsun_api.analytics.dashboard.application.dto.response.TopItemResponse;
 
 import java.util.List;
@@ -18,4 +19,5 @@ public interface DashboardQueryGateway {
     List<TopItemResponse> getTopCustomers(int limit);
     List<Map<String, Object>> getRecentActivity();
     List<InvoiceDueResponse> getInvoiceDueSchedule(String scope);
+    List<PurchaseDueResponse> getPurchaseDueSchedule(String scope);
 }

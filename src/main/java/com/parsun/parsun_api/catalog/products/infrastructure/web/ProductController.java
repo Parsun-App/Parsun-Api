@@ -78,18 +78,21 @@ public class ProductController {
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) Boolean composite,
+            @RequestParam(required = false) Boolean lowStock,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String orderBy,
             @RequestParam(defaultValue = "asc") String orderDir,
             @RequestParam(required = false) DocumentAction action) {
         return ResponseEntity.ok(listProductsUseCase.execute(search, categoryId,
-                active, composite, page, size, orderBy, orderDir, action));
+                active, composite, lowStock, page, size, orderBy, orderDir,
+                action));
     }
 
     public ResponseEntity<PageResponse<ProductListResponse>> getAll(String search, UUID categoryId,
             Boolean active, Boolean composite, int page, int size, String orderBy, String orderDir) {
-        return getAll(search, categoryId, active, composite, page, size, orderBy, orderDir, null);
+        return getAll(search, categoryId, active, composite, null, page, size,
+                orderBy, orderDir, null);
     }
 
     @GetMapping(params = "customerId")
@@ -110,6 +113,25 @@ public class ProductController {
                                 : customerIds,
                         search, categoryId, composite, withStock, page, size);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/low-stock")
+    @PreAuthorize("hasAuthority('CATALOG_PRODUCTS_VIEW_LIST')")
+    public ResponseEntity<PageResponse<ProductListResponse>> getLowStock(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) List<UUID> categoryId,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) Boolean composite,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "name") String orderBy,
+            @RequestParam(defaultValue = "asc") String orderDir) {
+        UUID category = categoryId == null || categoryId.isEmpty()
+                ? null
+                : categoryId.get(0);
+        return ResponseEntity.ok(listProductsUseCase.execute(search, category,
+                active, composite, true, page, size, orderBy, orderDir,
+                null));
     }
 
     @GetMapping("/{id}")

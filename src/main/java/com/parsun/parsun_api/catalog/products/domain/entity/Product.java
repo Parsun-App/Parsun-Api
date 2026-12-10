@@ -1,6 +1,8 @@
 package com.parsun.parsun_api.catalog.products.domain.entity;
 
+import com.parsun.parsun_api.catalog.products.domain.valueobjects.LotType;
 import com.parsun.parsun_api.catalog.products.domain.valueobjects.ProductPrice;
+import com.parsun.parsun_api.shared.domain.valueobjects.UnitOfMeasure;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,6 +20,10 @@ public class Product {
     private String description;
     private UUID categoryId;
     private boolean composite;
+    private final UnitOfMeasure baseUnit;
+    private boolean sellByLot;
+    private LotType lotType;
+    private Integer unitsPerLot;
     private boolean active;
     private String photo;
     private BigDecimal purchasePrice;
@@ -27,8 +33,10 @@ public class Product {
     private LocalDateTime updatedAt;
 
     private Product(UUID id, String code, String name, String description,
-            UUID categoryId, boolean composite, boolean active, String photo,
-            BigDecimal purchasePrice, List<ProductComponent> components,
+            UUID categoryId, boolean composite, UnitOfMeasure baseUnit,
+            boolean sellByLot, LotType lotType, Integer unitsPerLot,
+            boolean active, String photo, BigDecimal purchasePrice,
+            List<ProductComponent> components,
             List<ProductPrice> productPrices, LocalDateTime createdAt,
             LocalDateTime updatedAt) {
         validateCode(code);
@@ -39,6 +47,11 @@ public class Product {
         this.description = description;
         this.categoryId = categoryId;
         this.composite = composite;
+        this.baseUnit = baseUnit != null ? baseUnit : UnitOfMeasure.UNIT;
+        validateLot(this.baseUnit, sellByLot, lotType, unitsPerLot);
+        this.sellByLot = sellByLot;
+        this.lotType = sellByLot ? lotType : null;
+        this.unitsPerLot = sellByLot ? unitsPerLot : null;
         this.active = active;
         this.photo = photo;
         this.purchasePrice = purchasePrice;
@@ -52,9 +65,18 @@ public class Product {
 
     public static Product create(String code, String name, String description,
             UUID categoryId, boolean composite, BigDecimal purchasePrice) {
+        return create(code, name, description, categoryId, composite,
+                UnitOfMeasure.UNIT, false, null, null, purchasePrice);
+    }
+
+    public static Product create(String code, String name, String description,
+            UUID categoryId, boolean composite, UnitOfMeasure baseUnit,
+            boolean sellByLot, LotType lotType, Integer unitsPerLot,
+            BigDecimal purchasePrice) {
         LocalDateTime now = LocalDateTime.now();
         return new Product(null, code, name, description, categoryId, composite,
-                true, null, purchasePrice, List.of(), List.of(), now, now);
+                baseUnit, sellByLot, lotType, unitsPerLot, true, null,
+                purchasePrice, List.of(), List.of(), now, now);
     }
 
     public static Product reconstitute(UUID id, String code, String name,
@@ -62,9 +84,23 @@ public class Product {
             boolean active, String photo, BigDecimal purchasePrice,
             List<ProductComponent> components, List<ProductPrice> productPrices,
             LocalDateTime createdAt, LocalDateTime updatedAt) {
-        return new Product(id, code, name, description, categoryId, composite,
-                active, photo, purchasePrice, components, productPrices,
+        return reconstitute(id, code, name, description, categoryId, composite,
+                UnitOfMeasure.UNIT, false, null, null, active, photo,
+                purchasePrice, components, productPrices,
                 createdAt, updatedAt);
+    }
+
+    public static Product reconstitute(UUID id, String code, String name,
+            String description, UUID categoryId, boolean composite,
+            UnitOfMeasure baseUnit, boolean sellByLot, LotType lotType,
+            Integer unitsPerLot, boolean active, String photo,
+            BigDecimal purchasePrice,
+            List<ProductComponent> components, List<ProductPrice> productPrices,
+            LocalDateTime createdAt, LocalDateTime updatedAt) {
+        return new Product(id, code, name, description, categoryId, composite,
+                baseUnit, sellByLot, lotType, unitsPerLot, active, photo,
+                purchasePrice, components, productPrices, createdAt,
+                updatedAt);
     }
 
     public void update(String name, String description, UUID categoryId,
@@ -77,6 +113,34 @@ public class Product {
         if (active != null)
             this.active = active;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void updateLot(Boolean sellByLot, LotType lotType,
+            Integer unitsPerLot) {
+        boolean effectiveSellByLot = Boolean.TRUE.equals(sellByLot);
+        validateLot(this.baseUnit, effectiveSellByLot, lotType, unitsPerLot);
+        this.sellByLot = effectiveSellByLot;
+        this.lotType = effectiveSellByLot ? lotType : null;
+        this.unitsPerLot = effectiveSellByLot ? unitsPerLot : null;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    private static void validateLot(UnitOfMeasure baseUnit, boolean sellByLot,
+            LotType lotType, Integer unitsPerLot) {
+        if (!sellByLot) {
+            return;
+        }
+        if (baseUnit != UnitOfMeasure.UNIT) {
+            throw new IllegalArgumentException(
+                    "Lots can only be sold for products measured in units");
+        }
+        if (lotType == null) {
+            throw new IllegalArgumentException("Lot type is required");
+        }
+        if (unitsPerLot == null || unitsPerLot <= 0) {
+            throw new IllegalArgumentException(
+                    "Units per lot must be greater than zero");
+        }
     }
 
     public void makeComposite() {
@@ -158,6 +222,18 @@ public class Product {
     }
     public boolean isComposite() {
         return composite;
+    }
+    public UnitOfMeasure getBaseUnit() {
+        return baseUnit;
+    }
+    public boolean isSellByLot() {
+        return sellByLot;
+    }
+    public LotType getLotType() {
+        return lotType;
+    }
+    public Integer getUnitsPerLot() {
+        return unitsPerLot;
     }
     public boolean isActive() {
         return active;

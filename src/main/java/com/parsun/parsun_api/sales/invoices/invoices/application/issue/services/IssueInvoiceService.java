@@ -21,20 +21,17 @@ public class IssueInvoiceService {
     private final InvoicePaymentService payments;
     private final InventoryGateway reservations;
     private final StockDeductionGateway stock;
-    private final CashRegisterGateway cashRegister;
 
     public IssueInvoiceService(InvoiceRepository invoices,
             ActorIdentityGateway actors, InvoiceIssueValidator validator,
             InvoicePaymentService payments, InventoryGateway reservations,
-            StockDeductionGateway stock,
-            CashRegisterGateway cashRegister) {
+            StockDeductionGateway stock) {
         this.invoices = invoices;
         this.actors = actors;
         this.validator = validator;
         this.payments = payments;
         this.reservations = reservations;
         this.stock = stock;
-        this.cashRegister = cashRegister;
     }
 
     @Transactional
@@ -69,9 +66,6 @@ public class IssueInvoiceService {
             }
         }
         Invoice saved = invoices.save(invoice);
-        cashRegister.recordInvoice(new CashRegisterGateway.InvoiceEntry(
-                saved.calculateTotal(), saved.getId().value(),
-                saved.getInvoiceNumber().value(), actorId, actor.name()));
         return saved;
     }
 }

@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.sales.orders.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrderReportQueryGateway;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrderPdfPort;
 import com.parsun.parsun_api.sales.orders.reporting.application.ports.out.OrdersReportPdfPort;
@@ -54,7 +55,7 @@ class OrdersReportConfigTest {
     void should_create_port_beans() {
         var config = new OrdersReportConfig();
 
-        assertNotNull(config.orderPdfPort(new PdfBranding()));
+        assertNotNull(config.orderPdfPort(new PdfBranding(), CompanyFeatureFlags.allEnabled()));
         assertNotNull(config.ordersReportPdfPort(new PdfBranding()));
     }
 }

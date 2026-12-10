@@ -50,4 +50,9 @@ public class GetDashboardUseCase {
     public List<InvoiceDueResponse> getInvoiceDueSchedule(String scope) {
         return queryGateway.getInvoiceDueSchedule(scope);
     }
+
+    public List<com.parsun.parsun_api.analytics.dashboard.application.dto.response.PurchaseDueResponse> getPurchaseDueSchedule(
+            String scope) {
+        return queryGateway.getPurchaseDueSchedule(scope);
+    }
 }

@@ -83,52 +83,6 @@ class OrderHistoricalCategoryMySqlIT {
                 .containsExactly(orderId);
     }
 
-    @Test
-    void migrationBackfillsExistingOrderAndQuoteLinesBeforeProductsChangeCategory()
-            throws IOException {
-        UUID customerId = UUID.randomUUID();
-        UUID historicalCategoryId = UUID.randomUUID();
-        UUID currentCategoryId = UUID.randomUUID();
-        UUID productId = UUID.randomUUID();
-        UUID orderId = UUID.randomUUID();
-        UUID orderLineId = UUID.randomUUID();
-        UUID quoteId = UUID.randomUUID();
-        UUID quoteLineId = UUID.randomUUID();
-        insertCustomer(customerId);
-        insertCategory(historicalCategoryId, "Migrated historical");
-        insertCategory(currentCategoryId, "Migrated current");
-        insertProduct(productId, historicalCategoryId);
-        insertOrder(orderId, customerId);
-        insertLine(orderLineId, orderId, productId);
-        insertQuote(quoteId, customerId);
-        insertQuoteLine(quoteLineId, quoteId, productId);
-
-        executeMigrationBackfill("order_line_category_snapshots");
-        executeMigrationBackfill("quote_line_category_snapshots");
-        jdbc.update(
-                "update products set category_id = UUID_TO_BIN(?) where id = UUID_TO_BIN(?)",
-                currentCategoryId.toString(), productId.toString());
-
-        var historicalOrders = orders.findAllWithFilters(null, null, null, null,
-                null, historicalCategoryId, Set.of(new UUID(0, 0)));
-        var historicalQuotes = quotes.findAllWithFilters(null, null, customerId,
-                "ALL", null, historicalCategoryId, Set.of(new UUID(0, 0)));
-
-        assertThat(historicalOrders).extracting(order -> order.getId())
-                .containsExactly(orderId);
-        assertThat(historicalQuotes).extracting(quote -> quote.getId())
-                .containsExactly(quoteId);
-    }
-
-    private void executeMigrationBackfill(String table) throws IOException {
-        String migration = Files.readString(Path.of(
-                "src/main/resources/db/migration/V21__backfill_sales_line_category_snapshots.sql"));
-        Matcher statement = Pattern.compile("(?is)INSERT\\s+INTO\\s+"
-                + Pattern.quote(table) + "\\s*\\(.*?;").matcher(migration);
-        assertThat(statement.find()).as("V21 backfills " + table).isTrue();
-        jdbc.execute(statement.group());
-    }
-
     private void insertCustomer(UUID id) {
         jdbc.update(
                 "insert into customers (id, code, legal_name, type, rif, alias, credit_days, credit_limit, active, created_at, updated_at) values (UUID_TO_BIN(?), ?, ?, 'COMPANY', ?, ?, 0, 0, true, current_timestamp, current_timestamp)",

@@ -2,6 +2,7 @@ package com.parsun.parsun_api.inventory.warehouses.management.application.querie
 
 import com.parsun.parsun_api.shared.dto.PageResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseListResponse;
+import com.parsun.parsun_api.inventory.warehouses.management.application.dto.response.WarehouseOptionResponse;
 import com.parsun.parsun_api.inventory.warehouses.management.domain.entity.Warehouse;
 import com.parsun.parsun_api.inventory.warehouses.management.domain.repository.WarehouseRepository;
 
@@ -42,5 +43,13 @@ public class ListWarehousesUseCase {
         if (action != DocumentAction.DELETE) return execute(search, active, page, size, orderBy, orderDir);
         var all = execute(search, active, 0, Integer.MAX_VALUE, orderBy, orderDir);
         return PageResponses.filterAndPage(all.content(), WarehouseListResponse::deletable, page, size);
+    }
+
+    public java.util.List<WarehouseOptionResponse> executeOptions(
+            Boolean active) {
+        return warehouseRepository.findOptions(active).stream()
+                .map(option -> new WarehouseOptionResponse(
+                        option.id().toString(), option.name()))
+                .toList();
     }
 }

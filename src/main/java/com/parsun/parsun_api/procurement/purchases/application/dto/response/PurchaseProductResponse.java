@@ -5,8 +5,9 @@ import java.util.List;
 
 public record PurchaseProductResponse(String id, String code, String name,
         String categoryId, String categoryName, boolean active,
-        BigDecimal stock, List<WarehouseStockItem> stockItems,
-        BigDecimal purchasePrice) {
+        String baseUnit, boolean sellByLot, String lotType,
+        Integer unitsPerLot, BigDecimal stock,
+        List<WarehouseStockItem> stockItems, BigDecimal purchasePrice) {
     public record WarehouseStockItem(String warehouseId, String warehouseCode,
             String warehouseName, BigDecimal quantity, BigDecimal reserved,
             BigDecimal available) {

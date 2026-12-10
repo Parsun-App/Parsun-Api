@@ -63,9 +63,35 @@ public class ReceivablesRepositoryAdapter implements ReceivablesQueryGateway {
             totalCustomerBalance = (BigDecimal) sumResult;
         }
 
+        List<Object[]> breakdownRows = receivablesJpaRepository
+                .findDebtBreakdown();
+        Object[] breakdown = breakdownRows == null || breakdownRows.isEmpty()
+                ? null
+                : breakdownRows.get(0);
+        BigDecimal overdueDebt = breakdown == null
+                ? BigDecimal.ZERO
+                : toDecimal(breakdown[0]);
+        long overdueInvoices = breakdown == null ? 0L : toLong(breakdown[1]);
+        long overdueCustomers = breakdown == null ? 0L : toLong(breakdown[2]);
+        BigDecimal currentDebt = breakdown == null
+                ? BigDecimal.ZERO
+                : toDecimal(breakdown[3]);
+        long currentInvoices = breakdown == null ? 0L : toLong(breakdown[4]);
+        long currentCustomers = breakdown == null ? 0L : toLong(breakdown[5]);
+
         return new ReceivablesSummaryResponse(totalDebt, customersWithDebt,
                 invoicesWithDebt, pendingValidation, totalCustomerBalance,
+                overdueDebt, overdueInvoices, overdueCustomers,
+                currentDebt, currentInvoices, currentCustomers,
                 LocalDateTime.now());
+    }
+
+    private static BigDecimal toDecimal(Object value) {
+        return value == null ? BigDecimal.ZERO : (BigDecimal) value;
+    }
+
+    private static long toLong(Object value) {
+        return value == null ? 0L : ((Number) value).longValue();
     }
 
     @Override

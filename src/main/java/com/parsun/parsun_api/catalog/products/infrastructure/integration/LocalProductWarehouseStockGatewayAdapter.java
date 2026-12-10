@@ -23,7 +23,7 @@ public class LocalProductWarehouseStockGatewayAdapter
                         stock.warehouseCode(), stock.warehouseName(),
                         stock.warehouseExists(), stock.quantity(),
                         stock.reserved(), stock.available(),
-                        stock.lastMovementAt()))
+                        stock.minimumStock(), stock.lastMovementAt()))
                 .toList();
     }
 }

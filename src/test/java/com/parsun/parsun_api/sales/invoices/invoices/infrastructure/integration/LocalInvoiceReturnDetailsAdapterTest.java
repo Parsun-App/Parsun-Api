@@ -39,7 +39,8 @@ class LocalInvoiceReturnDetailsAdapterTest {
                                         warehouseId, BigDecimal.ONE)))))));
         when(products.findProduct(productId)).thenReturn(
                 Optional.of(new SalesProductCatalogQuery.ProductReference(
-                        productId, "P-1", "Product", null)));
+                        productId, "P-1", "Product", null, "UNIT", false, null,
+                        null)));
         when(warehouses.findById(warehouseId)).thenReturn(
                 Optional.of(new WarehouseDirectoryEntry(warehouseId, "Main")));
 

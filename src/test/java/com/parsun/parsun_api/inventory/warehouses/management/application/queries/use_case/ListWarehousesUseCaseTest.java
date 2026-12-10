@@ -95,4 +95,20 @@ class ListWarehousesUseCaseTest {
         assertEquals(0L, response.totalElements());
         assertTrue(response.empty());
     }
+
+    @Test
+    @DisplayName("returns warehouse options")
+    void shouldReturnOptions() {
+        UUID id = UUID.randomUUID();
+        when(warehouseRepository.findOptions(true))
+                .thenReturn(List.of(
+                        new WarehouseRepository.WarehouseOption(id, "Main Warehouse")));
+
+        var options = useCase.executeOptions(true);
+
+        assertEquals(1, options.size());
+        assertEquals(id.toString(), options.get(0).id());
+        assertEquals("Main Warehouse", options.get(0).name());
+        verify(warehouseRepository).findOptions(true);
+    }
 }

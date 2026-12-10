@@ -14,8 +14,6 @@ public enum AuditEntityType {
     PAYMENT,
     PAYMENT_ALLOCATION,
     RECEIVABLE,
-    CASH_REGISTER,
-    CASH_MOVEMENT,
     PRODUCT,
     CATEGORY,
     PRICE_TYPE,

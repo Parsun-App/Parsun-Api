@@ -3,9 +3,6 @@ package com.parsun.parsun_api.sales.invoices.returns.application.create.use_case
 import com.parsun.parsun_api.sales.invoices.returns.infrastructure.integration.LocalReturnInventoryGatewayAdapter;
 import com.parsun.parsun_api.inventory.warehouses.stock.application.returns.services.ReturnInventoryService;
 
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.movements.services.CashMovementService;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementDirection;
-import com.parsun.parsun_api.finance.treasury.cash_register.sessions.domain.valueobjects.CashMovementType;
 import com.parsun.parsun_api.sales.invoices.credit_notes.domain.repository.CreditNoteRepository;
 import com.parsun.parsun_api.partners.customers.balance.application.add.use_case.AddToCustomerBalanceUseCase;
 import com.parsun.parsun_api.partners.customers.balance.domain.valueobjects.BalanceType;
@@ -88,9 +85,6 @@ class CreateReturnUseCaseTest {
 
     @Mock
     private StockMovementRepository stockMovementRepository;
-
-    @Mock
-    private CashMovementService cashMovementService;
 
     @Captor
     private ArgumentCaptor<BigDecimal> surplusCaptor;
@@ -175,10 +169,6 @@ class CreateReturnUseCaseTest {
         verify(allocationRepository).getAllocatedAmountByInvoiceId(invoiceId);
         verify(addToCustomerBalanceUseCase, never()).execute(any(), any(),
                 any(), any(), any(), any(), any(), any());
-        verify(cashMovementService).record(eq(CashMovementDirection.OUT),
-                eq(CashMovementType.RETURN), eq(returnTotal), isNull(),
-                contains("RET-"), eq("RETURN"), any(UUID.class),
-                eq(authenticatedUserId), eq(userName));
     }
 
     @Test
@@ -351,14 +341,11 @@ class CreateReturnUseCaseTest {
                 new com.parsun.parsun_api.partners.customers.balance.application.services.ReturnBalanceMutationService(
                         addToCustomerBalanceUseCase,
                         mock(com.parsun.parsun_api.partners.customers.balance.application.consume.use_case.ConsumeCustomerBalanceUseCase.class)));
-        var cash = new com.parsun.parsun_api.sales.invoices.returns.infrastructure.integration.LocalReturnCashGateway(
-                new com.parsun.parsun_api.finance.treasury.cash_register.sessions.application.services.ReturnCashRecordingService(
-                        cashMovementService));
         return new CreateReturnUseCase(invoiceAdjustmentGateway, repository,
                 returnMapper, query, payments, balances,
                 new LocalReturnInventoryGatewayAdapter(
                         new ReturnInventoryService(warehouseStockRepository,
                                 stockMovementRepository)),
-                cash, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+                org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
     }
 }

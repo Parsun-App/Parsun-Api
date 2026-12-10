@@ -36,8 +36,6 @@ public final class PortalInvoiceMapper {
             .map(PortalInvoiceMapper::toItemResponse)
             .toList();
 
-        BigDecimal tax = invoice.getSubtotal().multiply(new BigDecimal("0.16"));
-
         return new PortalInvoiceDetailResponse(
             invoice.getId().value(),
             invoice.getInvoiceNumber().value(),
@@ -47,7 +45,6 @@ public final class PortalInvoiceMapper {
             invoice.getStatus().name(),
             invoice.getSubtotal(),
             invoice.getSubtotal(),
-            tax,
             balance,
             paidAmount,
             invoice.getPaymentType().name(),

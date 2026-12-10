@@ -24,6 +24,8 @@ CREATE TABLE `payments` (
   `payment_date` date NOT NULL,
   `notes` varchar(1000) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'PENDING',
+  `target_invoice_id` binary(16) NOT NULL,
+  `voucher_path` varchar(500) DEFAULT NULL,
   `applied_amount` decimal(15,2) NOT NULL DEFAULT '0.00',
   `created_by` binary(16) DEFAULT NULL,
   `created_by_name` varchar(200) DEFAULT NULL,
@@ -42,13 +44,15 @@ CREATE TABLE `payments` (
   KEY `idx_payments_payment_date` (`payment_date`),
   KEY `idx_payments_created_at` (`created_at`),
   KEY `idx_payments_verified_by` (`verified_by`),
+  KEY `idx_payments_target_invoice_id` (`target_invoice_id`),
   KEY `fk_payments_payment_method` (`payment_method_id`),
   KEY `fk_payments_created_by` (`created_by`),
   KEY `fk_payments_company` (`company_id`),
   CONSTRAINT `fk_payments_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
   CONSTRAINT `fk_payments_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_payments_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`),
-  CONSTRAINT `fk_payments_payment_method` FOREIGN KEY (`payment_method_id`) REFERENCES `payment_methods` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_payments_payment_method` FOREIGN KEY (`payment_method_id`) REFERENCES `payment_methods` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_payments_target_invoice` FOREIGN KEY (`target_invoice_id`) REFERENCES `invoices` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `payment_allocations` (

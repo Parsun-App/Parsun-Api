@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.finance.treasury.payments.collection.application.pay_partial_debt.use_case;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentCustomerGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.entity.Invoice;
@@ -56,9 +55,6 @@ class PayPartialDebtUseCaseTest {
     @Mock
     private PaymentCustomerGateway customerGateway;
 
-    @Mock
-    private CashRegisterGateway cashRegisterGateway;
-
     @Captor
     private ArgumentCaptor<Payment> paymentCaptor;
 
@@ -78,7 +74,7 @@ class PayPartialDebtUseCaseTest {
                 paymentRepository, allocationRepository);
         useCase = new PayPartialDebtUseCase(paymentRepository,
                 allocationRepository, invoiceGateway, customerGateway,
-                cashRegisterGateway, paymentAllocationService, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
+                paymentAllocationService, org.mockito.Mockito.mock(com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder.class));
     }
 
     private Invoice unpaidInvoice(UUID id, BigDecimal lineQty,
@@ -131,10 +127,6 @@ class PayPartialDebtUseCaseTest {
                 .insert(paymentCaptor.capture());
         Payment saved = paymentCaptor.getAllValues().get(0);
         assertEquals(new BigDecimal("500.00"), saved.getAmount());
-        verify(cashRegisterGateway).recordMovements(
-                org.mockito.ArgumentMatchers.argThat(list -> list.size() == 1
-                        && list.get(0).payment().amount()
-                                .compareTo(new BigDecimal("500.00")) == 0));
     }
 
     @Test

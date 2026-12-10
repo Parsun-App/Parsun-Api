@@ -89,6 +89,49 @@ public interface ReceivablesJpaRepository
     long countInvoicesWithDebt();
 
     @Query(value = """
+            SELECT
+                COALESCE(SUM(CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE
+                    THEN b.balance ELSE 0 END), 0) AS overdue_debt,
+                COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE
+                    THEN b.id END) AS overdue_invoices,
+                COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE
+                    THEN b.customer_id END) AS overdue_customers,
+                COALESCE(SUM(CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE
+                    THEN b.balance ELSE 0 END), 0) AS current_debt,
+                COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE
+                    THEN b.id END) AS current_invoices,
+                COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE
+                    THEN b.customer_id END) AS current_customers
+            FROM (
+                SELECT i.id AS id,
+                       i.customer_id AS customer_id,
+                       i.due_date AS due_date,
+                       (i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                         - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS balance
+                FROM invoices i
+                LEFT JOIN (
+                    SELECT p_allocs.invoice_id, SUM(p_allocs.allocated_amount) AS total_paid
+                    FROM payment_allocations p_allocs
+                    GROUP BY p_allocs.invoice_id
+                ) pa ON i.id = pa.invoice_id
+                LEFT JOIN (
+                    SELECT cn2.invoice_id, SUM(cn2.amount) AS total_credit
+                    FROM credit_notes cn2
+                    GROUP BY cn2.invoice_id
+                ) cn ON cn.invoice_id = i.id
+                LEFT JOIN (
+                    SELECT dn2.invoice_id, SUM(dn2.amount) AS total_debit
+                    FROM debit_notes dn2
+                    GROUP BY dn2.invoice_id
+                ) dn ON dn.invoice_id = i.id
+                WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID')
+                  AND i.status <> 'FULLY_RETURNED'
+            ) b
+            WHERE b.balance > 0
+            """, nativeQuery = true)
+    List<Object[]> findDebtBreakdown();
+
+    @Query(value = """
             SELECT COALESCE(SUM(p.amount), 0)
             FROM payments p
             WHERE p.status = 'PENDING_APPROVAL'

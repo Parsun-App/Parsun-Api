@@ -50,8 +50,6 @@ class CustomerWarehouseBoundaryTest {
             }).filter(line -> line
                     .startsWith("import com.parsun.parsun_api.platform.auth.")
                     || line.startsWith(
-                            "import com.parsun.parsun_api.finance.treasury.cash_register.")
-                    || line.startsWith(
                             "import com.parsun.parsun_api.inventory.warehouses."))
                     .toList();
             assertTrue(foreignImports.isEmpty(), foreignImports.toString());

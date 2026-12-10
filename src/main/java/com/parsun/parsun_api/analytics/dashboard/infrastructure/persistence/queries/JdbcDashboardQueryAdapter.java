@@ -16,6 +16,8 @@ import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import com.parsun.parsun_api.analytics.dashboard.application.dto.response.PurchaseDueResponse;
+
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -140,7 +142,7 @@ public class JdbcDashboardQueryAdapter implements DashboardQueryGateway {
         BigDecimal total = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(delta), 0) FROM ("
                         + "  SELECT p.subtotal AS delta FROM purchases p"
-                        + "   WHERE p.status NOT IN ('CANCELLED', 'DRAFT')"
+                        + "   WHERE p.status NOT IN ('CANCELLED', 'DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING')"
                         + "     AND p.created_at >= ? AND p.created_at < ?"
                         + "  UNION ALL"
                         + "  SELECT -pr.total FROM purchase_returns pr"
@@ -343,6 +345,41 @@ public class JdbcDashboardQueryAdapter implements DashboardQueryGateway {
                         UUID.fromString(rs.getString("invoice_id")),
                         rs.getString("invoice_number"),
                         UUID.fromString(rs.getString("customer_id")),
+                        rs.getString("legal_name"),
+                        rs.getDate("due_date").toLocalDate(),
+                        rs.getBigDecimal("balance")));
+    }
+
+    @Override
+    public List<PurchaseDueResponse> getPurchaseDueSchedule(String scope) {
+        String normalized = scope == null ? "ALL"
+                : scope.trim().toUpperCase(Locale.ROOT);
+        String dueFilter = switch (normalized) {
+            case "UPCOMING" -> " AND p.due_date >= CURDATE() ";
+            case "OVERDUE" -> " AND p.due_date < CURDATE() ";
+            default -> "";
+        };
+        String balanceExpression = "(p.subtotal - COALESCE(p.returned_total, 0) "
+                + "- COALESCE(pa.paid, 0))";
+
+        return jdbc.query(
+                "SELECT BIN_TO_UUID(p.id) AS purchase_id, p.purchase_number, "
+                        + "BIN_TO_UUID(s.id) AS supplier_id, s.legal_name, "
+                        + "p.due_date, " + balanceExpression + " AS balance "
+                        + "FROM purchases p "
+                        + "JOIN suppliers s ON s.id = p.supplier_id "
+                        + "LEFT JOIN (SELECT purchase_id, SUM(allocated_amount) AS paid "
+                        + "FROM supplier_payment_allocations GROUP BY purchase_id) pa "
+                        + "ON pa.purchase_id = p.id "
+                        + "WHERE p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED') "
+                        + "AND " + balanceExpression + " > 0 "
+                        + dueFilter
+                        + "ORDER BY p.due_date ASC, s.legal_name ASC, p.purchase_number ASC "
+                        + "LIMIT 10",
+                (rs, rowNum) -> new PurchaseDueResponse(
+                        UUID.fromString(rs.getString("purchase_id")),
+                        rs.getString("purchase_number"),
+                        UUID.fromString(rs.getString("supplier_id")),
                         rs.getString("legal_name"),
                         rs.getDate("due_date").toLocalDate(),
                         rs.getBigDecimal("balance")));

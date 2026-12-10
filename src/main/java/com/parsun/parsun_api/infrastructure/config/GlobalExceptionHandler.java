@@ -622,6 +622,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             com.parsun.parsun_api.procurement.purchases.domain.exceptions.PurchaseNotFoundException.class,
+            com.parsun.parsun_api.procurement.purchases.returns.domain.exceptions.PurchaseReturnNotFoundException.class,
             com.parsun.parsun_api.partners.suppliers.application.exceptions.SupplierNotFoundException.class,
             com.parsun.parsun_api.sales.invoices.returns.application.get.use_case.GetReturnByIdUseCase.ReturnNotFoundException.class})
     public ResponseEntity<Map<String, Object>> handleResourceNotFound(

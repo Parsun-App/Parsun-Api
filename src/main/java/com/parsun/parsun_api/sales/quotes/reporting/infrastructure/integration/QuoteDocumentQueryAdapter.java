@@ -26,7 +26,9 @@ public class QuoteDocumentQueryAdapter implements QuoteReportQueryGateway {
                         .map(line -> new QuoteReportData.Line(
                                 line.productCode(), line.productName(),
                                 line.quantity(), line.unitPrice(),
-                                line.lineTotal()))
+                                line.lineTotal(), line.sellByLot(),
+                                line.lotType(), line.unitsPerLot(),
+                                line.baseQuantity()))
                         .toList());
     }
     public List<QuoteReportRow> findAll(QuoteReportFilter filter) {

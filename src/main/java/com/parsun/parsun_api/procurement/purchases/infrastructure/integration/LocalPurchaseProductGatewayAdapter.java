@@ -17,6 +17,8 @@ public class LocalPurchaseProductGatewayAdapter
     @Override
     public Optional<Entry> findById(UUID id) {
         return query.findProduct(id).map(
-                entry -> new Entry(entry.id(), entry.code(), entry.name()));
+                entry -> new Entry(entry.id(), entry.code(), entry.name(),
+                        entry.baseUnit(), entry.sellByLot(), entry.lotType(),
+                        entry.unitsPerLot()));
     }
 }

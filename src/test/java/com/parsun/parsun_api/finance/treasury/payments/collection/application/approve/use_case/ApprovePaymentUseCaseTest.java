@@ -1,6 +1,5 @@
 package com.parsun.parsun_api.finance.treasury.payments.collection.application.approve.use_case;
 
-import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.collection.application.ports.out.PaymentInvoiceGateway;
 import com.parsun.parsun_api.platform.notifications.application.ports.in.ActivityNotificationRecorder;
 import com.parsun.parsun_api.sales.invoices.invoices.domain.entity.Invoice;
@@ -34,7 +33,6 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -51,8 +49,6 @@ class ApprovePaymentUseCaseTest {
     private PaymentInvoiceGateway invoiceGateway;
     @Mock
     private ActivityNotificationRecorder activityNotifications;
-    @Mock
-    private CashRegisterGateway cashRegisterGateway;
 
     private ApprovePaymentUseCase useCase;
     private final UUID userId = UUID.randomUUID();
@@ -66,8 +62,7 @@ class ApprovePaymentUseCaseTest {
                 paymentRepository, allocationRepository);
         useCase = new ApprovePaymentUseCase(paymentRepository,
                 allocationRepository, invoiceGateway,
-                cashRegisterGateway, paymentAllocationService,
-                activityNotifications);
+                paymentAllocationService, activityNotifications);
     }
 
     private Payment pendingPayment(BigDecimal amount) {
@@ -101,24 +96,6 @@ class ApprovePaymentUseCaseTest {
     private void stubSave() {
         when(paymentRepository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-    }
-
-    @Test
-    void should_NotApprovePendingPayment_When_RegisterIsClosed() {
-        Payment payment = pendingPayment(new BigDecimal("125.00"));
-        when(paymentRepository.findById(payment.getId()))
-                .thenReturn(Optional.of(payment));
-        doThrow(new IllegalStateException(
-                "Debe abrir una caja antes de registrar una operación monetaria"))
-                .when(cashRegisterGateway).requireOpenRegister();
-
-        assertThrows(IllegalStateException.class,
-                () -> useCase.execute(payment.getId().value(),
-                        new ApprovePaymentRequest("Verificado"), userId,
-                        "Admin"));
-
-        assertEquals(PaymentStatus.PENDING, payment.getStatus());
-        verify(paymentRepository, never()).save(any(Payment.class));
     }
 
     @Test
@@ -160,7 +137,7 @@ class ApprovePaymentUseCaseTest {
     }
 
     @Test
-    void should_RecordIncome_When_PendingPaymentIsApproved() {
+    void should_NotifyApproval_When_PendingPaymentIsApproved() {
         Payment payment = pendingPayment(new BigDecimal("125.00"));
         when(paymentRepository.findById(payment.getId()))
                 .thenReturn(Optional.of(payment));
@@ -173,13 +150,6 @@ class ApprovePaymentUseCaseTest {
         useCase.execute(payment.getId().value(),
                 new ApprovePaymentRequest("Verificado"), userId, "Admin");
 
-        verify(cashRegisterGateway)
-                .recordMovement(new CashRegisterGateway.Movement(
-                        CashRegisterGateway.Direction.IN,
-                        CashRegisterGateway.Type.PAYMENT,
-                        new CashRegisterGateway.PaymentEntry(
-                                new BigDecimal("125.00"), paymentMethodId, null,
-                                payment.getId().value(), userId, "Admin")));
         verify(activityNotifications).record(org.mockito.ArgumentMatchers.any());
     }
 }

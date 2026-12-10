@@ -69,4 +69,12 @@ public class DashboardController {
             @RequestParam(defaultValue = "ALL") String scope) {
         return ResponseEntity.ok(getDashboardUseCase.getInvoiceDueSchedule(scope));
     }
+
+    @GetMapping("/purchase-due-schedule")
+    @PreAuthorize("hasAuthority('DASHBOARD_VIEW')")
+    public ResponseEntity<List<com.parsun.parsun_api.analytics.dashboard.application.dto.response.PurchaseDueResponse>> getPurchaseDueSchedule(
+            @RequestParam(defaultValue = "ALL") String scope) {
+        return ResponseEntity
+                .ok(getDashboardUseCase.getPurchaseDueSchedule(scope));
+    }
 }

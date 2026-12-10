@@ -11,9 +11,7 @@ import com.parsun.parsun_api.finance.treasury.payments.payable.application.list.
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.pay_purchase.use_case.PayPurchaseUseCase;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.pay_supplier_debt.use_case.PaySupplierDebtUseCase;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.PayablePurchaseGateway;
-import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.SupplierBalanceCashGateway;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.SupplierBalanceGateway;
-import com.parsun.parsun_api.finance.treasury.payments.payable.application.ports.out.SupplierPaymentCashRegisterGateway;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.reject.use_case.RejectSupplierPaymentUseCase;
 import com.parsun.parsun_api.finance.treasury.payments.payable.application.services.SupplierPaymentSettlementService;
 import com.parsun.parsun_api.finance.treasury.payments.payable.domain.repository.SupplierPaymentAllocationRepository;
@@ -29,11 +27,9 @@ public class SupplierPaymentConfig {
             PayablePurchaseGateway purchaseGateway,
             SupplierPaymentAllocationRepository allocationRepository,
             SupplierPaymentRepository payments,
-            SupplierPaymentCashRegisterGateway cashRegisterGateway,
             SupplierBalanceGateway balanceGateway) {
         return new SupplierPaymentSettlementService(purchaseGateway,
-                allocationRepository, payments, cashRegisterGateway,
-                balanceGateway);
+                allocationRepository, payments, balanceGateway);
     }
 
     @Bean
@@ -92,18 +88,14 @@ public class SupplierPaymentConfig {
     @Bean
     public CreateSupplierAdvanceUseCase createSupplierAdvanceUseCase(
             SupplierBalanceGateway balances,
-            SupplierBalanceCashGateway cashGateway,
             ActivityNotificationRecorder activityNotifications) {
-        return new CreateSupplierAdvanceUseCase(balances, cashGateway,
-                activityNotifications);
+        return new CreateSupplierAdvanceUseCase(balances, activityNotifications);
     }
 
     @Bean
     public RefundSupplierBalanceUseCase refundSupplierBalanceUseCase(
             SupplierBalanceGateway balances,
-            SupplierBalanceCashGateway cashGateway,
             ActivityNotificationRecorder activityNotifications) {
-        return new RefundSupplierBalanceUseCase(balances, cashGateway,
-                activityNotifications);
+        return new RefundSupplierBalanceUseCase(balances, activityNotifications);
     }
 }

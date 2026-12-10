@@ -9,6 +9,8 @@ public interface PurchaseProductCatalogGateway {
             int size);
 
     record Entry(UUID id, String code, String name, UUID categoryId,
-            String categoryName, boolean active, BigDecimal purchasePrice) {
+            String categoryName, boolean active, BigDecimal purchasePrice,
+            String baseUnit, boolean sellByLot, String lotType,
+            Integer unitsPerLot) {
     }
 }

@@ -33,8 +33,6 @@ public final class PortalOrderMapper {
             .map(PortalOrderMapper::toItemResponse)
             .toList();
 
-        BigDecimal tax = order.getSubtotal().multiply(new BigDecimal("0.16"));
-
         return new PortalOrderDetailResponse(
             order.getId().value(),
             order.getOrderNumber().value(),
@@ -43,7 +41,6 @@ public final class PortalOrderMapper {
             order.getStatus().name(),
             order.getSubtotal(),
             order.getSubtotal(),
-            tax,
             order.getNotes(),
             order.getCreatedByName(),
             order.getCreatedAt(),

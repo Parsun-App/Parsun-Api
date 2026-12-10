@@ -32,9 +32,9 @@ public interface SpringDataWarehouseStockRepository
 
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO warehouse_stock (id, warehouse_id, product_id, quantity, reserved, last_movement_at, updated_at)
+            INSERT INTO warehouse_stock (id, warehouse_id, product_id, quantity, reserved, minimum_stock, last_movement_at, updated_at)
             VALUES (UNHEX(REPLACE(:id, '-', '')), UNHEX(REPLACE(:warehouseId, '-', '')),
-                    UNHEX(REPLACE(:productId, '-', '')), 0, 0, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
+                    UNHEX(REPLACE(:productId, '-', '')), 0, 0, 0, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
             ON DUPLICATE KEY UPDATE quantity = quantity
             """, nativeQuery = true)
     int insertIfMissing(@Param("id") String id,
@@ -47,6 +47,14 @@ public interface SpringDataWarehouseStockRepository
     List<WarehouseStockEntity> findByProductId(UUID productId);
 
     List<WarehouseStockEntity> findAllByProductIdIn(Set<UUID> productIds);
+
+    @Query("""
+            SELECT DISTINCT ws.productId FROM WarehouseStockEntity ws
+            WHERE ws.quantity > 0
+              AND ((ws.minimumStock > 0 AND ws.quantity <= ws.minimumStock)
+                   OR (ws.minimumStock = 0 AND ws.quantity <= 5))
+            """)
+    Set<UUID> findLowStockProductIds();
 
     boolean existsByProductId(UUID productId);
 

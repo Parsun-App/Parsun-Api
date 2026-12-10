@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.CatalogExcelPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.CatalogPdfPort;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.ports.out.CatalogReportRepositoryPort;
@@ -33,8 +34,8 @@ public class WarehouseCatalogReportingConfig {
     }
 
     @Bean
-    public CatalogPdfPort catalogPdfPort(PdfBranding branding) {
-        return new CatalogPdfGenerator(branding);
+    public CatalogPdfPort catalogPdfPort(PdfBranding branding, CompanyFeatureFlags flags) {
+        return new CatalogPdfGenerator(branding, flags);
     }
 
     @Bean

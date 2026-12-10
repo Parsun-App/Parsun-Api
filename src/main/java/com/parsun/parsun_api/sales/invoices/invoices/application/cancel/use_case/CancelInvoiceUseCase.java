@@ -6,7 +6,6 @@ import com.parsun.parsun_api.platform.notifications.application.ports.in.Activit
 import com.parsun.parsun_api.platform.notifications.application.ports.in.CustomerNotificationRecorder;
 
 import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.InventoryGateway;
-import com.parsun.parsun_api.sales.invoices.invoices.application.ports.out.CashRegisterGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.application.cancel.request.CancelInvoiceRequest;
 import com.parsun.parsun_api.sales.invoices.invoices.application.dto.response.InvoiceDetailResponse;
 import com.parsun.parsun_api.sales.invoices.invoices.application.mappers.InvoiceMapper;
@@ -27,31 +26,26 @@ public class CancelInvoiceUseCase {
 
     private final InvoiceRepository invoiceRepository;
     private final InventoryGateway inventoryGateway;
-    private final CashRegisterGateway cashRegister;
 
     private final ActivityNotificationRecorder activityNotifications;
     private final CustomerNotificationRecorder customerNotifications;
 
     public CancelInvoiceUseCase(InvoiceRepository invoiceRepository,
             InventoryGateway inventoryGateway,
-            ActivityNotificationRecorder activityNotifications,
-            CashRegisterGateway cashRegister) {
-        this(invoiceRepository, inventoryGateway, activityNotifications,
-                cashRegister, null);
+            ActivityNotificationRecorder activityNotifications) {
+        this(invoiceRepository, inventoryGateway, activityNotifications, null);
     }
 
     @Autowired
     public CancelInvoiceUseCase(InvoiceRepository invoiceRepository,
             InventoryGateway inventoryGateway,
             ActivityNotificationRecorder activityNotifications,
-            CashRegisterGateway cashRegister,
             CustomerNotificationRecorder customerNotifications) {
         this.activityNotifications = activityNotifications != null
                 ? activityNotifications
                 : ActivityNotificationRecorder.NONE;
         this.invoiceRepository = invoiceRepository;
         this.inventoryGateway = inventoryGateway;
-        this.cashRegister = cashRegister;
         this.customerNotifications = customerNotifications;
     }
 
@@ -67,9 +61,6 @@ public class CancelInvoiceUseCase {
         revertStockAllocations(invoice, previousStatus);
 
         Invoice saved = invoiceRepository.save(invoice);
-        if (cashRegister != null) {
-            cashRegister.cancelInvoice(saved.getId().value());
-        }
         activityNotifications.record(ActivityEvent.of("SALES_INVOICES_INVOICES",
                 "CANCEL", "INVOICE", saved.getId().value(),
                 saved.getInvoiceNumber().value(), null));

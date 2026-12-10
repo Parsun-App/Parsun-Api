@@ -14,7 +14,6 @@ public record PortalInvoiceDetailResponse(
     String status,
     BigDecimal total,
     BigDecimal subtotal,
-    BigDecimal tax,
     BigDecimal balance,
     BigDecimal paidAmount,
     String paymentType,

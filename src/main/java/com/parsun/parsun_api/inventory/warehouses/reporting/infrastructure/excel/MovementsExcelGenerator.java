@@ -12,7 +12,19 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import com.parsun.parsun_api.shared.infrastructure.format.QuantityFormatter;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 public class MovementsExcelGenerator implements MovementsExcelPort {
+
+    private final CompanyFeatureFlags flags;
+
+    public MovementsExcelGenerator() {
+        this(CompanyFeatureFlags.allEnabled());
+    }
+
+    public MovementsExcelGenerator(CompanyFeatureFlags flags) {
+        this.flags = flags != null ? flags : CompanyFeatureFlags.allEnabled();
+    }
 
     private static String[] headers() {
         return new String[]{
@@ -80,9 +92,18 @@ public class MovementsExcelGenerator implements MovementsExcelPort {
                 createStringCell(row, 3, item.sku(), cellStyle);
                 createStringCell(row, 4,
                         ReportMessages.code(item.movementType()), cellStyle);
-                createNumericCell(row, 5, item.quantity(), cellStyle);
-                createNumericCell(row, 6, item.previousStock(), cellStyle);
-                createNumericCell(row, 7, item.newStock(), cellStyle);
+                createStringCell(row, 5,
+                        QuantityFormatter.format(item.quantity(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        cellStyle);
+                createStringCell(row, 6,
+                        QuantityFormatter.format(item.previousStock(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        cellStyle);
+                createStringCell(row, 7,
+                        QuantityFormatter.format(item.newStock(),
+                                item.baseUnit(), flags.unitsEnabled()),
+                        cellStyle);
                 createStringCell(row, 8,
                         item.notes() != null ? item.notes() : "-", cellStyle);
             }

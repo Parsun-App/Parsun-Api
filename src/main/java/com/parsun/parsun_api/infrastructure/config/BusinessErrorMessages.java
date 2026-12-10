@@ -5,11 +5,7 @@ import java.util.Map;
 
 final class BusinessErrorMessages {
     private static final Map<String, String> EXACT = Map.ofEntries(
-            Map.entry(
-                    "A cash register must be open before registering a monetary operation",
-                    "finance.treasury.cash_register.sessions.errors.aCashRegisterMustBeOpenBeforeRegisteringAMonetaryOperation"),Map.entry(
-            "A cash register is already open",
-            "finance.treasury.cash_register.sessions.errors.aCashRegisterIsAlreadyOpen"),
+
             Map.entry("Account is not active",
                     "platform.auth.authentication.errors.accountIsNotActive"),
             Map.entry("Account unavailable",
@@ -47,8 +43,7 @@ final class BusinessErrorMessages {
                     "platform.auth.user.errors.currentPasswordIsIncorrect"),
             Map.entry("Current password is required",
                     "platform.auth.user.errors.currentPasswordIsRequired"),
-            Map.entry("Date range is required",
-                    "finance.treasury.cash_register.reporting.errors.dateRangeIsRequired"),
+
             Map.entry(
                     "Debe seleccionar un metodo de pago para el monto restante",
                     "sales.invoices.errors.selectAPaymentMethodForTheRemainingAmount"),
@@ -66,8 +61,7 @@ final class BusinessErrorMessages {
                     "platform.auth.authentication.errors.emailIsRequired"),
             Map.entry("Expiration date cannot be in the past",
                     "platform.auth.token.errors.expirationDateCannotBeInThePast"),
-            Map.entry("Initial date cannot be after final date",
-                    "finance.treasury.cash_register.reporting.errors.initialDateCannotBeAfterFinalDate"),
+
             Map.entry("Invalid MFA code or current password",
                     "platform.auth.mfa.errors.invalidMfaCodeOrCurrentPassword"),
             Map.entry(
@@ -89,10 +83,8 @@ final class BusinessErrorMessages {
                     "platform.auth.mfa.errors.mfaIsAlreadyEnabled"),
             Map.entry("MFA setup has expired; start again",
                     "platform.auth.mfa.errors.mfaSetupHasExpiredStartAgain"),
-            Map.entry("Movement direction does not match its type",
-                    "finance.treasury.cash_register.sessions.errors.movementDirectionDoesNotMatchItsType"),
-            Map.entry("Movements can only be added to the active register",
-                    "finance.treasury.cash_register.sessions.errors.movementsCanOnlyBeAddedToTheActiveRegister"),
+
+
             Map.entry("Notification does not belong to the current customer",
                     "platform.notifications.errors.notificationDoesNotBelongToTheCurrentCustomer"),
             Map.entry("Notification does not belong to the current user",
@@ -121,8 +113,7 @@ final class BusinessErrorMessages {
                     "sales.quotes.errors.onlyDraftQuotesCanBeConvertedToOrders"),
             Map.entry("Only INVOICED orders can be reverted from invoiced",
                     "sales.orders.errors.onlyInvoicedOrdersCanBeRevertedFromInvoiced"),
-            Map.entry("Only OPEN closures can be closed",
-                    "finance.treasury.cash_register.sessions.errors.onlyOpenClosuresCanBeClosed"),
+
             Map.entry(
                     "Only a system administrator can assign the protected role",
                     "platform.auth.authorization.errors.onlyASystemAdministratorCanAssignTheProtectedRole"),
@@ -188,8 +179,7 @@ final class BusinessErrorMessages {
                     "procurement.purchases.errors.aPasswordIsRequiredToConfirmPurchasesThatExceedTheCreditLimit"),
             Map.entry("Select active role and department",
                     "platform.auth.authorization.errors.selectActiveRoleAndDepartment"),
-            Map.entry("The monetary operation is already registered in cash",
-                    "finance.treasury.cash_register.sessions.errors.theMonetaryOperationIsAlreadyRegisteredInCash"),
+
             Map.entry("This token does not belong to a User",
                     "platform.auth.token.errors.thisTokenDoesNotBelongToAUser"),
             Map.entry("Too many MFA attempts; try again in 15 minutes",
@@ -244,30 +234,18 @@ final class BusinessErrorMessages {
                     "sales.invoices.errors.returnTotalCannotBeNegative"),
             Map.entry("Return quantity must be positive",
                     "sales.invoices.errors.returnQuantityMustBePositive"),
-            Map.entry("Opened by name must not be blank",
-                    "finance.treasury.cash_register.sessions.errors.openedByNameMustNotBeBlank"),
-            Map.entry("Amounts must not be negative",
-                    "finance.treasury.cash_register.sessions.errors.amountsMustNotBeNegative"),
-            Map.entry("Movement totals must not be negative",
-                    "finance.treasury.cash_register.sessions.errors.movementTotalsMustNotBeNegative"),
-            Map.entry("Closed by name must not be blank",
-                    "finance.treasury.cash_register.sessions.errors.closedByNameMustNotBeBlank"),
-            Map.entry("Declared balance must not be negative",
-                    "finance.treasury.cash_register.sessions.errors.declaredBalanceMustNotBeNegative"),
-            Map.entry("Expected amount must not be negative",
-                    "finance.treasury.cash_register.sessions.errors.expectedAmountMustNotBeNegative"),
-            Map.entry("Cancellation reason must not be blank",
-                    "finance.treasury.cash_register.sessions.errors.cancellationReasonMustNotBeBlank"),
-            Map.entry("Expense is already cancelled",
-                    "finance.treasury.cash_register.sessions.errors.expenseIsAlreadyCancelled"),
-            Map.entry("Only manually registered expenses can be cancelled",
-                    "finance.treasury.cash_register.sessions.errors.onlyManuallyRegisteredExpensesCanBeCancelled"),
-            Map.entry("Expenses can only be cancelled from a closed cash register",
-                    "finance.treasury.cash_register.sessions.errors.expensesCanOnlyBeCancelledFromAClosedCashRegister"),
-            Map.entry("Only manually registered expenses can be deleted",
-                    "finance.treasury.cash_register.sessions.errors.onlyManuallyRegisteredExpensesCanBeDeleted"),
-            Map.entry("Expenses can only be deleted from an open cash register",
-                    "finance.treasury.cash_register.sessions.errors.expensesCanOnlyBeDeletedFromAnOpenCashRegister"),
+
+
+
+
+
+
+
+
+
+
+
+
             Map.entry("Allocated amount must be greater than zero",
                     "finance.treasury.payments.collection.errors.allocatedAmountMustBeGreaterThanZero"),
             Map.entry("Approval reason cannot be blank",
@@ -596,14 +574,10 @@ final class BusinessErrorMessages {
                     "platform.auth.user.errors.userNotFound"),
             Map.entry("Payment method not found: ",
                     "finance.treasury.payment_methods.errors.paymentMethodNotFound"),
-            Map.entry("Closure not found: ",
-                    "finance.treasury.cash_register.sessions.errors.closureNotFound"),
-            Map.entry("Cash register not found: ",
-                    "finance.treasury.cash_register.reporting.errors.cashRegisterNotFound"),
-            Map.entry("Cash register not found for movement: ",
-                    "finance.treasury.cash_register.sessions.errors.cashRegisterNotFoundForMovement"),
-            Map.entry("Cash movement not found: ",
-                    "finance.treasury.cash_register.sessions.errors.cashMovementNotFound"),
+
+
+
+
             Map.entry("Payment not found: ",
                     "finance.treasury.payments.collection.errors.paymentNotFound"),
             Map.entry("Advance not found: ",

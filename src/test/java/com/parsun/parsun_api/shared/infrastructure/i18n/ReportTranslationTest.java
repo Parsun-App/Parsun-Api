@@ -3,8 +3,6 @@ package com.parsun.parsun_api.shared.infrastructure.i18n;
 import com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.pdf.StockPdfGenerator;
 import com.parsun.parsun_api.inventory.warehouses.reporting.infrastructure.excel.StockExcelGenerator;
 import com.parsun.parsun_api.inventory.warehouses.reporting.application.dto.response.StockReportResponse;
-import com.parsun.parsun_api.finance.treasury.cash_register.reporting.infrastructure.excel.CashRegisterExcelGenerator;
-import com.parsun.parsun_api.finance.treasury.cash_register.reporting.application.dto.model.CashRegisterExportRow;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
@@ -77,26 +75,6 @@ class ReportTranslationTest {
                 assertThat(sheet.getRow(4).getCell(1).getStringCellValue())
                         .isEqualTo("Mi producto");
             }
-        }
-    }
-    @Test
-    void translatedCashRegisterGroupingPreservesStableModuleIdentifiers()
-            throws Exception {
-        LocaleContextHolder.setLocale(Locale.ENGLISH);
-        var row = CashRegisterExportRow.of(LocalDate.of(2026, 10, 29), "FAC",
-                "INV-1", BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ZERO,
-                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                BigDecimal.ZERO, BigDecimal.ZERO, "Cliente original", "VENTAS",
-                1);
-        try (var workbook = new XSSFWorkbook(
-                new ByteArrayInputStream(new CashRegisterExcelGenerator()
-                        .generateExcel(List.of(row))))) {
-            var sheet = workbook.getSheetAt(0);
-            var content = new StringBuilder();
-            for (var current : sheet)
-                for (var cell : current)
-                    content.append(cell.toString()).append(' ');
-            assertThat(content).contains("INV-1", "Cliente original", "SALES");
         }
     }
     @Test

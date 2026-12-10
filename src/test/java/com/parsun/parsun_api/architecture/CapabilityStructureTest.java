@@ -28,15 +28,11 @@ class CapabilityStructureTest {
             "customers",
             Set.of("profile", "balance", "credit", "warehouse_access"),
             "payments",
-            Set.of("collection", "credit", "payable", "reporting"),
-            "cash_register", Set.of("sessions", "reporting"));
+            Set.of("collection", "credit", "payable", "reporting"));
     private static final Set<String> COMPOSITION_SOURCES = Set.of(
             "warehouses/infrastructure/config/WarehouseConfig.java",
             "customers/infrastructure/config/CustomerConfig.java",
-            "payments/infrastructure/config/PaymentConfig.java",
-            "cash_register/infrastructure/config/CashRegisterConfig.java",
-            "cash_register/application/ports/out/CashRegisterQueryGateway.java",
-            "cash_register/infrastructure/persistence/adapters/CashRegisterRepositoryAdapter.java");
+            "payments/infrastructure/config/PaymentConfig.java");
 
     @Test
     void should_place_existing_business_capabilities_before_layers()
@@ -96,9 +92,6 @@ class CapabilityStructureTest {
         assertThat(hasApprovedCapabilityOwner(
                 Path.of("payments/unknown/application/Collect.java")))
                 .isFalse();
-        assertThat(hasApprovedCapabilityOwner(
-                Path.of("cash_register/infrastructure/UnreviewedAdapter.java")))
-                .isFalse();
     }
 
     @Test
@@ -108,9 +101,6 @@ class CapabilityStructureTest {
                 .isTrue();
         assertThat(hasApprovedCapabilityOwner(Path.of(
                 "customers/warehouse_access/application/grant/GrantAccess.java")))
-                .isTrue();
-        assertThat(hasApprovedCapabilityOwner(Path.of(
-                "cash_register/reporting/application/queries/Summary.java")))
                 .isTrue();
         assertThat(hasApprovedCapabilityOwner(Path.of(
                 "products/application/photos/UploadProductPhotoUseCase.java")))

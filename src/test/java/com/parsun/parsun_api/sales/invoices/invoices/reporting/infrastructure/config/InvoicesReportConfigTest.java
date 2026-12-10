@@ -1,6 +1,7 @@
 package com.parsun.parsun_api.sales.invoices.invoices.reporting.infrastructure.config;
 
 import com.parsun.parsun_api.shared.infrastructure.pdf.PdfBranding;
+import com.parsun.parsun_api.shared.domain.services.CompanyFeatureFlags;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.ports.out.InvoiceReportQueryGateway;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.ports.out.InvoicePdfPort;
 import com.parsun.parsun_api.sales.invoices.invoices.reporting.application.ports.out.InvoicesReportPdfPort;
@@ -46,7 +47,7 @@ class InvoicesReportConfigTest {
     void should_create_port_beans() {
         var config = new InvoicesReportConfig();
 
-        assertNotNull(config.invoicePdfPort(new PdfBranding()));
+        assertNotNull(config.invoicePdfPort(new PdfBranding(), CompanyFeatureFlags.allEnabled()));
         assertNotNull(config.invoicesReportPdfPort(new PdfBranding()));
     }
 }

@@ -27,6 +27,7 @@ public interface CatalogReportJpaRepository
               BIN_TO_UUID(w.id) as warehouseId,
               w.name as warehouseName,
               ws.quantity as quantity,
+              p.base_unit as baseUnit,
               p.active as active
             FROM warehouse_stock ws
             JOIN products p ON p.id = ws.product_id
@@ -66,6 +67,7 @@ public interface CatalogReportJpaRepository
               BIN_TO_UUID(w.id) as warehouseId,
               w.name as warehouseName,
               ws.quantity as quantity,
+              p.base_unit as baseUnit,
               p.active as active
             FROM warehouse_stock ws
             JOIN products p ON p.id = ws.product_id

@@ -58,7 +58,7 @@ public class CancelPurchaseUseCase {
 
     private void revertStockIfConfirmed(Purchase purchase,
             PurchaseStatus previousStatus) {
-        if (previousStatus != PurchaseStatus.CONFIRMED) {
+        if (!previousStatus.hasReceivedStock()) {
             return;
         }
         inventoryGateway.reverseReceipt(purchase.getId().getValue(),

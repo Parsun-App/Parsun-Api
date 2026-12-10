@@ -20,7 +20,8 @@ public interface StockReportJpaRepository
               p.name as productName,
               p.code as sku,
               c.name as categoryName,
-              ws.quantity as quantity
+              ws.quantity as quantity,
+              p.base_unit as baseUnit
             FROM warehouse_stock ws
             JOIN products p ON p.id = ws.product_id
             JOIN categories c ON c.id = p.category_id

@@ -48,6 +48,18 @@ public class InvoiceLineEntity {
     @Column(name = "line_total", nullable = false, precision = 15, scale = 2)
     private BigDecimal lineTotal;
 
+    @Column(name = "sell_by_lot", nullable = false)
+    private boolean sellByLot;
+
+    @Column(name = "lot_type", length = 20)
+    private String lotType;
+
+    @Column(name = "units_per_lot")
+    private Integer unitsPerLot;
+
+    @Column(name = "base_quantity", nullable = false, precision = 15, scale = 4)
+    private BigDecimal baseQuantity;
+
     @Column(name = "returned_quantity", nullable = false, precision = 15, scale = 4)
     private BigDecimal returnedQuantity;
 
