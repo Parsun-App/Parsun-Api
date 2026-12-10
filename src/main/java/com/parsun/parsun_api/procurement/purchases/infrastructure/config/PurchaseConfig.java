@@ -52,9 +52,10 @@ public class PurchaseConfig {
     @Bean
     public GetPurchaseByIdUseCase getPurchaseByIdUseCase(
             PurchaseRepository purchaseRepository,
-            PurchaseWarehouseGateway warehouseRepository) {
+            PurchaseWarehouseGateway warehouseRepository,
+            com.parsun.parsun_api.procurement.purchases.returns.domain.repository.PurchaseReturnRepository purchaseReturnRepository) {
         return new GetPurchaseByIdUseCase(purchaseRepository,
-                warehouseRepository);
+                warehouseRepository, purchaseReturnRepository);
     }
 
     @Bean

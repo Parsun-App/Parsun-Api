@@ -10,6 +10,11 @@ import com.parsun.parsun_api.procurement.purchases.domain.entity.Purchase;
 import com.parsun.parsun_api.procurement.purchases.domain.exceptions.PurchaseNotFoundException;
 import com.parsun.parsun_api.procurement.purchases.domain.repository.PurchaseRepository;
 import com.parsun.parsun_api.procurement.purchases.domain.valueobjects.PurchaseId;
+import com.parsun.parsun_api.procurement.purchases.returns.domain.entity.PurchaseReturn;
+import com.parsun.parsun_api.procurement.purchases.returns.domain.entity.PurchaseReturnLine;
+import com.parsun.parsun_api.procurement.purchases.returns.domain.repository.PurchaseReturnRepository;
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,10 +24,14 @@ public class GetPurchaseByIdUseCase {
 
     private final PurchaseRepository purchaseRepository;
     private final PurchaseWarehouseGateway warehouseRepository;
+    private final PurchaseReturnRepository purchaseReturnRepository;
+
     public GetPurchaseByIdUseCase(PurchaseRepository purchaseRepository,
-            PurchaseWarehouseGateway warehouseRepository) {
+            PurchaseWarehouseGateway warehouseRepository,
+            PurchaseReturnRepository purchaseReturnRepository) {
         this.purchaseRepository = purchaseRepository;
         this.warehouseRepository = warehouseRepository;
+        this.purchaseReturnRepository = purchaseReturnRepository;
     }
 
     public PurchaseDetailResponse execute(UUID id) {
@@ -39,7 +48,16 @@ public class GetPurchaseByIdUseCase {
                                 .findByProductId(line.getProductId()),
                         (a, b) -> a));
 
+        Map<UUID, BigDecimal> returnedByLine = new HashMap<>();
+        for (PurchaseReturn purchaseReturn : purchaseReturnRepository
+                .findByPurchaseId(id)) {
+            for (PurchaseReturnLine line : purchaseReturn.getLines()) {
+                returnedByLine.merge(line.getPurchaseLineId(),
+                        line.getQuantity(), BigDecimal::add);
+            }
+        }
+
         return PurchaseMapper.toDetailResponse(purchase, allWarehouses,
-                stockByProductId);
+                stockByProductId, BigDecimal.ZERO, returnedByLine);
     }
 }

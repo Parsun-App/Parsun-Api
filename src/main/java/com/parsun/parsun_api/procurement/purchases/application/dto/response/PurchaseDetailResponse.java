@@ -34,7 +34,7 @@ public record PurchaseDetailResponse(UUID id, String purchaseNumber,
             String productName, String productCode, BigDecimal quantity,
             BigDecimal unitCost, BigDecimal subtotal, boolean sellByLot,
             String lotType, Integer unitsPerLot, BigDecimal baseQuantity,
-            List<AllocationDetail> allocations,
+            BigDecimal returnedQuantity, List<AllocationDetail> allocations,
             List<StockItemDetail> stockItems) {
         public record AllocationDetail(UUID warehouseId, String warehouseCode,
                 String warehouseName, BigDecimal allocatedQuantity) {
