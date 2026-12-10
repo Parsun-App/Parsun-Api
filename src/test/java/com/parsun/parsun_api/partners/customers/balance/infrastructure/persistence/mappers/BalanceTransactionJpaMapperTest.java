@@ -130,6 +130,29 @@ class BalanceTransactionJpaMapperTest {
     }
 
     @Test
+    void toDomain_Should_MapLegacyCodesToInvoices() {
+        UUID id = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID createdBy = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+
+        BalanceTransactionEntity entity = new BalanceTransactionEntity();
+        entity.setId(id);
+        entity.setCustomerId(customerId);
+        entity.setType("CHD");
+        entity.setAmount(BigDecimal.TEN);
+        entity.setReferenceType("FAC");
+        entity.setCreatedBy(createdBy);
+        entity.setCreatedAt(now);
+
+        BalanceTransaction domain = BalanceTransactionJpaMapper
+                .toDomain(entity);
+
+        assertEquals(BalanceType.INVOICES, domain.getType());
+        assertEquals(BalanceType.INVOICES, domain.getReferenceType());
+    }
+
+    @Test
     void roundTrip_Should_PreserveAllValues() {
         UUID id = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();

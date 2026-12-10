@@ -62,8 +62,7 @@ public class V110ValeryReceivablesSeed implements SeedStep {
             transaction.setCustomerId(customerId);
             transaction.setType(BalanceType.INVOICES.name());
             transaction.setAmount(balance);
-            transaction.setReferenceType(ValeryCsv.orDefault(
-                    ValeryCsv.text(row, 1), "FAC"));
+            transaction.setReferenceType(BalanceType.INVOICES.name());
             transaction.setReferenceNumber(ValeryCsv.trim(document, 100));
             transaction.setNumber(ValeryCsv.trim(document, 100));
             transaction.setCreatedBy(SeedIds.ADMIN_USER);
