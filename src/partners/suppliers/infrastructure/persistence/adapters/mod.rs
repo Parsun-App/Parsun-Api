@@ -1,1 +1,1 @@
-pub mod jpa_supplier_repository;
+pub mod postgres_supplier_repository;

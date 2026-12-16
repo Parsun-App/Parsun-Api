@@ -1,2 +1,2 @@
-pub mod payment_allocation_jpa_repository;
-pub mod payment_jpa_repository;
+pub mod postgres_payment_allocation_repository;
+pub mod postgres_payment_repository;

@@ -14,7 +14,7 @@ use crate::inventory::warehouses::management::application::queries::use_case::ge
 use crate::inventory::warehouses::management::application::queries::use_case::list_warehouses_use_case::{ListWarehousesQuery, ListWarehousesUseCase, WarehouseOptionsQuery};
 use crate::inventory::warehouses::management::application::update::request::update_warehouse_request::UpdateWarehouseRequest;
 use crate::inventory::warehouses::management::application::update::use_case::update_warehouse_use_case::UpdateWarehouseUseCase;
-use crate::inventory::warehouses::management::infrastructure::persistence::adapters::jpa_warehouse_repository::JpaWarehouseRepository;
+use crate::inventory::warehouses::management::infrastructure::persistence::adapters::postgres_warehouse_repository::PostgresWarehouseRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -41,7 +41,7 @@ pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,
     Json(request): Json<CreateWarehouseRequest>,
 ) -> laravel::Result<Created<WarehouseDetailResponse>> {
-    let use_case = CreateWarehouseUseCase::new(JpaWarehouseRepository::new());
+    let use_case = CreateWarehouseUseCase::new(PostgresWarehouseRepository::new());
     let response = use_case.execute(request).await.map_err(to_http)?;
     Ok(Created(response))
 }
@@ -51,7 +51,7 @@ pub async fn get(
     Params(id): Params<String>,
 ) -> laravel::Result<Json<WarehouseDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = GetWarehouseUseCase::new(JpaWarehouseRepository::new());
+    let use_case = GetWarehouseUseCase::new(PostgresWarehouseRepository::new());
     let response = use_case.execute(id).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -60,7 +60,7 @@ pub async fn list(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<ListWarehousesQuery>,
 ) -> laravel::Result<Json<PageResponse<WarehouseListResponse>>> {
-    let use_case = ListWarehousesUseCase::new(JpaWarehouseRepository::new());
+    let use_case = ListWarehousesUseCase::new(PostgresWarehouseRepository::new());
     let response = use_case.execute(query).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -69,7 +69,7 @@ pub async fn options(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<WarehouseOptionsQuery>,
 ) -> laravel::Result<Json<Vec<WarehouseOptionResponse>>> {
-    let use_case = ListWarehousesUseCase::new(JpaWarehouseRepository::new());
+    let use_case = ListWarehousesUseCase::new(PostgresWarehouseRepository::new());
     let response = use_case.execute_options(query.active).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -80,7 +80,7 @@ pub async fn update(
     Json(request): Json<UpdateWarehouseRequest>,
 ) -> laravel::Result<Json<WarehouseDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = UpdateWarehouseUseCase::new(JpaWarehouseRepository::new());
+    let use_case = UpdateWarehouseUseCase::new(PostgresWarehouseRepository::new());
     let response = use_case.execute(id, request).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -90,7 +90,7 @@ pub async fn delete(
     Params(id): Params<String>,
 ) -> laravel::Result<NoContent> {
     let id = parse_id(id)?;
-    let use_case = DeleteWarehouseUseCase::new(JpaWarehouseRepository::new());
+    let use_case = DeleteWarehouseUseCase::new(PostgresWarehouseRepository::new());
     use_case.execute(id).await.map_err(to_http)?;
     Ok(NoContent)
 }

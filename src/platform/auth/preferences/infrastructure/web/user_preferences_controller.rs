@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::platform::auth::preferences::application::services::user_preferences_service as service;
 use crate::platform::auth::preferences::domain::entity::user_preferences::UserPreferences;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::input]
@@ -20,7 +20,7 @@ pub struct UpdatePreferencesRequest {
     pub language: Option<String>,
 }
 
-fn repository() -> JdbcUserPreferencesRepository { JdbcUserPreferencesRepository::new() }
+fn repository() -> PostgresUserPreferencesRepository { PostgresUserPreferencesRepository::new() }
 
 pub async fn current(
     Authenticated(user): Authenticated<JwtUser>,

@@ -8,8 +8,8 @@ use crate::partners::customers::warehouse_access::application::exceptions::custo
 use crate::partners::customers::warehouse_access::application::grant::use_case::grant_warehouse_access_use_case::GrantWarehouseAccessUseCase;
 use crate::partners::customers::warehouse_access::application::list::use_case::list_customer_warehouses_use_case::ListCustomerWarehousesUseCase;
 use crate::partners::customers::warehouse_access::application::revoke::use_case::revoke_warehouse_access_use_case::RevokeWarehouseAccessUseCase;
-use crate::partners::customers::warehouse_access::infrastructure::persistence::adapters::jpa_customer_warehouse_access_repository::JpaCustomerWarehouseAccessRepository;
-use crate::partners::customers::profile::infrastructure::persistence::adapters::jpa_customer_repository::JpaCustomerRepository;
+use crate::partners::customers::warehouse_access::infrastructure::persistence::adapters::postgres_customer_warehouse_access_repository::PostgresCustomerWarehouseAccessRepository;
+use crate::partners::customers::profile::infrastructure::persistence::adapters::postgres_customer_repository::PostgresCustomerRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
 fn to_http(error: WarehouseAccessError) -> laravel::Error {
@@ -39,8 +39,8 @@ pub async fn list_warehouses(
 ) -> laravel::Result<Json<Vec<CustomerWarehouseAccessResponse>>> {
     let customer_id = parse_uuid(&customer_id)?;
     let use_case = ListCustomerWarehousesUseCase::new(
-        JpaCustomerWarehouseAccessRepository::new(),
-        JpaCustomerRepository::new(),
+        PostgresCustomerWarehouseAccessRepository::new(),
+        PostgresCustomerRepository::new(),
     );
     let response = use_case.execute(customer_id).await.map_err(to_http)?;
     Ok(Json(response))
@@ -53,8 +53,8 @@ pub async fn grant_access(
     let customer_id = parse_uuid(&customer_id)?;
     let warehouse_id = parse_uuid(&warehouse_id)?;
     let use_case = GrantWarehouseAccessUseCase::new(
-        JpaCustomerWarehouseAccessRepository::new(),
-        JpaCustomerRepository::new(),
+        PostgresCustomerWarehouseAccessRepository::new(),
+        PostgresCustomerRepository::new(),
     );
     let response = use_case
         .execute(customer_id, warehouse_id, user.id)
@@ -69,7 +69,7 @@ pub async fn revoke_access(
 ) -> laravel::Result<NoContent> {
     let customer_id = parse_uuid(&customer_id)?;
     let warehouse_id = parse_uuid(&warehouse_id)?;
-    let use_case = RevokeWarehouseAccessUseCase::new(JpaCustomerWarehouseAccessRepository::new());
+    let use_case = RevokeWarehouseAccessUseCase::new(PostgresCustomerWarehouseAccessRepository::new());
     use_case
         .execute(customer_id, warehouse_id)
         .await

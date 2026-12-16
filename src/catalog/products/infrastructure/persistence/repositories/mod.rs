@@ -1,3 +1,2 @@
-pub mod spring_data_product_code_sequence_repository;
-pub mod spring_data_product_repository;
-pub mod spring_data_product_usage_repository;
+pub mod product_code_sequence_queries;
+pub mod product_queries;

@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::platform::auth::authentication::application::dto::response::authentication_response::AuthenticationResponse;
 use crate::platform::auth::mfa::application::exceptions::MfaError;
 use crate::platform::auth::mfa::application::services::mfa_service::{self, MfaSetup, MfaStatus, RecoveryCodes};
-use crate::platform::auth::mfa::infrastructure::persistence::adapters::jdbc_mfa_store::JdbcMfaStore;
+use crate::platform::auth::mfa::infrastructure::persistence::adapters::postgres_mfa_store::PostgresMfaStore;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::input]
@@ -54,7 +54,7 @@ fn validate(value: Option<&str>, max: usize, message: &str) -> laravel::Result<S
     Ok(value.to_owned())
 }
 
-fn store() -> JdbcMfaStore { JdbcMfaStore::new() }
+fn store() -> PostgresMfaStore { PostgresMfaStore::new() }
 
 pub async fn status(
     Authenticated(user): Authenticated<JwtUser>,

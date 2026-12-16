@@ -1,9 +1,9 @@
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 
 pub struct ProductConfig;
 
 impl ProductConfig {
-    pub fn repository() -> JpaProductRepository {
-        JpaProductRepository::new()
+    pub fn repository() -> PostgresProductRepository {
+        PostgresProductRepository::new()
     }
 }

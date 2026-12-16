@@ -1,14 +1,14 @@
 use crate::catalog::products::application::ports::r#out::product_settings_gateway::ProductSettingsGateway;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::domain::repository::ProductRepository;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 
 pub struct LocalProductSettingsGatewayAdapter {
-    repository: JpaProductRepository,
+    repository: PostgresProductRepository,
 }
 
 impl LocalProductSettingsGatewayAdapter {
-    pub fn new(repository: JpaProductRepository) -> Self {
+    pub fn new(repository: PostgresProductRepository) -> Self {
         Self { repository }
     }
 }

@@ -1,1 +1,1 @@
-pub mod receivables_jpa_repository;
+pub mod postgres_receivables_repository;

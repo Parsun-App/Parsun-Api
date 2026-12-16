@@ -4,14 +4,14 @@ use uuid::Uuid;
 use crate::catalog::products::application::ports::r#out::product_low_stock_gateway::ProductLowStockGateway;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::domain::repository::ProductRepository;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 
 pub struct LocalProductLowStockGatewayAdapter {
-    repository: JpaProductRepository,
+    repository: PostgresProductRepository,
 }
 
 impl LocalProductLowStockGatewayAdapter {
-    pub fn new(repository: JpaProductRepository) -> Self {
+    pub fn new(repository: PostgresProductRepository) -> Self {
         Self { repository }
     }
 }

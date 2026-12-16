@@ -1,1 +1,1 @@
-pub mod jpa_quote_repository_adapter;
+pub mod postgres_quote_repository_adapter;

@@ -1,1 +1,1 @@
-pub mod jpa_customer_repository;
+pub mod postgres_customer_repository;

@@ -1,1 +1,1 @@
-pub mod jpa_audit_query;
+pub mod audit_queries;

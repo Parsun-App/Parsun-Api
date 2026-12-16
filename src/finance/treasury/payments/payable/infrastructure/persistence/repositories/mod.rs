@@ -1,4 +1,4 @@
-pub mod spring_data_supplier_balance_repository;
-pub mod spring_data_supplier_balance_transaction_repository;
-pub mod spring_data_supplier_payment_allocation_repository;
-pub mod spring_data_supplier_payment_repository;
+pub mod supplier_balance_queries;
+pub mod supplier_balance_transaction_queries;
+pub mod supplier_payment_allocation_queries;
+pub mod supplier_payment_queries;

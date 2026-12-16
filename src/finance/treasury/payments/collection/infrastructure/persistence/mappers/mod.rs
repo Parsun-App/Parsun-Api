@@ -1,2 +1,2 @@
-pub mod payment_allocation_jpa_mapper;
-pub mod payment_jpa_mapper;
+pub mod payment_allocation_persistence_mapper;
+pub mod payment_persistence_mapper;

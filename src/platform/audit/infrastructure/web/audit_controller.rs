@@ -10,7 +10,7 @@ use crate::platform::audit::application::get_events::use_case::get_audit_events_
 use crate::platform::audit::domain::valueobjects::audit_action;
 use crate::platform::audit::domain::valueobjects::audit_entity_type;
 use crate::platform::audit::domain::valueobjects::audit_filter::AuditFilter;
-use crate::platform::audit::infrastructure::persistence::queries::jpa_audit_query::JpaAuditQuery;
+use crate::platform::audit::infrastructure::persistence::queries::audit_queries::AuditQueries;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -94,7 +94,7 @@ pub async fn find(
         page: query.page.unwrap_or(0),
         size,
     };
-    let response = use_case::find(&JpaAuditQuery::new(), filter)
+    let response = use_case::find(&AuditQueries::new(), filter)
         .await
         .map_err(to_http)?;
     Ok(Json(response))
@@ -111,7 +111,7 @@ pub async fn filter_options(
     .map_err(|error| laravel::Error::new(error.status(), error))?;
     let entity_type = parse_entity_type(query.entity_type.as_deref())?;
     let response = use_case::filter_options(
-        &JpaAuditQuery::new(),
+        &AuditQueries::new(),
         entity_type.as_deref(),
         query.entity_id,
         query.module.as_deref(),
@@ -131,7 +131,7 @@ pub async fn get(
     .await
     .map_err(|error| laravel::Error::new(error.status(), error))?;
     let id = parse_id(id)?;
-    let response = use_case::get(&JpaAuditQuery::new(), id)
+    let response = use_case::get(&AuditQueries::new(), id)
         .await
         .map_err(to_http)?;
     Ok(Json(response))

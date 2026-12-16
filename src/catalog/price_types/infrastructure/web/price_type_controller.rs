@@ -13,7 +13,7 @@ use crate::catalog::price_types::application::queries::use_case::{
 };
 use crate::catalog::price_types::application::update::request::UpdatePriceTypeRequest;
 use crate::catalog::price_types::application::update::use_case::UpdatePriceTypeUseCase;
-use crate::catalog::price_types::infrastructure::persistence::adapters::JpaPriceTypeRepository;
+use crate::catalog::price_types::infrastructure::persistence::adapters::PostgresPriceTypeRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -32,7 +32,7 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| laravel::Error::new(400, PriceTypeError::Validation(format!("Invalid price type id: {raw}"))))
 }
 
-fn repository() -> JpaPriceTypeRepository { JpaPriceTypeRepository::new() }
+fn repository() -> PostgresPriceTypeRepository { PostgresPriceTypeRepository::new() }
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,

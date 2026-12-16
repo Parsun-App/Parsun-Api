@@ -5,20 +5,20 @@ use crate::procurement::purchases::domain::entity::purchase::Purchase;
 use crate::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
 use crate::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
-use crate::procurement::purchases::infrastructure::persistence::repositories::purchase_jpa_repository::PurchaseJpaRepository;
-use crate::procurement::purchases::infrastructure::persistence::repositories::purchase_number_sequence_jpa_repository::PurchaseNumberSequenceJpaRepository;
+use crate::procurement::purchases::infrastructure::persistence::repositories::postgres_purchase_repository::PostgresPurchaseRepository;
+use crate::procurement::purchases::infrastructure::persistence::repositories::postgres_purchase_number_sequence_repository::PostgresPurchaseNumberSequenceRepository;
 
 #[derive(Clone, Default)]
 pub struct PurchaseRepositoryAdapter {
-    jpaRepository: PurchaseJpaRepository,
-    sequenceJpaRepository: PurchaseNumberSequenceJpaRepository,
+    postgres_repository: PostgresPurchaseRepository,
+    sequence_repository: PostgresPurchaseNumberSequenceRepository,
 }
 
 impl PurchaseRepositoryAdapter {
     pub fn new() -> Self {
         Self {
-            jpaRepository: PurchaseJpaRepository::new(),
-            sequenceJpaRepository: PurchaseNumberSequenceJpaRepository::new(),
+            postgres_repository: PostgresPurchaseRepository::new(),
+            sequence_repository: PostgresPurchaseNumberSequenceRepository::new(),
         }
     }
 }
@@ -195,14 +195,14 @@ impl PurchaseRepository for PurchaseRepositoryAdapter {
             }
         }
 
-        self.jpaRepository
+        self.postgres_repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| PurchaseError::Infrastructure("Unable to load saved purchase".into()))
     }
 
     async fn find_by_id(&self, id: PurchaseId) -> Result<Option<Purchase>, PurchaseError> {
-        self.jpaRepository.find_by_id(id.value()).await
+        self.postgres_repository.find_by_id(id.value()).await
     }
 
     async fn find_all_with_filters(
@@ -216,7 +216,7 @@ impl PurchaseRepository for PurchaseRepositoryAdapter {
         order_by: &str,
         order_dir: &str,
     ) -> Result<Vec<(Purchase, i64)>, PurchaseError> {
-        self.jpaRepository
+        self.postgres_repository
             .find_all_with_filters(
                 date_from,
                 date_to,
@@ -244,7 +244,7 @@ impl PurchaseRepository for PurchaseRepositoryAdapter {
         order_by: &str,
         order_dir: &str,
     ) -> Result<(Vec<(Purchase, i64)>, i64), PurchaseError> {
-        self.jpaRepository
+        self.postgres_repository
             .find_page_with_filters(
                 date_from,
                 date_to,
@@ -262,22 +262,22 @@ impl PurchaseRepository for PurchaseRepositoryAdapter {
     }
 
     async fn delete_by_id(&self, id: PurchaseId) -> Result<(), PurchaseError> {
-        self.jpaRepository.delete_by_id(id.value()).await
+        self.postgres_repository.delete_by_id(id.value()).await
     }
 
     async fn get_next_sequence_for_year(&self, year: i32) -> Result<i32, PurchaseError> {
-        self.sequenceJpaRepository.next_value_for_year(year).await
+        self.sequence_repository.next_value_for_year(year).await
     }
 
     async fn exists_by_supplier_id(&self, supplier_id: Uuid) -> Result<bool, PurchaseError> {
-        self.jpaRepository.exists_by_supplier_id(supplier_id).await
+        self.postgres_repository.exists_by_supplier_id(supplier_id).await
     }
 
     async fn find_supplier_ids_with_purchases(
         &self,
         supplier_ids: &[Uuid],
     ) -> Result<Vec<Uuid>, PurchaseError> {
-        self.jpaRepository
+        self.postgres_repository
             .find_supplier_ids_with_purchases(supplier_ids)
             .await
     }

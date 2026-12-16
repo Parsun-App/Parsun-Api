@@ -1,10 +1,10 @@
 use crate::procurement::purchases::returns::application::services::purchase_return_response_assembler::PurchaseReturnResponseAssembler;
 use crate::procurement::purchases::returns::infrastructure::integration::local_purchase_return_inventory_gateway::LocalPurchaseReturnInventoryGateway;
 use crate::procurement::purchases::returns::infrastructure::integration::local_purchase_return_projection_query_gateway::LocalPurchaseReturnProjectionQueryGateway;
-use crate::procurement::purchases::returns::infrastructure::persistence::adapters::jpa_purchase_return_repository::JpaPurchaseReturnRepository;
+use crate::procurement::purchases::returns::infrastructure::persistence::adapters::postgres_purchase_return_repository::PostgresPurchaseReturnRepository;
 
-pub fn repository() -> JpaPurchaseReturnRepository {
-    JpaPurchaseReturnRepository::new()
+pub fn repository() -> PostgresPurchaseReturnRepository {
+    PostgresPurchaseReturnRepository::new()
 }
 
 pub fn projection_gateway() -> LocalPurchaseReturnProjectionQueryGateway {

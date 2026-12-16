@@ -1,1 +1,1 @@
-pub mod payment_method_jpa_mapper;
+pub mod payment_method_persistence_mapper;

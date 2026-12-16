@@ -1,1 +1,1 @@
-pub mod commercial_catalog_jpaRepository;
+pub mod postgres_commercial_catalog_repository;

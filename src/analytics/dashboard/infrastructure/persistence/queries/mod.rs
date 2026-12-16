@@ -1,1 +1,1 @@
-pub mod jdbc_dashboard_query_adapter;
+pub mod postgres_dashboard_query_adapter;

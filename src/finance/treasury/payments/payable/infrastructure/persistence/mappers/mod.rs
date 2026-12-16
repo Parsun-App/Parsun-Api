@@ -1,1 +1,1 @@
-pub mod supplier_payment_jpa_mapper;
+pub mod supplier_payment_persistence_mapper;

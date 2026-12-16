@@ -1,2 +1,2 @@
-pub mod spring_data_category_repository;
-pub use spring_data_category_repository::SpringDataCategoryRepository;
+pub mod category_queries;
+pub use category_queries::CategoryQueries;

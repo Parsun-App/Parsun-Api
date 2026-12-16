@@ -1,2 +1,2 @@
-pub mod jpa_stock_movement_repository;
-pub mod jpa_warehouse_stock_repository;
+pub mod postgres_stock_movement_repository;
+pub mod postgres_warehouse_stock_repository;

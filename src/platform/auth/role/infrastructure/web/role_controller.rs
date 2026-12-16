@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::exceptions::AccessError;
 use crate::platform::auth::role::application::use_case::manage_roles_use_case as use_case;
-use crate::platform::auth::role::infrastructure::persistence::adapters::jdbc_access_repository::JdbcAccessRepository;
+use crate::platform::auth::role::infrastructure::persistence::adapters::postgres_access_repository::PostgresAccessRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::query]
@@ -23,7 +23,7 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JdbcAccessRepository { JdbcAccessRepository::new() }
+fn repository() -> PostgresAccessRepository { PostgresAccessRepository::new() }
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

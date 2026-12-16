@@ -1,1 +1,1 @@
-mod jpa_category_repository;
+mod postgres_category_repository;

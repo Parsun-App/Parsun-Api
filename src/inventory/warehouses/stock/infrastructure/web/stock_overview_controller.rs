@@ -8,7 +8,7 @@ use crate::inventory::warehouses::stock::application::exceptions::StockError;
 use crate::inventory::warehouses::stock::application::queries::model::stock_overview_filter::StockOverviewFilter;
 use crate::inventory::warehouses::stock::application::queries::model::stock_overview_group_by::StockOverviewGroupBy;
 use crate::inventory::warehouses::stock::application::queries::use_case::get_stock_overview_use_case::GetStockOverviewUseCase;
-use crate::inventory::warehouses::stock::infrastructure::persistence::queries::jdbc_stock_overview_query_adapter::JdbcStockOverviewQueryAdapter;
+use crate::inventory::warehouses::stock::infrastructure::persistence::queries::postgres_stock_overview_query_adapter::PostgresStockOverviewQueryAdapter;
 use crate::inventory::warehouses::stock::infrastructure::web::warehouse_stock_controller::to_http;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -44,7 +44,7 @@ pub async fn get_stock(
         group_by,
     )
     .map_err(to_http)?;
-    let use_case = GetStockOverviewUseCase::new(JdbcStockOverviewQueryAdapter::new());
+    let use_case = GetStockOverviewUseCase::new(PostgresStockOverviewQueryAdapter::new());
     let response = use_case.execute(filter).await.map_err(to_http)?;
     Ok(Json(response))
 }

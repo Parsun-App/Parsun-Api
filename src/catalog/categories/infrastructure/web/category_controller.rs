@@ -13,7 +13,7 @@ use crate::catalog::categories::application::queries::use_case::{
 };
 use crate::catalog::categories::application::update::request::UpdateCategoryRequest;
 use crate::catalog::categories::application::update::use_case::UpdateCategoryUseCase;
-use crate::catalog::categories::infrastructure::persistence::adapters::JpaCategoryRepository;
+use crate::catalog::categories::infrastructure::persistence::adapters::PostgresCategoryRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -34,7 +34,7 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JpaCategoryRepository { JpaCategoryRepository::new() }
+fn repository() -> PostgresCategoryRepository { PostgresCategoryRepository::new() }
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,

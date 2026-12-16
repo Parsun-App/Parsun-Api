@@ -14,7 +14,7 @@ use crate::partners::suppliers::application::register::use_case::register_suppli
 use crate::partners::suppliers::application::update::request::update_supplier_request::UpdateSupplierRequest;
 use crate::partners::suppliers::application::update::use_case::update_supplier_use_case::UpdateSupplierUseCase;
 use crate::partners::suppliers::domain::entity::supplier::SupplierError;
-use crate::partners::suppliers::infrastructure::persistence::adapters::jpa_supplier_repository::JpaSupplierRepository;
+use crate::partners::suppliers::infrastructure::persistence::adapters::postgres_supplier_repository::PostgresSupplierRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -55,7 +55,7 @@ pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,
     Json(request): Json<CreateSupplierRequest>,
 ) -> laravel::Result<Created<SupplierCreateResponse>> {
-    let use_case = RegisterSupplierUseCase::new(JpaSupplierRepository::new());
+    let use_case = RegisterSupplierUseCase::new(PostgresSupplierRepository::new());
     let response = use_case.execute(request).await.map_err(to_http)?;
     Ok(Created(response))
 }
@@ -74,7 +74,7 @@ pub async fn list(
         order_dir: Some(query.order_dir.unwrap_or_else(|| "asc".to_owned())),
         action: query.action,
     };
-    let use_case = ListSuppliersUseCase::new(JpaSupplierRepository::new());
+    let use_case = ListSuppliersUseCase::new(PostgresSupplierRepository::new());
     let response = use_case.execute(command).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -84,7 +84,7 @@ pub async fn get(
     Params(id): Params<String>,
 ) -> laravel::Result<Json<SupplierDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = GetSupplierUseCase::new(JpaSupplierRepository::new());
+    let use_case = GetSupplierUseCase::new(PostgresSupplierRepository::new());
     let response = use_case.execute(id).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -95,7 +95,7 @@ pub async fn update(
     Json(request): Json<UpdateSupplierRequest>,
 ) -> laravel::Result<Json<SupplierDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = UpdateSupplierUseCase::new(JpaSupplierRepository::new());
+    let use_case = UpdateSupplierUseCase::new(PostgresSupplierRepository::new());
     let response = use_case.execute(id, request).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -105,7 +105,7 @@ pub async fn delete(
     Params(id): Params<String>,
 ) -> laravel::Result<NoContent> {
     let id = parse_id(id)?;
-    let use_case = DeleteSupplierUseCase::new(JpaSupplierRepository::new());
+    let use_case = DeleteSupplierUseCase::new(PostgresSupplierRepository::new());
     use_case.execute(id).await.map_err(to_http)?;
     Ok(NoContent)
 }

@@ -11,7 +11,7 @@ use crate::sales::invoices::returns::application::dto::response::return_response
 use crate::sales::invoices::returns::application::get::use_case::get_return_by_id_use_case::GetReturnByIdUseCase;
 use crate::sales::invoices::returns::application::list::use_case::get_all_returns_use_case::GetAllReturnsUseCase;
 use crate::sales::invoices::returns::domain::exceptions::ReturnError;
-use crate::sales::invoices::returns::infrastructure::persistence::adapters::jpa_return_repository::JpaReturnRepository;
+use crate::sales::invoices::returns::infrastructure::persistence::adapters::postgres_return_repository::PostgresReturnRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -46,8 +46,8 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JpaReturnRepository {
-    JpaReturnRepository::new()
+fn repository() -> PostgresReturnRepository {
+    PostgresReturnRepository::new()
 }
 
 pub async fn create(

@@ -1,1 +1,1 @@
-pub mod jdbc_purchase_inventory_report_query_adapter;
+pub mod postgres_purchase_inventory_report_query_adapter;

@@ -1,1 +1,1 @@
-pub mod jdbc_mfa_store;
+pub mod postgres_mfa_store;

@@ -1,2 +1,2 @@
-pub mod jpa_product_repository;
-pub use jpa_product_repository::JpaProductRepository;
+pub mod postgres_product_repository;
+pub use postgres_product_repository::PostgresProductRepository;

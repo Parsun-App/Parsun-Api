@@ -1,1 +1,1 @@
-pub mod jpa_warehouse_repository;
+pub mod postgres_warehouse_repository;

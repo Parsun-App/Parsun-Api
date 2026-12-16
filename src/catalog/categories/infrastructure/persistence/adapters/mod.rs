@@ -1,2 +1,2 @@
-pub mod jpa_category_repository;
-pub use jpa_category_repository::JpaCategoryRepository;
+pub mod postgres_category_repository;
+pub use postgres_category_repository::PostgresCategoryRepository;

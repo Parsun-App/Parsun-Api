@@ -5,12 +5,12 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
 use crate::platform::auth::user::domain::repository::user_repository::UserRepository;
-use crate::platform::auth::user::infrastructure::persistence::adapters::jdbc_user_repository::JdbcUserRepository;
+use crate::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::input]
@@ -27,7 +27,7 @@ fn access_http(error: crate::platform::auth::authorization::application::excepti
     laravel::Error::new(error.status(), error)
 }
 
-fn repository() -> JdbcUserRepository { JdbcUserRepository::new() }
+fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
@@ -87,7 +87,7 @@ async fn upload_photo(
         .find_by_id(target_id)
         .await?
         .ok_or_else(|| to_http(UserError::NotFound("User not found".into())))?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(target_id)
         .await?
         .map(|preferences| preferences.language)
@@ -109,7 +109,7 @@ async fn remove_photo(target_id: Uuid) -> laravel::Result<Json<UserResponse>> {
         .find_by_id(target_id)
         .await?
         .ok_or_else(|| to_http(UserError::NotFound("User not found".into())))?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(target_id)
         .await?
         .map(|preferences| preferences.language)

@@ -3,10 +3,10 @@ use laravel::http::{Json, NoContent, Response};
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::platform::auth::user::infrastructure::persistence::adapters::jdbc_user_repository::JdbcUserRepository;
+use crate::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::platform::auth::user::verification::application::exceptions::EmailVerificationError;
 use crate::platform::auth::user::verification::application::services::email_verification_service;
-use crate::platform::auth::user::verification::infrastructure::persistence::adapters::jdbc_email_verification_store::JdbcEmailVerificationStore;
+use crate::platform::auth::user::verification::infrastructure::persistence::adapters::postgres_email_verification_store::PostgresEmailVerificationStore;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::input]
@@ -29,8 +29,8 @@ fn to_http(error: EmailVerificationError) -> laravel::Error {
 pub async fn resend(
     Authenticated(user): Authenticated<JwtUser>,
 ) -> laravel::Result<Response> {
-    let store = JdbcEmailVerificationStore::new();
-    let repository = JdbcUserRepository::new();
+    let store = PostgresEmailVerificationStore::new();
+    let repository = PostgresUserRepository::new();
     email_verification_service::resend(&store, &repository, user.id)
         .await
         .map_err(to_http)?;
@@ -42,8 +42,8 @@ pub async fn resend(
 pub async fn confirm(
     Json(request): Json<ConfirmRequest>,
 ) -> laravel::Result<Response> {
-    let store = JdbcEmailVerificationStore::new();
-    let repository = JdbcUserRepository::new();
+    let store = PostgresEmailVerificationStore::new();
+    let repository = PostgresUserRepository::new();
     email_verification_service::confirm(&store, &repository, request.token.as_deref())
         .await
         .map_err(to_http)?;

@@ -1,1 +1,1 @@
-pub mod purchase_jpa_mapper;
+pub mod purchase_persistence_mapper;

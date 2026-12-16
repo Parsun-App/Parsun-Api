@@ -8,7 +8,7 @@ use crate::platform::company::application::dto::request::company_request::Compan
 use crate::platform::company::application::exceptions::CompanyError;
 use crate::platform::company::application::services::company_service;
 use crate::platform::company::domain::entity::company::Company;
-use crate::platform::company::infrastructure::persistence::adapters::jdbc_company_repository::JdbcCompanyRepository;
+use crate::platform::company::infrastructure::persistence::adapters::postgres_company_repository::PostgresCompanyRepository;
 use crate::platform::company::infrastructure::services::filesystem_media_storage::FilesystemCompanyMediaStorage;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -40,7 +40,7 @@ fn access_to_http(error: AccessError) -> laravel::Error {
     laravel::Error::new(error.status(), error)
 }
 
-fn repository() -> JdbcCompanyRepository { JdbcCompanyRepository::new() }
+fn repository() -> PostgresCompanyRepository { PostgresCompanyRepository::new() }
 fn storage() -> FilesystemCompanyMediaStorage { FilesystemCompanyMediaStorage::new() }
 
 async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {

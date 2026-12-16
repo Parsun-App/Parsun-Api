@@ -8,7 +8,7 @@ use crate::platform::notifications::application::exceptions::NotificationError;
 use crate::platform::notifications::application::services::notification_preferences_service;
 use crate::platform::notifications::application::services::notification_service;
 use crate::platform::notifications::domain::entity::notification::Notification;
-use crate::platform::notifications::infrastructure::persistence::adapters::jdbc_notification_preferences_repository::JdbcNotificationPreferencesRepository;
+use crate::platform::notifications::infrastructure::persistence::adapters::postgres_notification_preferences_repository::PostgresNotificationPreferencesRepository;
 use crate::platform::notifications::infrastructure::persistence::adapters::notification_repository_adapter::NotificationRepositoryAdapter;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -95,7 +95,7 @@ fn notification_response(notification: Notification) -> NotificationResponse {
 }
 
 fn repository() -> NotificationRepositoryAdapter { NotificationRepositoryAdapter::new() }
-fn preferences_repository() -> JdbcNotificationPreferencesRepository { JdbcNotificationPreferencesRepository::new() }
+fn preferences_repository() -> PostgresNotificationPreferencesRepository { PostgresNotificationPreferencesRepository::new() }
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

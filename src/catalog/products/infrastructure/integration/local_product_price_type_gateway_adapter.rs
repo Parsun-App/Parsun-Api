@@ -4,14 +4,14 @@ use crate::catalog::products::application::ports::r#out::product_category_gatewa
 use crate::catalog::products::application::ports::r#out::product_price_type_gateway::ProductPriceTypeGateway;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::domain::repository::ProductRepository;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 
 pub struct LocalProductPriceTypeGatewayAdapter {
-    repository: JpaProductRepository,
+    repository: PostgresProductRepository,
 }
 
 impl LocalProductPriceTypeGatewayAdapter {
-    pub fn new(repository: JpaProductRepository) -> Self {
+    pub fn new(repository: PostgresProductRepository) -> Self {
         Self { repository }
     }
 }

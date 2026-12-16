@@ -16,7 +16,7 @@ use crate::platform::auth::user::application::register::request::register_user_r
 use crate::platform::auth::user::application::register::use_case::register_user_use_case;
 use crate::platform::auth::user::application::update::request::update_user_request::UpdateUserRequest;
 use crate::platform::auth::user::application::update::use_case::update_user_use_case;
-use crate::platform::auth::user::infrastructure::persistence::adapters::jdbc_user_repository::JdbcUserRepository;
+use crate::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -42,7 +42,7 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JdbcUserRepository { JdbcUserRepository::new() }
+fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

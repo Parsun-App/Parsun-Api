@@ -1,1 +1,1 @@
-pub mod payment_method_jpa_repository;
+pub mod postgres_payment_method_repository;

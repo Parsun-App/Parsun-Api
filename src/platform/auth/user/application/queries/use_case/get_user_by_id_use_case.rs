@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
@@ -18,7 +18,7 @@ pub async fn execute<R: UserRepository>(
         .find_by_id(id)
         .await?
         .ok_or_else(|| UserError::NotFound(format!("User not found with ID: {id}")))?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(id)
         .await?
         .map(|preferences| preferences.language)
@@ -34,7 +34,7 @@ pub async fn execute_self<R: UserRepository>(
         .find_by_id(user_id)
         .await?
         .ok_or_else(|| UserError::NotFound(format!("User not found with ID: {user_id}")))?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(user_id)
         .await?
         .map(|preferences| preferences.language)

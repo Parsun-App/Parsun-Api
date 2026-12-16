@@ -7,16 +7,16 @@ use crate::catalog::products::application::ports::r#in::stock_catalog_entry::Sto
 use crate::catalog::products::application::ports::r#in::stock_catalog_query::StockCatalogQuery;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::domain::repository::ProductRepository;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 use crate::catalog::products::domain::repository::ProductOrderFilters;
 use crate::shared::dto::PageResponse;
 
 pub struct RepositoryStockCatalogQuery {
-    repository: JpaProductRepository,
+    repository: PostgresProductRepository,
 }
 
 impl RepositoryStockCatalogQuery {
-    pub fn new(repository: JpaProductRepository) -> Self {
+    pub fn new(repository: PostgresProductRepository) -> Self {
         Self { repository }
     }
 }

@@ -1,1 +1,1 @@
-mod jpa_price_type_repository;
+mod postgres_price_type_repository;

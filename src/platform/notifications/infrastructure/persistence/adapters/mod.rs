@@ -1,2 +1,2 @@
-pub mod jdbc_notification_preferences_repository;
+pub mod postgres_notification_preferences_repository;
 pub mod notification_repository_adapter;

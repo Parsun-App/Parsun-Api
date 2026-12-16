@@ -1,2 +1,2 @@
-pub mod jdbc_stock_movement_query_adapter;
-pub mod jdbc_stock_overview_query_adapter;
+pub mod postgres_stock_movement_query_adapter;
+pub mod postgres_stock_overview_query_adapter;

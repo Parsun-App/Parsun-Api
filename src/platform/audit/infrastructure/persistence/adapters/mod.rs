@@ -1,1 +1,1 @@
-pub mod jpa_audit_repository_adapter;
+pub mod postgres_audit_repository_adapter;

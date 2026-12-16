@@ -1,1 +1,1 @@
-pub mod jpa_customer_warehouse_access_repository;
+pub mod postgres_customer_warehouse_access_repository;

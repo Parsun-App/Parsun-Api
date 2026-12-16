@@ -4,7 +4,7 @@ use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::entity::user_preferences::UserPreferences;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
 use crate::platform::auth::preferences::domain::valueobjects::supported_language;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
@@ -68,7 +68,7 @@ pub async fn execute<R: UserRepository>(
     let preferences = UserPreferences::defaults()
         .with_language(&language)
         .map_err(UserError::Validation)?;
-    JdbcUserPreferencesRepository::new()
+    PostgresUserPreferencesRepository::new()
         .save(saved.id, &preferences)
         .await?;
     Ok(user_mapper::to_response(&saved, true, language))

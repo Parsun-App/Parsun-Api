@@ -16,8 +16,8 @@ use crate::partners::customers::profile::application::register::use_case::regist
 use crate::partners::customers::profile::application::update::request::update_customer_request::UpdateCustomerRequest;
 use crate::partners::customers::profile::application::update::use_case::update_customer_use_case::UpdateCustomerUseCase;
 use crate::partners::customers::profile::domain::entity::customer::CustomerError;
-use crate::partners::customers::profile::infrastructure::persistence::adapters::jpa_customer_repository::JpaCustomerRepository;
-use crate::partners::customers::warehouse_access::infrastructure::persistence::adapters::jpa_customer_warehouse_access_repository::JpaCustomerWarehouseAccessRepository;
+use crate::partners::customers::profile::infrastructure::persistence::adapters::postgres_customer_repository::PostgresCustomerRepository;
+use crate::partners::customers::warehouse_access::infrastructure::persistence::adapters::postgres_customer_warehouse_access_repository::PostgresCustomerWarehouseAccessRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -73,8 +73,8 @@ pub async fn create(
     Json(request): Json<CreateCustomerRequest>,
 ) -> laravel::Result<Created<CustomerCreateResponse>> {
     let use_case = RegisterCustomerUseCase::new(
-        JpaCustomerRepository::new(),
-        JpaCustomerWarehouseAccessRepository::new(),
+        PostgresCustomerRepository::new(),
+        PostgresCustomerWarehouseAccessRepository::new(),
     );
     let response = use_case.execute(request, user.id).await.map_err(to_http)?;
     Ok(Created(response))
@@ -97,7 +97,7 @@ pub async fn list(
         order_dir: Some(query.order_dir.unwrap_or_else(|| "asc".to_owned())),
         action: query.action,
     };
-    let use_case = ListCustomersUseCase::new(JpaCustomerRepository::new());
+    let use_case = ListCustomersUseCase::new(PostgresCustomerRepository::new());
     let response = use_case.execute(command).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -119,7 +119,7 @@ pub async fn picker(
         order_dir: Some("asc".to_owned()),
         action: None,
     };
-    let use_case = ListCustomersUseCase::new(JpaCustomerRepository::new());
+    let use_case = ListCustomersUseCase::new(PostgresCustomerRepository::new());
     let response = use_case.execute(command).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -129,7 +129,7 @@ pub async fn get(
     Params(id): Params<String>,
 ) -> laravel::Result<Json<CustomerDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = GetCustomerUseCase::new(JpaCustomerRepository::new());
+    let use_case = GetCustomerUseCase::new(PostgresCustomerRepository::new());
     let response = use_case.execute(id).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -140,7 +140,7 @@ pub async fn update(
     Json(request): Json<UpdateCustomerRequest>,
 ) -> laravel::Result<Json<CustomerDetailResponse>> {
     let id = parse_id(id)?;
-    let use_case = UpdateCustomerUseCase::new(JpaCustomerRepository::new());
+    let use_case = UpdateCustomerUseCase::new(PostgresCustomerRepository::new());
     let response = use_case.execute(id, request).await.map_err(to_http)?;
     Ok(Json(response))
 }
@@ -151,7 +151,7 @@ pub async fn change_portal_password(
     Json(request): Json<ChangeCustomerPortalPasswordRequest>,
 ) -> laravel::Result<NoContent> {
     let id = parse_id(id)?;
-    let use_case = ChangeCustomerPortalPasswordUseCase::new(JpaCustomerRepository::new());
+    let use_case = ChangeCustomerPortalPasswordUseCase::new(PostgresCustomerRepository::new());
     use_case.execute(id, request).await.map_err(to_http)?;
     Ok(NoContent)
 }
@@ -161,7 +161,7 @@ pub async fn delete(
     Params(id): Params<String>,
 ) -> laravel::Result<NoContent> {
     let id = parse_id(id)?;
-    let use_case = DeleteCustomerUseCase::new(JpaCustomerRepository::new());
+    let use_case = DeleteCustomerUseCase::new(PostgresCustomerRepository::new());
     use_case.execute(id).await.map_err(to_http)?;
     Ok(NoContent)
 }

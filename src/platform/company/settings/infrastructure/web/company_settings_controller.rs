@@ -8,10 +8,10 @@ use crate::platform::company::settings::application::dto::response::company_sett
 use crate::platform::company::settings::application::get::use_case::get_company_settings_use_case;
 use crate::platform::company::settings::application::update::request::update_company_settings_request::UpdateCompanySettingsRequest;
 use crate::platform::company::settings::application::update::use_case::update_company_settings_use_case;
-use crate::platform::company::settings::infrastructure::persistence::adapters::jpa_company_settings_repository::JpaCompanySettingsRepository;
+use crate::platform::company::settings::infrastructure::persistence::adapters::postgres_company_settings_repository::PostgresCompanySettingsRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
-fn repository() -> JpaCompanySettingsRepository { JpaCompanySettingsRepository::new() }
+fn repository() -> PostgresCompanySettingsRepository { PostgresCompanySettingsRepository::new() }
 
 async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {
     access_service::require_permission(user_id, "COMPANY", action)

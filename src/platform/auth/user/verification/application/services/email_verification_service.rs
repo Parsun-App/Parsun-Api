@@ -2,7 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::domain::entity::user::User;
 use crate::platform::auth::user::domain::repository::user_repository::UserRepository;
 use crate::platform::auth::user::verification::application::exceptions::EmailVerificationError;
@@ -71,7 +71,7 @@ pub async fn resend<S: EmailVerificationStore, R: UserRepository>(
             ));
         }
     }
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(user_id)
         .await?
         .map(|preferences| preferences.language)

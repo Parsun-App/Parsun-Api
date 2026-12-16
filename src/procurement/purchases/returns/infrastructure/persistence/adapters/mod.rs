@@ -1,1 +1,1 @@
-pub mod jpa_purchase_return_repository;
+pub mod postgres_purchase_return_repository;

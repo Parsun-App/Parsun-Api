@@ -3,7 +3,7 @@ use laravel::http::{Created, Json};
 use laravel::prelude::*;
 use uuid::Uuid;
 
-use crate::inventory::warehouses::management::infrastructure::persistence::adapters::jpa_warehouse_repository::JpaWarehouseRepository;
+use crate::inventory::warehouses::management::infrastructure::persistence::adapters::postgres_warehouse_repository::PostgresWarehouseRepository;
 use crate::inventory::warehouses::stock::application::adjustment::request::stock_adjustment_request::StockAdjustmentRequest;
 use crate::inventory::warehouses::stock::application::adjustment::use_case::stock_adjustment_use_case::StockAdjustmentUseCase;
 use crate::inventory::warehouses::stock::application::dto::response::warehouse_stock_response::WarehouseStockResponse;
@@ -17,8 +17,8 @@ use crate::inventory::warehouses::stock::application::queries::use_case::get_war
 use crate::inventory::warehouses::stock::application::transfer::request::transfer_stock_request::TransferStockRequest;
 use crate::inventory::warehouses::stock::application::transfer::use_case::transfer_stock_use_case::TransferStockUseCase;
 use crate::inventory::warehouses::stock::infrastructure::integration::local_stock_catalog_gateway_adapter::LocalStockCatalogGatewayAdapter;
-use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::jpa_stock_movement_repository::JpaStockMovementRepository;
-use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::jpa_warehouse_stock_repository::JpaWarehouseStockRepository;
+use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_stock_movement_repository::PostgresStockMovementRepository;
+use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_warehouse_stock_repository::PostgresWarehouseStockRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -54,7 +54,7 @@ pub async fn get_stock(
     Query(query): Query<WarehouseStockQuery>,
 ) -> laravel::Result<Json<PageResponse<WarehouseStockResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
-    let use_case = GetWarehouseStockUseCase::new(JpaWarehouseRepository::new(), JpaWarehouseStockRepository::new());
+    let use_case = GetWarehouseStockUseCase::new(PostgresWarehouseRepository::new(), PostgresWarehouseStockRepository::new());
     let response = use_case
         .execute(warehouse_id, query.page.unwrap_or(0), query.size.unwrap_or(20))
         .await
@@ -69,9 +69,9 @@ pub async fn entry(
 ) -> laravel::Result<Created<Vec<StockMovementResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let use_case = StockEntryUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaWarehouseStockRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
     );
     let response = use_case.execute(warehouse_id, request).await.map_err(to_http)?;
@@ -85,9 +85,9 @@ pub async fn exit(
 ) -> laravel::Result<Created<Vec<StockMovementResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let use_case = StockExitUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaWarehouseStockRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
     );
     let response = use_case.execute(warehouse_id, request).await.map_err(to_http)?;
@@ -101,9 +101,9 @@ pub async fn adjustment(
 ) -> laravel::Result<Created<StockMovementResponse>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let use_case = StockAdjustmentUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaWarehouseStockRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
     );
     let response = use_case.execute(warehouse_id, request).await.map_err(to_http)?;
@@ -117,9 +117,9 @@ pub async fn transfer(
 ) -> laravel::Result<Created<Vec<StockMovementResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let use_case = TransferStockUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaWarehouseStockRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
     );
     let response = use_case.execute(warehouse_id, request).await.map_err(to_http)?;

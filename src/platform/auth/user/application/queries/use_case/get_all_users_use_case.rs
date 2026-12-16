@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
@@ -51,7 +51,7 @@ pub async fn execute<R: UserRepository>(
         .await?;
     let ids: Vec<Uuid> = users.iter().map(|user| user.id).collect();
     let ids_with_records = repository.find_ids_with_associated_records(&ids).await?;
-    let languages = JdbcUserPreferencesRepository::new().languages_for(&ids).await?;
+    let languages = PostgresUserPreferencesRepository::new().languages_for(&ids).await?;
     let content = users
         .iter()
         .map(|user| {

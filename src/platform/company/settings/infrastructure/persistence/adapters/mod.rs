@@ -1,1 +1,1 @@
-pub mod jpa_company_settings_repository;
+pub mod postgres_company_settings_repository;

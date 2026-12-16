@@ -22,7 +22,7 @@ use crate::sales::quotes::application::update::request::update_quote_request::Up
 use crate::sales::quotes::application::update::use_case::update_quote_use_case::UpdateQuoteUseCase;
 use crate::sales::quotes::application::warehouses::use_case::get_warehouses_for_quote_use_case::GetWarehousesForQuoteUseCase;
 use crate::sales::quotes::domain::exceptions::QuoteError;
-use crate::sales::quotes::infrastructure::persistence::adapters::jpa_quote_repository_adapter::JpaQuoteRepositoryAdapter;
+use crate::sales::quotes::infrastructure::persistence::adapters::postgres_quote_repository_adapter::PostgresQuoteRepositoryAdapter;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -65,8 +65,8 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JpaQuoteRepositoryAdapter {
-    JpaQuoteRepositoryAdapter::new()
+fn repository() -> PostgresQuoteRepositoryAdapter {
+    PostgresQuoteRepositoryAdapter::new()
 }
 
 pub async fn create(

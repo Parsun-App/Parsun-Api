@@ -10,7 +10,7 @@ use crate::analytics::dashboard::application::dto::response::profit_summary_resp
 use crate::analytics::dashboard::application::dto::response::purchase_due_response::PurchaseDueResponse;
 use crate::analytics::dashboard::application::dto::response::top_item_response::TopItemResponse;
 use crate::analytics::dashboard::application::summary::use_case::get_dashboard_use_case;
-use crate::analytics::dashboard::infrastructure::persistence::queries::jdbc_dashboard_query_adapter::JdbcDashboardQueryAdapter;
+use crate::analytics::dashboard::infrastructure::persistence::queries::postgres_dashboard_query_adapter::PostgresDashboardQueryAdapter;
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -29,7 +29,7 @@ pub struct ScopeQuery {
     pub scope: Option<String>,
 }
 
-fn gateway() -> JdbcDashboardQueryAdapter { JdbcDashboardQueryAdapter::new() }
+fn gateway() -> PostgresDashboardQueryAdapter { PostgresDashboardQueryAdapter::new() }
 
 async fn require(user_id: uuid::Uuid) -> laravel::Result<()> {
     access_service::require_permission(user_id, "DASHBOARD", "VIEW")

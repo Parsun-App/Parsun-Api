@@ -4,7 +4,7 @@ use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::entity::user_preferences::UserPreferences;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
 use crate::platform::auth::preferences::domain::valueobjects::supported_language;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
@@ -40,7 +40,7 @@ pub async fn execute<R: UserRepository>(
     user.address = profile.address;
     user.phone = profile.phone;
     let saved = repository.save(&user, false).await?;
-    let preferences = JdbcUserPreferencesRepository::new();
+    let preferences = PostgresUserPreferencesRepository::new();
     if let Some(language) = request.language {
         let current = preferences
             .find_by_user_id(saved.id)

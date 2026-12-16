@@ -12,14 +12,14 @@ use crate::platform::auth::user::application::register::request::register_user_r
 use crate::platform::auth::user::application::register::use_case::register_user_use_case;
 use crate::platform::auth::user::application::update::request::update_own_profile_request::UpdateOwnProfileRequest;
 use crate::platform::auth::user::application::update::use_case::update_own_profile_use_case;
-use crate::platform::auth::user::infrastructure::persistence::adapters::jdbc_user_repository::JdbcUserRepository;
+use crate::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
 fn to_http(error: UserError) -> laravel::Error {
     laravel::Error::new(error.status(), error)
 }
 
-fn repository() -> JdbcUserRepository { JdbcUserRepository::new() }
+fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
 
 pub async fn register(
     Authenticated(user): Authenticated<JwtUser>,

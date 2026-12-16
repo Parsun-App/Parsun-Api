@@ -10,7 +10,7 @@ use crate::catalog::products::application::ports::r#in::sales_product_catalog_qu
 use crate::catalog::products::application::transactions::use_case::GetProductsForTransactionUseCase;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::domain::repository::ProductRepository;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 use crate::shared::dto::PageResponse;
 
 #[derive(Debug, db::FromRow)]
@@ -19,11 +19,11 @@ struct IdRow {
 }
 
 pub struct LocalSalesProductCatalogQuery {
-    repository: JpaProductRepository,
+    repository: PostgresProductRepository,
 }
 
 impl LocalSalesProductCatalogQuery {
-    pub fn new(repository: JpaProductRepository) -> Self {
+    pub fn new(repository: PostgresProductRepository) -> Self {
         Self { repository }
     }
 }
@@ -52,7 +52,7 @@ impl SalesProductCatalogQuery for LocalSalesProductCatalogQuery {
         size: i64,
     ) -> Result<PageResponse<SalesProductCatalogEntry>, ProductError> {
         let use_case =
-            GetProductsForTransactionUseCase::new(JpaProductRepository::new());
+            GetProductsForTransactionUseCase::new(PostgresProductRepository::new());
         let result = use_case
             .execute_single(
                 customer_id,

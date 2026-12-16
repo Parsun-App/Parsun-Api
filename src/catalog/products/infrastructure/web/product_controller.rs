@@ -18,7 +18,7 @@ use crate::catalog::products::application::update::request::UpdateProductRequest
 use crate::catalog::products::application::update::use_case::UpdateProductUseCase;
 use crate::catalog::products::domain::exceptions::ProductError;
 use crate::catalog::products::infrastructure::integration::local_product_file_storage_gateway_adapter::LocalProductFileStorageGatewayAdapter;
-use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 
@@ -55,8 +55,8 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> JpaProductRepository {
-    JpaProductRepository::new()
+fn repository() -> PostgresProductRepository {
+    PostgresProductRepository::new()
 }
 
 fn storage() -> LocalProductFileStorageGatewayAdapter {

@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::email::request::update_user_email_request::UpdateUserEmailRequest;
 use crate::platform::auth::user::application::exceptions::UserError;
@@ -57,7 +57,7 @@ async fn change<R: UserRepository>(
     user.email = new_email;
     user.email_verified = false;
     let saved = repository.save(&user, false).await?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(saved.id)
         .await?
         .map(|preferences| preferences.language)

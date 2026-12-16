@@ -3,15 +3,15 @@ use laravel::http::Json;
 use laravel::prelude::*;
 use uuid::Uuid;
 
-use crate::inventory::warehouses::management::infrastructure::persistence::adapters::jpa_warehouse_repository::JpaWarehouseRepository;
+use crate::inventory::warehouses::management::infrastructure::persistence::adapters::postgres_warehouse_repository::PostgresWarehouseRepository;
 use crate::inventory::warehouses::stock::application::exceptions::StockError;
 use crate::inventory::warehouses::stock::application::movements::response::stock_movement_response::StockMovementResponse;
 use crate::inventory::warehouses::stock::application::movements::response::stock_movements_response::StockMovementsResponse;
 use crate::inventory::warehouses::stock::application::movements::use_case::get_stock_movements_use_case::GetStockMovementsUseCase;
 use crate::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::inventory::warehouses::stock::infrastructure::integration::local_stock_catalog_gateway_adapter::LocalStockCatalogGatewayAdapter;
-use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::jpa_stock_movement_repository::JpaStockMovementRepository;
-use crate::inventory::warehouses::stock::infrastructure::persistence::queries::jdbc_stock_movement_query_adapter::JdbcStockMovementQueryAdapter;
+use crate::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_stock_movement_repository::PostgresStockMovementRepository;
+use crate::inventory::warehouses::stock::infrastructure::persistence::queries::postgres_stock_movement_query_adapter::PostgresStockMovementQueryAdapter;
 use crate::inventory::warehouses::stock::infrastructure::web::stock_movements_query::StockMovementsQuery;
 use crate::inventory::warehouses::stock::infrastructure::web::warehouse_stock_controller::{parse_uuid, to_http};
 use crate::shared::dto::PageResponse;
@@ -32,10 +32,10 @@ pub async fn get_global_movements(
 ) -> laravel::Result<Json<StockMovementsResponse>> {
     let filter = query.to_filter().map_err(to_http)?;
     let use_case = GetStockMovementsUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
-        JdbcStockMovementQueryAdapter::new(),
+        PostgresStockMovementQueryAdapter::new(),
     );
     let response = use_case.execute_filter(filter).await.map_err(to_http)?;
     Ok(Json(response))
@@ -60,10 +60,10 @@ pub async fn get_movements(
         _ => None,
     };
     let use_case = GetStockMovementsUseCase::new(
-        JpaWarehouseRepository::new(),
-        JpaStockMovementRepository::new(),
+        PostgresWarehouseRepository::new(),
+        PostgresStockMovementRepository::new(),
         LocalStockCatalogGatewayAdapter::new(),
-        JdbcStockMovementQueryAdapter::new(),
+        PostgresStockMovementQueryAdapter::new(),
     );
     let response = use_case
         .execute(

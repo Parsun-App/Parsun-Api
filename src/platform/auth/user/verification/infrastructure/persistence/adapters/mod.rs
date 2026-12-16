@@ -1,1 +1,1 @@
-pub mod jdbc_email_verification_store;
+pub mod postgres_email_verification_store;

@@ -1,1 +1,1 @@
-pub mod jdbc_access_repository;
+pub mod postgres_access_repository;

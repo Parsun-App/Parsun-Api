@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::platform::auth::authorization::application::services::access_service;
 use crate::platform::auth::preferences::domain::repository::user_preferences_repository::UserPreferencesRepository;
-use crate::platform::auth::preferences::infrastructure::persistence::adapters::jdbc_user_preferences_repository::JdbcUserPreferencesRepository;
+use crate::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::platform::auth::user::application::exceptions::UserError;
 use crate::platform::auth::user::application::mappers::user_mapper;
@@ -50,7 +50,7 @@ async fn change<R: UserRepository>(
     let raw = request.password.unwrap_or_default();
     user.password_hash = laravel::hash::make(&raw).await?.as_str().to_owned();
     let saved = repository.save(&user, false).await?;
-    let language = JdbcUserPreferencesRepository::new()
+    let language = PostgresUserPreferencesRepository::new()
         .find_by_user_id(saved.id)
         .await?
         .map(|preferences| preferences.language)

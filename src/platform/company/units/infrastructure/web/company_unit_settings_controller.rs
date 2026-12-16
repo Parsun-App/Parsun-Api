@@ -9,10 +9,10 @@ use crate::platform::company::units::application::dto::response::unit_preset_res
 use crate::platform::company::units::application::get::use_case::get_company_units_use_case;
 use crate::platform::company::units::application::update::request::update_company_units_request::UpdateCompanyUnitsRequest;
 use crate::platform::company::units::application::update::use_case::update_company_units_use_case;
-use crate::platform::company::units::infrastructure::persistence::adapters::jpa_company_unit_settings_repository::JpaCompanyUnitSettingsRepository;
+use crate::platform::company::units::infrastructure::persistence::adapters::postgres_company_unit_settings_repository::PostgresCompanyUnitSettingsRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
-fn repository() -> JpaCompanyUnitSettingsRepository { JpaCompanyUnitSettingsRepository::new() }
+fn repository() -> PostgresCompanyUnitSettingsRepository { PostgresCompanyUnitSettingsRepository::new() }
 
 async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {
     access_service::require_permission(user_id, "COMPANY", action)

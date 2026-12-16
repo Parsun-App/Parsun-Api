@@ -1,2 +1,2 @@
-pub mod spring_data_price_type_repository;
-pub use spring_data_price_type_repository::SpringDataPriceTypeRepository;
+pub mod price_type_queries;
+pub use price_type_queries::PriceTypeQueries;

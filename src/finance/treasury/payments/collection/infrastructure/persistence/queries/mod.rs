@@ -1,1 +1,1 @@
-pub mod jpa_payment_method_usage_query;
+pub mod payment_method_usage_query;
