@@ -1,0 +1,262 @@
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use crate::support::auth::{admin_token, operator_token};
+use crate::support::fixtures::{create_category, unique_name};
+
+fn unique_rif() -> String {
+    let digits = (Uuid::new_v4().as_u128() % 100_000_000) as u32;
+    format!("J-{digits:08}-0")
+}
+
+fn unique_code(prefix: &str) -> String {
+    format!("{prefix}{}", &Uuid::new_v4().simple().to_string()[..10])
+}
+
+fn parse_id(raw: &Value) -> Uuid {
+    Uuid::parse_str(raw.as_str().expect("uuid string")).expect("valid uuid")
+}
+
+async fn setup_confirmed_purchase(app: &Application) -> Value {
+    let warehouse = app
+        .post("/api/warehouses")
+        .token(admin_token())
+        .json(json!({
+            "code": unique_code("W"),
+            "name": unique_name("Warehouse"),
+            "address": "Test address"
+        }))
+        .await;
+    warehouse.assert_created();
+    let warehouse_id = warehouse.json()["id"].as_str().expect("id").to_owned();
+
+    let supplier = app
+        .post("/api/suppliers")
+        .token(admin_token())
+        .json(json!({
+            "legalName": unique_name("Supplier"),
+            "type": "JURIDICO",
+            "rif": unique_rif(),
+            "alias": "Supplier",
+            "creditDays": 30,
+            "creditLimit": 100000,
+            "emails": [],
+            "phones": [],
+            "addresses": [{ "address": "Main street", "billing": true, "active": true }]
+        }))
+        .await;
+    supplier.assert_created();
+    let supplier_id = supplier.json()["id"].as_str().expect("id").to_owned();
+
+    let category_id = create_category(app, &unique_name("ReturnCategory")).await;
+    let product = app
+        .post("/api/products")
+        .token(admin_token())
+        .json(json!({
+            "code": unique_code("P"),
+            "name": unique_name("ReturnProduct"),
+            "categoryId": category_id,
+            "baseUnit": "UNIT",
+            "purchasePrice": 8.5
+        }))
+        .await;
+    product.assert_created();
+    let product_id = product.json()["id"].as_str().expect("id").to_owned();
+
+    let purchase = app
+        .post("/api/purchases")
+        .token(admin_token())
+        .json(json!({
+            "supplierId": supplier_id,
+            "paymentType": "CREDIT",
+            "issueDate": "2026-12-01",
+            "lines": [{
+                "productId": product_id,
+                "quantity": 4,
+                "unitCost": 10.0,
+                "warehouseAllocations": [{ "warehouseId": warehouse_id, "quantity": 4 }]
+            }]
+        }))
+        .await;
+    purchase.assert_created();
+    let purchase_id = parse_id(&purchase.json()["id"]);
+    app.put(&format!("/api/purchases/{purchase_id}/confirm"))
+        .token(admin_token())
+        .json(json!({}))
+        .await
+        .assert_ok();
+    let detail = app
+        .get(&format!("/api/purchases/{purchase_id}"))
+        .token(admin_token())
+        .await;
+    detail.assert_ok();
+    detail.json()
+}
+
+fn return_payload(purchase: &Value, quantity: f64, subtotal: f64) -> Value {
+    let line = &purchase["lines"][0];
+    let warehouse_id = line["allocations"][0]["warehouseId"].as_str().expect("warehouse");
+    json!({
+        "purchaseId": purchase["id"].as_str().expect("purchase id"),
+        "returnType": "MANUAL",
+        "reason": "Producto defectuoso",
+        "lines": [{
+            "purchaseLineId": line["id"].as_str().expect("line id"),
+            "productId": line["productId"].as_str().expect("product id"),
+            "quantity": quantity,
+            "unitCost": 10.0,
+            "subtotal": subtotal,
+            "allocations": [{ "warehouseId": warehouse_id, "allocated": quantity }]
+        }]
+    })
+}
+
+#[laravel::test]
+async fn requires_authentication_for_purchase_return_endpoints(app: Application) {
+    let id = Uuid::new_v4();
+    app.get("/api/purchase-returns").await.assert_unauthorized();
+    app.post("/api/purchase-returns")
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.get(&format!("/api/purchase-returns/{id}"))
+        .await
+        .assert_unauthorized();
+    app.delete(&format!("/api/purchase-returns/{id}"))
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test]
+async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
+    let purchase = setup_confirmed_purchase(&app).await;
+    let purchase_id = parse_id(&purchase["id"]);
+
+    let response = app
+        .post("/api/purchase-returns")
+        .token(operator_token())
+        .json(return_payload(&purchase, 4.0, 40.0))
+        .await;
+    response
+        .assert_created()
+        .assert_json_path("purchaseId", purchase_id.to_string())
+        .assert_json_path("returnType", "MANUAL")
+        .assert_json_path("reason", "Producto defectuoso")
+        .assert_json_path("total", 40.0)
+        .assert_json_path("lines.0.quantity", 4.0);
+    let body = response.json();
+    let return_id = parse_id(&body["id"]);
+    assert!(body["returnNumber"].as_str().expect("number").starts_with("PRET-"));
+
+    app.assert_database_has(
+        "purchase_returns",
+        json!({ "id": return_id.to_string(), "purchase_id": purchase_id.to_string(), "total": 40.0 }),
+    )
+    .await;
+    app.assert_database_has(
+        "purchases",
+        json!({ "id": purchase_id.to_string(), "returned_total": 40.0, "return_status": "FULLY_RETURNED" }),
+    )
+    .await;
+
+    app.get(&format!(
+        "/api/purchase-returns?purchaseId={purchase_id}&returnType=MANUAL&search=PRET"
+    ))
+    .token(admin_token())
+    .await
+    .assert_ok()
+    .assert_json_path("totalElements", 1)
+    .assert_json_path("content.0.id", return_id.to_string());
+
+    app.get(&format!("/api/purchase-returns/{return_id}"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("id", return_id.to_string())
+        .assert_json_path("lines.0.productId", purchase["lines"][0]["productId"].as_str().unwrap());
+
+    let detail = app
+        .get(&format!("/api/purchases/{purchase_id}"))
+        .token(admin_token())
+        .await;
+    detail
+        .assert_ok()
+        .assert_json_path("returnedTotal", 40.0)
+        .assert_json_path("lines.0.returnedQuantity", 4.0);
+
+    app.delete(&format!("/api/purchase-returns/{return_id}"))
+        .token(admin_token())
+        .await
+        .assert_no_content();
+    app.assert_database_missing("purchase_returns", json!({ "id": return_id.to_string() }))
+        .await;
+    app.assert_database_has(
+        "purchases",
+        json!({ "id": purchase_id.to_string(), "returned_total": 0.0, "return_status": null }),
+    )
+    .await;
+    app.get(&format!("/api/purchase-returns/{return_id}"))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.get(&format!("/api/purchase-returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.get("/api/purchase-returns/not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn rejects_invalid_purchase_returns(app: Application) {
+    let purchase = setup_confirmed_purchase(&app).await;
+    let purchase_id = parse_id(&purchase["id"]);
+
+    let mut payload = return_payload(&purchase, 4.0, 40.0);
+    payload["reason"] = json!("   ");
+    app.post("/api/purchase-returns")
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_bad_request();
+
+    let mut payload = return_payload(&purchase, 5.0, 50.0);
+    payload["lines"][0]["allocations"][0]["allocated"] = json!(5.0);
+    app.post("/api/purchase-returns")
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_bad_request();
+
+    let mut payload = return_payload(&purchase, 4.0, 40.0);
+    payload["purchaseId"] = json!(Uuid::new_v4().to_string());
+    app.post("/api/purchase-returns")
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_not_found();
+
+    app.delete(&format!("/api/purchase-returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.delete("/api/purchase-returns/not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+
+    // Cancelling the purchase disallows new returns.
+    app.put(&format!("/api/purchases/{purchase_id}/cancel"))
+        .token(admin_token())
+        .json(json!({ "reason": "Cancelada" }))
+        .await
+        .assert_ok();
+    app.post("/api/purchase-returns")
+        .token(admin_token())
+        .json(return_payload(&purchase, 1.0, 10.0))
+        .await
+        .assert_status(409);
+}

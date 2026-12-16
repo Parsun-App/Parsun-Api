@@ -1,0 +1,4 @@
+mod generate_inventory_report_excel;
+mod generate_inventory_report_pdf;
+mod generate_purchase_pdf;
+mod generate_purchases_report_pdf;

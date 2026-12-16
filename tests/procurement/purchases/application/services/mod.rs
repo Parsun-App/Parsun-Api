@@ -1,0 +1,1 @@
+mod purchase_detail_response_assembler;

@@ -1,0 +1,2 @@
+mod purchase_inventory_report_controller;
+mod purchases_report_controller;
