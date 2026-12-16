@@ -1,0 +1,14 @@
+mod address_id;
+mod credit_days;
+mod credit_limit;
+mod customer_alias;
+mod customer_code;
+mod customer_id;
+mod customer_type;
+mod email_address;
+mod email_id;
+mod legal_name;
+mod payment_type;
+mod phone_id;
+mod phone_number;
+mod rif;

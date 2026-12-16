@@ -1,0 +1,13 @@
+mod address_id;
+mod credit_days;
+mod credit_limit;
+mod email_address;
+mod email_id;
+mod legal_name;
+mod phone_id;
+mod phone_number;
+mod rif;
+mod supplier_alias;
+mod supplier_code;
+mod supplier_id;
+mod supplier_type;
