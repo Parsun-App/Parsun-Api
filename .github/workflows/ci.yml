@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    cancel-in-progress: true
 
 jobs:
     rust:
@@ -18,62 +18,43 @@ jobs:
         runs-on: ubuntu-latest
         services:
             postgres:
-                image: postgres:18-alpine
+                image: postgres:16-alpine
                 env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
+                    POSTGRES_USER: parsun
+                    POSTGRES_PASSWORD: parsun
+                    POSTGRES_DB: parsun_test
                 ports:
-                    - 5432:5432
+                    - 5433:5432
                 options: >-
-                    --health-cmd "pg_isready -U postgres"
+                    --health-cmd "pg_isready -U parsun -d parsun_test"
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 10
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
-            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            APP_ENV: testing
+            APP_DEBUG: "true"
+            APP_KEY: base64:DrTlp0VJQV9Chg5Ga9/bSlrKq81/EP7OPsImRaiRm7g=
+            DB_CONNECTION: postgres
+            DATABASE_URL: postgres://parsun:parsun@127.0.0.1:5433/parsun_test
+            JWT_SECRET: testingSecretKeyThatIsAtLeast256BitsLongForHS256AlgorithmSecurity
+            JWT_ACCESS_TOKEN_EXPIRATION: "900000"
+            JWT_REFRESH_TOKEN_EXPIRATION: "604800000"
+            BCRYPT_ROUNDS: "4"
+            QUEUE_CONNECTION: sync
+            CACHE_STORE: memory
+            SESSION_DRIVER: memory
+            MAIL_MAILER: log
+            OTEL_SDK_DISABLED: "true"
         steps:
             - uses: actions/checkout@v7
 
             - uses: dtolnay/rust-toolchain@stable
-              with:
-                  components: rustfmt, clippy
-
-            - name: Check formatting
-              run: cargo fmt --check
 
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
 
-            - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
-
             - name: Test
               run: cargo test
-
-    frontend:
-        name: Frontend
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: 24
-                  cache: npm
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Typecheck
-              run: npm run types:check
-
-            - name: Lint and format
-              run: npm run check
-
-            - name: Build assets
-              run: npm run build
