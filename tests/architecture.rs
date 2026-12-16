@@ -38,10 +38,7 @@ fn source_modules_are_explicitly_declared() {
             .file_name()
             .and_then(|value| value.to_str())
             .expect("file name");
-        if relative == Path::new("main.rs")
-            || relative == Path::new("lib.rs")
-            || file_name == "mod.rs"
-        {
+        if relative == Path::new("main.rs") || relative == Path::new("lib.rs") || file_name == "mod.rs" {
             continue;
         }
         let stem = file_name.trim_end_matches(".rs");
