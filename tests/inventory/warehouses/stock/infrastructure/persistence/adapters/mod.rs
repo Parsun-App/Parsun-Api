@@ -1,0 +1,2 @@
+mod postgres_stock_movement_repository;
+mod postgres_warehouse_stock_repository;

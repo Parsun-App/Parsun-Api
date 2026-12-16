@@ -1,0 +1,1 @@
+mod commercial_catalog_repository_adapter;

@@ -1,0 +1,2 @@
+mod remove_product_photo_use_case;
+mod upload_product_photo_use_case;

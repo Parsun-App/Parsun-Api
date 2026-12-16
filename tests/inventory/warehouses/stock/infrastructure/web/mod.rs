@@ -1,0 +1,4 @@
+mod product_minimum_stock_controller;
+mod stock_movement_controller;
+mod stock_overview_controller;
+mod warehouse_stock_controller;
