@@ -1,0 +1,364 @@
+use laravel::testing::prelude::*;
+use uuid::Uuid;
+
+use crate::support::auth::{admin_token, operator_token};
+use crate::support::fixtures::unique_name;
+use crate::treasury::infrastructure::web::{
+    add_stock, create_customer, create_invoice, create_payment, create_payment_method, create_product, create_warehouse,
+};
+
+async fn payment_fixture(app: &Application) -> (Uuid, Uuid, Uuid, Uuid, Uuid) {
+    let warehouse = create_warehouse(app, "Pay").await;
+    let product = create_product(app, "PayProduct").await;
+    add_stock(app, warehouse, product, 20.0).await;
+    let (customer, _) = create_customer(app, "PayCustomer", false, warehouse).await;
+    let invoice = create_invoice(app, customer, product, warehouse, 2.0, 50.0).await;
+    let method = create_payment_method(app, &unique_name("PayMethod")).await;
+    (warehouse, product, customer, invoice, method)
+}
+
+#[laravel::test]
+async fn requires_authentication_for_payment_endpoints(app: Application) {
+    let id = Uuid::new_v4();
+    app.get("/api/payments").await.assert_unauthorized();
+    app.post("/api/payments").json(json!({})).await.assert_unauthorized();
+    app.get(&format!("/api/payments/{id}")).await.assert_unauthorized();
+    app.post(&format!("/api/payments/{id}/approve"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.post(&format!("/api/payments/{id}/reject"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.put(&format!("/api/payments/{id}"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.delete(&format!("/api/payments/{id}")).await.assert_unauthorized();
+    app.post(&format!("/api/payments/invoices/{id}/pay"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.post(&format!("/api/payments/customers/{id}/pay-all"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.post(&format!("/api/payments/customers/{id}/pay-partial"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test]
+async fn creates_payment_and_persists_pending_status(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let payment = create_payment(&app, customer, invoice, Some(method), 60.0, "PENDING").await;
+    assert_eq!(payment["status"], "PENDING");
+    assert_eq!(payment["customerId"], customer.to_string());
+    assert_eq!(payment["targetInvoiceId"], invoice.to_string());
+    assert_eq!(payment["amount"], 60.0);
+    let id = payment["id"].as_str().unwrap().to_owned();
+    app.assert_database_has("payments", json!({ "id": id, "status": "PENDING", "amount": "60.00" }))
+        .await;
+}
+
+#[laravel::test]
+async fn validates_create_payment_required_fields_and_relations(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let (other_customer, _) =
+        create_customer(&app, "OtherPayCustomer", false, create_warehouse(&app, "Other").await).await;
+
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({}))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": Uuid::new_v4(), "status": "PENDING", "amount": 10.0,
+            "paymentMethodId": method, "paymentDate": "2026-12-16", "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer, "status": "PENDING", "amount": 10.0,
+            "paymentMethodId": method, "paymentDate": "2026-12-16", "targetInvoiceId": Uuid::new_v4()
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": other_customer, "status": "PENDING", "amount": 10.0,
+            "paymentMethodId": method, "paymentDate": "2026-12-16", "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer, "status": "INVALID", "amount": 10.0,
+            "paymentMethodId": method, "paymentDate": "2026-12-16", "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer, "status": "PENDING", "amount": 0.0,
+            "paymentMethodId": method, "paymentDate": "2026-12-16", "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer, "status": "PENDING", "amount": 10.0,
+            "paymentDate": "2026-12-16", "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn lists_and_gets_payments_with_filters(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let payment = create_payment(&app, customer, invoice, Some(method), 35.0, "PENDING").await;
+    let id = payment["id"].as_str().unwrap().to_owned();
+
+    app.get(&format!("/api/payments?customerId={customer}&status=PENDING"))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", id.clone());
+
+    app.get(&format!("/api/payments/{id}"))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("id", id)
+        .assert_json_path("status", "PENDING");
+
+    app.get(&format!("/api/payments/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+    app.get("/api/payments/not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn approves_pending_payment_and_marks_invoice_paid(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let payment = create_payment(&app, customer, invoice, Some(method), 100.0, "PENDING").await;
+    let id = payment["id"].as_str().unwrap();
+
+    app.post(&format!("/api/payments/{id}/approve"))
+        .token(operator_token())
+        .json(json!({}))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/{id}/reject"))
+        .token(operator_token())
+        .json(json!({ "reason": " " }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/payments/{id}/approve"))
+        .token(operator_token())
+        .json(json!({ "reason": "Verified transfer" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "APPLIED")
+        .assert_json_path("appliedAmount", 100.0)
+        .assert_json_path("verifiedByName", "operator@parsun.local");
+
+    app.assert_database_has("payments", json!({ "id": id, "status": "APPLIED" }))
+        .await;
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+
+    app.post(&format!("/api/payments/{id}/approve"))
+        .token(operator_token())
+        .json(json!({ "reason": "Again" }))
+        .await
+        .assert_status(409);
+    app.post(&format!("/api/payments/{}/approve", Uuid::new_v4()))
+        .token(operator_token())
+        .json(json!({ "reason": "Missing" }))
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn rejects_pending_payment_and_records_reason(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let payment = create_payment(&app, customer, invoice, Some(method), 40.0, "PENDING").await;
+    let id = payment["id"].as_str().unwrap();
+
+    app.post(&format!("/api/payments/{id}/reject"))
+        .token(operator_token())
+        .json(json!({ "reason": "Invalid receipt" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "REJECTED")
+        .assert_json_path("cancelledReason", "Invalid receipt");
+
+    app.assert_database_has("payments", json!({ "id": id, "status": "REJECTED" }))
+        .await;
+    app.post(&format!("/api/payments/{id}/reject"))
+        .token(operator_token())
+        .json(json!({ "reason": "Again" }))
+        .await
+        .assert_status(409);
+}
+
+#[laravel::test]
+async fn updates_and_deletes_payment(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let payment = create_payment(&app, customer, invoice, Some(method), 20.0, "PENDING").await;
+    let id = payment["id"].as_str().unwrap();
+
+    app.put(&format!("/api/payments/{id}"))
+        .token(admin_token())
+        .json(json!({ "referenceNumber": "UPDATED-REF", "notes": "Changed", "paymentDate": "2026-12-17" }))
+        .await
+        .assert_ok()
+        .assert_json_path("referenceNumber", "UPDATED-REF")
+        .assert_json_path("notes", "Changed")
+        .assert_json_path("paymentDate", "2026-12-17");
+
+    app.put(&format!("/api/payments/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .json(json!({ "notes": "Missing" }))
+        .await
+        .assert_bad_request();
+
+    app.delete(&format!("/api/payments/{id}"))
+        .token(admin_token())
+        .await
+        .assert_no_content();
+    app.get(&format!("/api/payments/{id}"))
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+    app.delete(&format!("/api/payments/{id}"))
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn pays_invoice_fully_and_marks_it_paid(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+
+    app.post(&format!("/api/payments/invoices/{}/pay", Uuid::new_v4()))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16" }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({ "paymentDate": "2026-12-16" }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16", "amount": 0.0 }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "referenceNumber": "INV-PAY-1"
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED")
+        .assert_json_path("requiresValidation", true);
+
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+    app.assert_database_has(
+        "payments",
+        json!({ "customer_id": customer.to_string(), "status": "APPLIED" }),
+    )
+    .await;
+}
+
+#[laravel::test]
+async fn pays_all_and_partial_customer_debt_with_validation(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+
+    app.post(&format!("/api/payments/customers/{}/pay-all", Uuid::new_v4()))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16" }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/customers/{customer}/pay-all"))
+        .token(operator_token())
+        .json(json!({ "paymentDate": "2026-12-16" }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/customers/{customer}/pay-all"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/payments/customers/{customer}/pay-all"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16" }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED");
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+
+    // A second pay-all against a customer without debt is rejected.
+    app.post(&format!("/api/payments/customers/{customer}/pay-all"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16" }))
+        .await
+        .assert_bad_request();
+
+    // Partial payment on a fresh invoice.
+    let invoice2 = create_invoice(&app, customer, _p, _w, 2.0, 50.0).await;
+    app.post(&format!("/api/payments/customers/{customer}/pay-partial"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16", "amount": 0.0 }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/customers/{customer}/pay-partial"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16", "amount": 500.0 }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/payments/customers/{customer}/pay-partial"))
+        .token(operator_token())
+        .json(json!({ "paymentMethodId": method, "paymentDate": "2026-12-16", "amount": 25.0 }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED");
+    app.assert_database_has(
+        "invoices",
+        json!({ "id": invoice2.to_string(), "status": "PARTIALLY_PAID" }),
+    )
+    .await;
+}

@@ -1,0 +1,2 @@
+pub mod accounts_receivable_report_pdf_generator;
+pub mod collections_report_pdf_generator;

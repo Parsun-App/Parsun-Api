@@ -1,0 +1,159 @@
+use laravel::testing::prelude::*;
+use uuid::Uuid;
+
+use crate::infrastructure::web::{create_customer, create_warehouse, login_customer, portal_fixture};
+use crate::support::auth::admin_token;
+
+#[laravel::test]
+async fn order_endpoints_require_portal_customer(app: Application) {
+    let id = Uuid::new_v4();
+    app.get("/api/portal/orders").await.assert_unauthorized();
+    app.post("/api/portal/orders")
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.get(&format!("/api/portal/orders/{id}")).await.assert_unauthorized();
+    app.put(&format!("/api/portal/orders/{id}"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.patch(&format!("/api/portal/orders/{id}/confirm"))
+        .await
+        .assert_unauthorized();
+    app.patch(&format!("/api/portal/orders/{id}/cancel"))
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.get("/api/portal/orders")
+        .token(admin_token())
+        .await
+        .assert_forbidden();
+}
+
+#[laravel::test]
+async fn creates_lists_updates_and_cancels_customer_draft_order(app: Application) {
+    let fixture = portal_fixture(&app, "Order").await;
+    let line = json!({
+        "lines": [{ "productId": fixture.product, "quantity": 2.0, "unitPrice": 25.0 }],
+        "notes": "Portal order"
+    });
+
+    app.post("/api/portal/orders")
+        .token(fixture.token.clone())
+        .json(json!({ "lines": [], "notes": null }))
+        .await
+        .assert_bad_request();
+    app.post("/api/portal/orders")
+        .token(fixture.token.clone())
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 0.0, "unitPrice": 25.0 }]
+        }))
+        .await
+        .assert_bad_request();
+
+    let created = app
+        .post("/api/portal/orders")
+        .token(fixture.token.clone())
+        .json(line.clone())
+        .await;
+    created
+        .assert_created()
+        .assert_json_path("status", "CUSTOMER_DRAFT")
+        .assert_json_path("subtotal", 50.0);
+    let order_id = created.json()["id"].as_str().unwrap().to_owned();
+
+    app.get("/api/portal/orders")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", order_id.clone());
+    app.get("/api/portal/orders/summary")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("pendingCount", 1)
+        .assert_json_path("totalAmount", 50.0);
+    app.get(&format!("/api/portal/orders/{order_id}"))
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("id", order_id.clone());
+
+    app.put(&format!("/api/portal/orders/{order_id}"))
+        .token(fixture.token.clone())
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 3.0, "unitPrice": 25.0 }],
+            "notes": "Updated order"
+        }))
+        .await
+        .assert_ok()
+        .assert_json_path("subtotal", 75.0);
+
+    app.patch(&format!("/api/portal/orders/{order_id}/confirm"))
+        .token(fixture.token.clone())
+        .await
+        .assert_status(409);
+
+    app.patch(&format!("/api/portal/orders/{order_id}/cancel"))
+        .token(fixture.token.clone())
+        .json(json!({ "reason": " " }))
+        .await
+        .assert_bad_request();
+    app.patch(&format!("/api/portal/orders/{order_id}/cancel"))
+        .token(fixture.token.clone())
+        .json(json!({ "reason": "Customer changed mind" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "CANCELLED");
+
+    app.put(&format!("/api/portal/orders/{order_id}"))
+        .token(fixture.token.clone())
+        .json(line)
+        .await
+        .assert_bad_request();
+    app.get(&format!("/api/portal/orders/{}", Uuid::new_v4()))
+        .token(fixture.token.clone())
+        .await
+        .assert_not_found();
+    app.get("/api/portal/orders/not-a-uuid")
+        .token(fixture.token)
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn forbids_operating_another_customers_order(app: Application) {
+    let fixture = portal_fixture(&app, "OrderOwner").await;
+    let created = app
+        .post("/api/portal/orders")
+        .token(fixture.token)
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 1.0, "unitPrice": 25.0 }]
+        }))
+        .await;
+    created.assert_created();
+    let order_id = created.json()["id"].as_str().unwrap().to_owned();
+
+    let warehouse = create_warehouse(&app, "OrderOther").await;
+    let (_other, other_rif) = create_customer(&app, "OrderOtherCustomer", true, &[warehouse]).await;
+    let session = login_customer(&app, &other_rif).await;
+    let other_token = session["accessToken"].as_str().unwrap().to_owned();
+
+    app.get(&format!("/api/portal/orders/{order_id}"))
+        .token(other_token.clone())
+        .await
+        .assert_forbidden();
+    app.put(&format!("/api/portal/orders/{order_id}"))
+        .token(other_token.clone())
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 1.0, "unitPrice": 25.0 }]
+        }))
+        .await
+        .assert_forbidden();
+    app.patch(&format!("/api/portal/orders/{order_id}/cancel"))
+        .token(other_token)
+        .json(json!({ "reason": "Not mine" }))
+        .await
+        .assert_forbidden();
+}
