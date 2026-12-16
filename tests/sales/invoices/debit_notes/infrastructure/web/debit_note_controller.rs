@@ -1,0 +1,203 @@
+use laravel::testing::prelude::*;
+use serde_json::Value;
+use uuid::Uuid;
+
+use crate::invoices::{SalesFixture, create_confirmed_credit_invoice, create_draft_invoice, create_sales_fixture};
+use crate::support::auth::{admin_token, operator_token};
+
+async fn create_debit_note(app: &Application, fixture: &SalesFixture, invoice: &Value, amount: f64) -> Value {
+    let response = app
+        .post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": invoice["id"].as_str().expect("invoice id"),
+            "amount": amount,
+            "reason": "Additional charge"
+        }))
+        .await;
+    response.assert_created();
+    response.json()
+}
+
+#[laravel::test]
+async fn requires_authentication_for_debit_note_endpoints(app: Application) {
+    let id = Uuid::new_v4();
+    app.post("/api/debit-notes").json(json!({})).await.assert_unauthorized();
+    app.get("/api/debit-notes").await.assert_unauthorized();
+    app.get(&format!("/api/debit-notes/{id}")).await.assert_unauthorized();
+    app.delete(&format!("/api/debit-notes/{id}"))
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test]
+async fn creates_debit_note_and_updates_invoice_detail(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    let response = app
+        .post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": invoice_id,
+            "amount": 7.0,
+            "reason": "Additional charge"
+        }))
+        .await;
+    response
+        .assert_created()
+        .assert_json_path("amount", 7.0)
+        .assert_json_path("invoiceId", invoice_id)
+        .assert_json_path("customerId", fixture.customer_id.to_string());
+    let body = response.json();
+    assert!(body["noteNumber"].as_str().unwrap_or("").starts_with("DN-"));
+    let note_id = body["id"].as_str().expect("note id").to_owned();
+
+    app.assert_database_has(
+        "debit_notes",
+        json!({ "id": note_id, "invoice_id": invoice_id, "amount": 7 }),
+    )
+    .await;
+    app.assert_database_has("invoices", json!({ "id": invoice_id, "status": "PENDING_PAYMENT" }))
+        .await;
+
+    let detail = app
+        .get(&format!("/api/invoices/{invoice_id}"))
+        .token(admin_token())
+        .await;
+    detail
+        .assert_ok()
+        .assert_json_path("debitApplied", 7.0)
+        .assert_json_path("total", 27.0)
+        .assert_json_count_at("notesList", 1);
+}
+
+#[laravel::test]
+async fn rejects_invalid_debit_notes(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    app.post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": invoice_id,
+            "amount": -1.0,
+            "reason": "Invalid"
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": invoice_id,
+            "amount": 5.0,
+            "reason": " "
+        }))
+        .await
+        .assert_bad_request();
+    app.post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": Uuid::new_v4(),
+            "amount": 5.0,
+            "reason": "Missing invoice"
+        }))
+        .await
+        .assert_bad_request();
+
+    let draft = create_draft_invoice(&app, &fixture, "CREDIT").await;
+    app.put(&format!(
+        "/api/invoices/{}/cancel",
+        draft["id"].as_str().expect("draft id")
+    ))
+    .token(admin_token())
+    .json(json!({ "reason": "Cancel" }))
+    .await
+    .assert_ok();
+    app.post("/api/debit-notes")
+        .token(admin_token())
+        .json(json!({
+            "customerId": fixture.customer_id,
+            "invoiceId": draft["id"],
+            "amount": 5.0,
+            "reason": "Cancelled invoice"
+        }))
+        .await
+        .assert_status(409);
+}
+
+#[laravel::test]
+async fn lists_and_gets_debit_notes(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let note = create_debit_note(&app, &fixture, &invoice, 7.0).await;
+    let note_id = note["id"].as_str().expect("note id");
+    let search = fixture.customer_name.replace(' ', "%20");
+
+    app.get(&format!("/api/debit-notes?search={search}"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", note_id)
+        .assert_json_path("content.0.customerName", fixture.customer_name.clone())
+        .assert_json_path("content.0.invoiceNumber", invoice["invoiceNumber"].clone());
+
+    app.get(&format!("/api/debit-notes?customerId={}", fixture.customer_id))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1);
+
+    app.get(&format!("/api/debit-notes/{note_id}"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("id", note_id)
+        .assert_json_path("noteNumber", note["noteNumber"].clone())
+        .assert_json_path("customerName", fixture.customer_name.clone())
+        .assert_json_path("invoiceNumber", invoice["invoiceNumber"].clone());
+
+    app.get(&format!("/api/debit-notes/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+    app.get("/api/debit-notes/not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn deletes_debit_note_and_recalculates_invoice(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+    let note = create_debit_note(&app, &fixture, &invoice, 7.0).await;
+    let note_id = note["id"].as_str().expect("note id");
+
+    app.delete(&format!("/api/debit-notes/{note_id}"))
+        .token(operator_token())
+        .await
+        .assert_no_content();
+    app.assert_database_missing("debit_notes", json!({ "id": note_id }))
+        .await;
+    app.assert_database_has("invoices", json!({ "id": invoice_id, "status": "PENDING_PAYMENT" }))
+        .await;
+
+    app.delete(&format!("/api/debit-notes/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+    app.delete("/api/debit-notes/not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
