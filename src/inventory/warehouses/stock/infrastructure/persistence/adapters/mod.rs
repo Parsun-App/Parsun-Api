@@ -1,0 +1,2 @@
+pub mod jpa_stock_movement_repository;
+pub mod jpa_warehouse_stock_repository;

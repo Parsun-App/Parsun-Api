@@ -1,0 +1,2 @@
+pub mod repository_purchase_product_catalog_query;
+pub mod repository_stock_catalog_query;

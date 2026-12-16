@@ -1,0 +1,6 @@
+pub mod purchase_inventory_report_excel_port;
+pub mod purchase_inventory_report_pdf_port;
+pub mod purchase_inventory_report_query_gateway;
+pub mod purchase_pdf_port;
+pub mod purchase_report_query_gateway;
+pub mod purchases_report_pdf_port;

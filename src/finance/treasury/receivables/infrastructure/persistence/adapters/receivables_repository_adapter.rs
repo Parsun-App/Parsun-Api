@@ -1,0 +1,651 @@
+use laravel::db::{self, AssertSqlSafe};
+use laravel::numeric::Decimal;
+use uuid::Uuid;
+
+use crate::finance::treasury::shared::error::FinanceResult;
+use crate::finance::treasury::receivables::application::customer_debt::use_case::customer_debt_action::CustomerDebtAction;
+use crate::finance::treasury::receivables::application::dto::response::customer_debt_list_response::CustomerDebtListResponse;
+use crate::finance::treasury::receivables::application::dto::response::customer_debt_summary_response::CustomerDebtSummaryResponse;
+use crate::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::CustomerInvoiceDebtResponse;
+use crate::finance::treasury::receivables::application::dto::response::pending_payment_response::PendingPaymentResponse;
+use crate::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
+use crate::finance::treasury::receivables::application::ports::out::model::accounts_receivable_row::AccountsReceivableRow;
+use crate::finance::treasury::shared::utils::current_timestamp;
+use crate::shared::dto::PageResponse;
+
+fn to_f64(value: &Decimal) -> f64 {
+    value.to_f64().unwrap_or(0.0)
+}
+
+const INVOICE_SUMS: &str = "LEFT JOIN (
+        SELECT p_allocs.invoice_id, SUM(p_allocs.allocated_amount) AS total_paid
+        FROM payment_allocations p_allocs
+        GROUP BY p_allocs.invoice_id
+    ) pa ON i.id = pa.invoice_id
+    LEFT JOIN (
+        SELECT cn2.invoice_id, SUM(cn2.amount) AS total_credit
+        FROM credit_notes cn2
+        GROUP BY cn2.invoice_id
+    ) cn ON cn.invoice_id = i.id
+    LEFT JOIN (
+        SELECT dn2.invoice_id, SUM(dn2.amount) AS total_debit
+        FROM debit_notes dn2
+        GROUP BY dn2.invoice_id
+    ) dn ON dn.invoice_id = i.id";
+
+const BALANCE_EXPR: &str = "(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0))";
+
+#[derive(Clone, Default)]
+pub struct ReceivablesRepositoryAdapter;
+
+impl ReceivablesRepositoryAdapter {
+    pub fn new() -> Self { Self }
+
+    pub async fn find_summary(&self) -> FinanceResult<ReceivablesSummaryResponse> {
+        let connection = db::default_connection()?;
+        let total_debt: Decimal = connection
+            .query(AssertSqlSafe(format!(
+                "SELECT COALESCE(SUM({BALANCE_EXPR}), 0) FROM invoices i {INVOICE_SUMS}
+                 WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                   AND {BALANCE_EXPR} > 0"
+            )))
+            .scalar::<Decimal>()
+            .await?
+            .unwrap_or_else(|| Decimal::from(0));
+        let customers_with_debt: i64 = connection
+            .query(AssertSqlSafe(format!(
+                "SELECT COUNT(DISTINCT i.customer_id) FROM invoices i {INVOICE_SUMS}
+                 WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                   AND {BALANCE_EXPR} > 0"
+            )))
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let invoices_with_debt: i64 = connection
+            .query(AssertSqlSafe(format!(
+                "SELECT COUNT(DISTINCT i.id) FROM invoices i {INVOICE_SUMS}
+                 WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                   AND {BALANCE_EXPR} > 0"
+            )))
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let pending_validation: Decimal = connection
+            .query(AssertSqlSafe(
+                "SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.status = 'PENDING_APPROVAL'".to_string(),
+            ))
+            .scalar::<Decimal>()
+            .await?
+            .unwrap_or_else(|| Decimal::from(0));
+        let total_customer_balance: Decimal = connection
+            .query(AssertSqlSafe(
+                "SELECT COALESCE(SUM(total_balance), 0) FROM customer_balances".to_string(),
+            ))
+            .scalar::<Decimal>()
+            .await?
+            .unwrap_or_else(|| Decimal::from(0));
+        #[derive(Debug, db::FromRow)]
+        struct BreakdownRow {
+            overdue_debt: Decimal,
+            overdue_invoices: i64,
+            overdue_customers: i64,
+            current_debt: Decimal,
+            current_invoices: i64,
+            current_customers: i64,
+        }
+        let breakdown: Option<BreakdownRow> = connection
+            .query(AssertSqlSafe(format!(
+                "SELECT
+                    COALESCE(SUM(CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.balance ELSE 0 END), 0) AS overdue_debt,
+                    COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.id END) AS overdue_invoices,
+                    COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.customer_id END) AS overdue_customers,
+                    COALESCE(SUM(CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.balance ELSE 0 END), 0) AS current_debt,
+                    COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.id END) AS current_invoices,
+                    COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.customer_id END) AS current_customers
+                 FROM (
+                    SELECT i.id AS id, i.customer_id AS customer_id, i.due_date AS due_date,
+                        {BALANCE_EXPR} AS balance
+                    FROM invoices i {INVOICE_SUMS}
+                    WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                 ) b WHERE b.balance > 0"
+            )))
+            .select_one_as()
+            .await?;
+        let breakdown = breakdown.unwrap_or(BreakdownRow {
+            overdue_debt: Decimal::from(0),
+            overdue_invoices: 0,
+            overdue_customers: 0,
+            current_debt: Decimal::from(0),
+            current_invoices: 0,
+            current_customers: 0,
+        });
+        Ok(ReceivablesSummaryResponse {
+            total_debt: to_f64(&total_debt),
+            total_customers_with_debt: customers_with_debt,
+            total_invoices_with_debt: invoices_with_debt,
+            total_pending_validation_amount: to_f64(&pending_validation),
+            total_customer_balance: to_f64(&total_customer_balance),
+            overdue_debt: to_f64(&breakdown.overdue_debt),
+            overdue_invoices_count: breakdown.overdue_invoices,
+            overdue_customers_count: breakdown.overdue_customers,
+            current_debt: to_f64(&breakdown.current_debt),
+            current_invoices_count: breakdown.current_invoices,
+            current_customers_count: breakdown.current_customers,
+            calculated_at: current_timestamp().await?,
+        })
+    }
+
+    pub async fn find_customers_with_debt(
+        &self,
+        search: Option<String>,
+        page: i64,
+        size: i64,
+        sort: Option<String>,
+        action: Option<CustomerDebtAction>,
+    ) -> FinanceResult<PageResponse<CustomerDebtListResponse>> {
+        let search_blank = search.as_deref().map(str::trim).filter(|value| !value.is_empty());
+        let pattern = search_blank.map(|value| format!("%{value}%"));
+        let mut query_sql = format!(
+            "SELECT c.id, c.legal_name, c.rif,
+                COALESCE(d.total_debt, 0) AS total_debt,
+                COALESCE(pending.pending_amount, 0) AS pending_amount,
+                COALESCE(d.invoice_count, 0) AS invoice_count,
+                to_char(d.oldest_invoice_date, 'YYYY-MM-DD') AS oldest_invoice_date,
+                c.credit_limit,
+                GREATEST(c.credit_limit - COALESCE(d.total_debt, 0) + COALESCE(cb.total_balance, 0), 0) AS available_credit,
+                COALESCE(cb.total_balance, 0) AS customer_balance
+             FROM customers c
+             LEFT JOIN customer_balances cb ON cb.customer_id = c.id
+             LEFT JOIN (
+                SELECT i.customer_id,
+                    SUM(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                        - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS total_debt,
+                    COUNT(DISTINCT i.id) AS invoice_count,
+                    MIN(i.due_date) AS oldest_invoice_date
+                FROM invoices i {INVOICE_SUMS}
+                WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                GROUP BY i.customer_id
+             ) d ON d.customer_id = c.id
+             LEFT JOIN (
+                SELECT customer_id, SUM(amount) AS pending_amount
+                FROM payments WHERE status IN ('PENDING_APPROVAL', 'DRAFT')
+                GROUP BY customer_id
+             ) pending ON pending.customer_id = c.id
+             WHERE ($1::text IS NULL OR c.legal_name ILIKE $1 OR c.rif ILIKE $1)",
+        );
+        if let Some(action) = action {
+            match action {
+                CustomerDebtAction::PayAll | CustomerDebtAction::PayPartial => {
+                    query_sql.push_str(" AND COALESCE(d.total_debt, 0) > 0");
+                }
+                CustomerDebtAction::Refund => {
+                    query_sql.push_str(" AND COALESCE(cb.total_balance, 0) > 0");
+                }
+            }
+        }
+        let order = customer_order(sort.as_deref());
+        let query_without_order = query_sql.clone();
+        query_sql.push_str(&format!(" ORDER BY {order} LIMIT $2 OFFSET $3"));
+        let connection = db::default_connection()?;
+        let total: i64 = if action.is_some() {
+            let count_sql = format!("SELECT COUNT(*) FROM ({query_without_order}) eligible_customers");
+            connection
+                .query(AssertSqlSafe(count_sql))
+                .bind(pattern.clone())
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0)
+        } else if let Some(pattern) = pattern.clone() {
+            connection
+                .query(AssertSqlSafe(
+                    "SELECT COUNT(*) FROM customers c WHERE c.legal_name ILIKE $1 OR c.rif ILIKE $1".to_string(),
+                ))
+                .bind(pattern)
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0)
+        } else {
+            connection
+                .query(AssertSqlSafe("SELECT COUNT(*) FROM customers".to_string()))
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0)
+        };
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            id: Uuid,
+            legal_name: String,
+            rif: String,
+            total_debt: Decimal,
+            pending_amount: Decimal,
+            invoice_count: i64,
+            oldest_invoice_date: Option<String>,
+            credit_limit: Decimal,
+            available_credit: Decimal,
+            customer_balance: Decimal,
+        }
+        let offset = page * size;
+        let rows: Vec<Row> = connection
+            .query(AssertSqlSafe(query_sql))
+            .bind(pattern)
+            .bind(size)
+            .bind(offset)
+            .select_as()
+            .await?;
+        let content = rows
+            .into_iter()
+            .map(|row| CustomerDebtListResponse {
+                customer_id: row.id,
+                customer_name: row.legal_name,
+                customer_rif: row.rif,
+                total_debt: to_f64(&row.total_debt),
+                pending_payments_amount: to_f64(&row.pending_amount),
+                pending_invoices_count: row.invoice_count,
+                oldest_invoice_date: row.oldest_invoice_date,
+                credit_limit: to_f64(&row.credit_limit),
+                available_credit: to_f64(&row.available_credit),
+                customer_balance: to_f64(&row.customer_balance),
+            })
+            .collect();
+        Ok(PageResponse::new(content, total, size, page))
+    }
+
+    pub async fn find_customer_debt(&self, customer_id: Uuid) -> FinanceResult<CustomerDebtSummaryResponse> {
+        let connection = db::default_connection()?;
+        #[derive(Debug, db::FromRow)]
+        struct ProfileRow {
+            legal_name: String,
+            rif: String,
+            credit_limit: Decimal,
+            balance: Decimal,
+            phone: Option<String>,
+            email: Option<String>,
+        }
+        let profile: Option<ProfileRow> = connection
+            .query(AssertSqlSafe(
+                "SELECT c.legal_name, c.rif, c.credit_limit,
+                    COALESCE(cb.total_balance, 0) AS balance,
+                    (SELECT ph.phone FROM customer_phones ph WHERE ph.customer_id = c.id LIMIT 1) AS phone,
+                    (SELECT em.email FROM customer_emails em WHERE em.customer_id = c.id LIMIT 1) AS email
+                 FROM customers c LEFT JOIN customer_balances cb ON cb.customer_id = c.id
+                 WHERE c.id = $1".to_string(),
+            ))
+            .bind(customer_id)
+            .select_one_as()
+            .await?;
+        #[derive(Debug, db::FromRow)]
+        struct DebtRow {
+            total_debt: Decimal,
+            invoice_count: i64,
+        }
+        let debt: DebtRow = connection
+            .query(AssertSqlSafe(format!(
+                "SELECT COALESCE(SUM({BALANCE_EXPR}), 0) AS total_debt, COUNT(*) AS invoice_count
+                 FROM invoices i {INVOICE_SUMS}
+                 WHERE i.customer_id = $1 AND i.status NOT IN ('CANCELLED', 'DRAFT')
+                   AND i.status <> 'FULLY_RETURNED' AND {BALANCE_EXPR} > 0"
+            )))
+            .bind(customer_id)
+            .select_one_as()
+            .await?
+            .unwrap_or(DebtRow { total_debt: Decimal::from(0), invoice_count: 0 });
+        let total_debt = debt.total_debt;
+        let credit_limit = profile.as_ref().map(|row| row.credit_limit.clone()).unwrap_or_else(|| Decimal::from(0));
+        let mut available_debt = if profile.is_some() {
+            credit_limit.clone() - total_debt.clone()
+        } else {
+            Decimal::from(0)
+        };
+        if available_debt < Decimal::from(0) {
+            available_debt = Decimal::from(0);
+        }
+        let customer_balance = profile
+            .as_ref()
+            .map(|row| row.balance.clone())
+            .unwrap_or_else(|| Decimal::from(0));
+        let available_credit = available_debt.clone() + customer_balance.clone();
+        Ok(CustomerDebtSummaryResponse {
+            customer_id,
+            customer_name: profile.as_ref().map(|row| row.legal_name.clone()),
+            customer_rif: profile.as_ref().map(|row| row.rif.clone()),
+            customer_phone: profile.as_ref().and_then(|row| row.phone.clone()),
+            customer_email: profile.as_ref().and_then(|row| row.email.clone()),
+            total_debt: to_f64(&total_debt),
+            pending_payments_amount: 0.0,
+            available_debt: to_f64(&available_debt),
+            credit_limit: to_f64(&credit_limit),
+            available_credit: to_f64(&available_credit),
+            customer_balance: to_f64(&customer_balance),
+            invoices_with_debt: debt.invoice_count,
+            pending_payments_count: 0,
+        })
+    }
+
+    pub async fn find_customer_invoices(
+        &self,
+        customer_id: Uuid,
+        search: Option<String>,
+        status: Option<String>,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<CustomerInvoiceDebtResponse>> {
+        let pattern = search
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| format!("%{value}%"));
+        let status_value = status.filter(|value| !value.trim().is_empty());
+        let mut where_cond = String::from("i.customer_id = $1");
+        match status_value.as_deref() {
+            Some("RETURNED") => where_cond.push_str(" AND i.status = 'FULLY_RETURNED'"),
+            Some("CANCELLED") => where_cond.push_str(" AND i.status = 'CANCELLED'"),
+            Some("PARTIAL_RETURN") => where_cond.push_str(
+                " AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED' AND i.return_status = 'PARTIAL'",
+            ),
+            Some(value) => {
+                where_cond.push_str(" AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED'");
+                match value {
+                    "PENDING" => where_cond.push_str(&format!(" AND i.status IN ('PENDING_PAYMENT') AND {BALANCE_EXPR} > 0")),
+                    "PARTIAL" => where_cond.push_str(&format!(
+                        " AND i.status IN ('PARTIALLY_PAID', 'PENDING_PAYMENT') AND {BALANCE_EXPR} > 0 AND {BALANCE_EXPR} < i.subtotal"
+                    )),
+                    "PAID" => where_cond.push_str(" AND i.status = 'PAID'"),
+                    "OVERDUE" => where_cond.push_str(&format!(" AND i.due_date < CURRENT_DATE AND {BALANCE_EXPR} > 0")),
+                    "CURRENT" => where_cond.push_str(&format!(" AND i.due_date >= CURRENT_DATE AND {BALANCE_EXPR} > 0")),
+                    _ => where_cond.push_str(&format!(" AND {BALANCE_EXPR} > 0")),
+                }
+            }
+            None => where_cond.push_str(&format!(" AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED' AND {BALANCE_EXPR} > 0")),
+        }
+        where_cond.push_str(" AND ($2::text IS NULL OR i.invoice_number ILIKE $2)");
+        let connection = db::default_connection()?;
+        let count_sql = format!(
+            "SELECT COUNT(DISTINCT i.id) FROM invoices i {INVOICE_SUMS} WHERE {where_cond}"
+        );
+        let total: i64 = connection
+            .query(AssertSqlSafe(count_sql))
+            .bind(customer_id)
+            .bind(pattern.clone())
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let data_sql = format!(
+            "SELECT i.id, i.invoice_number, i.status,
+                to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
+                to_char(i.created_at, 'YYYY-MM-DD') AS invoice_date,
+                i.subtotal,
+                COALESCE(i.returned_total, 0) AS returned_total,
+                COALESCE(pa.total_paid, 0) AS total_paid,
+                COALESCE(cn.total_credit, 0) AS credit_applied,
+                COALESCE(dn.total_debit, 0) AS debit_applied,
+                (i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS total,
+                {BALANCE_EXPR} AS balance,
+                p_all.payment_id AS pending_payment_id,
+                p_all.payment_status AS pending_payment_status
+             FROM invoices i {INVOICE_SUMS}
+             LEFT JOIN (
+                SELECT DISTINCT ON (pa2.invoice_id) pa2.invoice_id, pa2.payment_id, 'APPLIED' AS payment_status
+                FROM payment_allocations pa2
+                JOIN payments p2 ON p2.id = pa2.payment_id
+                WHERE p2.status = 'APPLIED'
+                ORDER BY pa2.invoice_id
+             ) p_all ON p_all.invoice_id = i.id
+             WHERE {where_cond}
+             ORDER BY i.created_at DESC LIMIT $3 OFFSET $4"
+        );
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            id: Uuid,
+            invoice_number: String,
+            status: String,
+            due_date: Option<String>,
+            invoice_date: Option<String>,
+            subtotal: Decimal,
+            returned_total: Decimal,
+            total_paid: Decimal,
+            credit_applied: Decimal,
+            debit_applied: Decimal,
+            total: Decimal,
+            balance: Decimal,
+            pending_payment_id: Option<Uuid>,
+            pending_payment_status: Option<String>,
+        }
+        let offset = page * size;
+        let rows: Vec<Row> = connection
+            .query(AssertSqlSafe(data_sql))
+            .bind(customer_id)
+            .bind(pattern)
+            .bind(size)
+            .bind(offset)
+            .select_as()
+            .await?;
+        let content = rows
+            .into_iter()
+            .map(|row| CustomerInvoiceDebtResponse {
+                invoice_id: row.id,
+                invoice_number: row.invoice_number,
+                status: row.status,
+                invoice_date: row.invoice_date,
+                due_date: row.due_date,
+                subtotal: to_f64(&row.subtotal),
+                returned_total: to_f64(&row.returned_total),
+                total_paid: to_f64(&row.total_paid),
+                credit_applied: to_f64(&row.credit_applied),
+                debit_applied: to_f64(&row.debit_applied),
+                total: to_f64(&row.total),
+                balance: to_f64(&row.balance),
+                pending_payment_id: row.pending_payment_id,
+                pending_payment_status: row.pending_payment_status,
+            })
+            .collect();
+        Ok(PageResponse::new(content, total, size, page))
+    }
+
+    pub async fn find_payment_history(&self, search: Option<String>, page: i64, size: i64) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        self.find_payments(None, None, search, page, size).await
+    }
+
+    pub async fn find_customer_payment_history(&self, customer_id: Uuid, invoice_id: Option<Uuid>, page: i64, size: i64) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        self.find_payments(Some(customer_id), invoice_id, None, page, size).await
+    }
+
+    async fn find_payments(
+        &self,
+        customer_id: Option<Uuid>,
+        invoice_id: Option<Uuid>,
+        search: Option<String>,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        let pattern = search
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| format!("%{value}%"));
+        let where_sql = "WHERE ($1::uuid IS NULL OR p.customer_id = $1)
+            AND ($2::uuid IS NULL OR EXISTS (
+                SELECT 1 FROM payment_allocations pa3
+                WHERE pa3.payment_id = p.id AND pa3.invoice_id = $2
+            ))
+            AND ($3::text IS NULL OR p.payment_number ILIKE $3 OR c.legal_name ILIKE $3 OR i.invoice_number ILIKE $3)";
+        let connection = db::default_connection()?;
+        let count_sql = format!(
+            "SELECT COUNT(DISTINCT p.id) FROM payments p
+             JOIN customers c ON c.id = p.customer_id
+             LEFT JOIN payment_allocations pa ON pa.payment_id = p.id
+             LEFT JOIN invoices i ON i.id = pa.invoice_id {where_sql}"
+        );
+        let total: i64 = connection
+            .query(AssertSqlSafe(count_sql))
+            .bind(customer_id)
+            .bind(invoice_id)
+            .bind(pattern.clone())
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let data_sql = format!(
+            "SELECT DISTINCT p.id, p.payment_number, p.customer_id, c.legal_name,
+                p.amount, pm.name, p.status, p.source,
+                to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
+                to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
+                i.invoice_number
+             FROM payments p
+             JOIN customers c ON c.id = p.customer_id
+             LEFT JOIN payment_allocations pa ON pa.payment_id = p.id
+             LEFT JOIN invoices i ON i.id = pa.invoice_id
+             LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+             {where_sql} ORDER BY created_at DESC LIMIT $4 OFFSET $5"
+        );
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            id: Uuid,
+            payment_number: String,
+            customer_id: Uuid,
+            legal_name: String,
+            amount: Decimal,
+            name: Option<String>,
+            status: String,
+            source: String,
+            payment_date: Option<String>,
+            created_at: Option<String>,
+            invoice_number: Option<String>,
+        }
+        let offset = page * size;
+        let rows: Vec<Row> = connection
+            .query(AssertSqlSafe(data_sql))
+            .bind(customer_id)
+            .bind(invoice_id)
+            .bind(pattern)
+            .bind(size)
+            .bind(offset)
+            .select_as()
+            .await?;
+        let content = rows
+            .into_iter()
+            .map(|row| PendingPaymentResponse {
+                id: row.id,
+                payment_number: row.payment_number,
+                customer_id: row.customer_id,
+                customer_name: row.legal_name,
+                amount: to_f64(&row.amount),
+                payment_method_name: row.name,
+                status: row.status,
+                source: row.source,
+                payment_date: row.payment_date,
+                created_at: row.created_at,
+                invoice_number: row.invoice_number,
+            })
+            .collect();
+        Ok(PageResponse::new(content, total, size, page))
+    }
+
+    pub async fn find_accounts_receivable_for_report(
+        &self,
+        customer_id: Option<Uuid>,
+        overdue_only: bool,
+        date_from: Option<String>,
+        date_to: Option<String>,
+    ) -> FinanceResult<Vec<AccountsReceivableRow>> {
+        let date_column = if overdue_only { "i.due_date" } else { "i.issue_date" };
+        let sql = format!(
+            "SELECT c.id, c.legal_name, c.rif, c.credit_limit,
+                COALESCE(sub.pending_balance, 0) AS pending_balance,
+                GREATEST(c.credit_limit - COALESCE(sub.pending_balance, 0) + COALESCE(cb.total_balance, 0), 0) AS available,
+                COALESCE(sub.age0_30, 0) AS age0_30,
+                COALESCE(sub.age31_60, 0) AS age31_60,
+                COALESCE(sub.age61_90, 0) AS age61_90,
+                COALESCE(sub.age91_120, 0) AS age91_120,
+                COALESCE(sub.age120_plus, 0) AS age120_plus
+             FROM customers c
+             LEFT JOIN customer_balances cb ON cb.customer_id = c.id
+             LEFT JOIN (
+                SELECT i.customer_id,
+                    SUM(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                        - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS pending_balance,
+                    SUM(CASE WHEN (CURRENT_DATE - i.due_date) BETWEEN 0 AND 30
+                        THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age0_30,
+                    SUM(CASE WHEN (CURRENT_DATE - i.due_date) BETWEEN 31 AND 60
+                        THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age31_60,
+                    SUM(CASE WHEN (CURRENT_DATE - i.due_date) BETWEEN 61 AND 90
+                        THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age61_90,
+                    SUM(CASE WHEN (CURRENT_DATE - i.due_date) BETWEEN 91 AND 120
+                        THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age91_120,
+                    SUM(CASE WHEN (CURRENT_DATE - i.due_date) >= 121
+                        THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
+                            - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age120_plus
+                FROM invoices i
+                LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON i.id = pa.invoice_id
+                LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_credit FROM credit_notes GROUP BY invoice_id) cn ON i.id = cn.invoice_id
+                LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_debit FROM debit_notes GROUP BY invoice_id) dn ON i.id = dn.invoice_id
+                WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'
+                  AND ($1::date IS NULL OR {date_column} >= $1::date)
+                  AND ($2::date IS NULL OR {date_column} <= $2::date)
+                GROUP BY i.customer_id
+             ) sub ON sub.customer_id = c.id
+             WHERE ($3::uuid IS NULL OR c.id = $3)
+               AND ($3::uuid IS NOT NULL OR $4::boolean = false OR COALESCE(sub.pending_balance, 0) > 0)
+             ORDER BY COALESCE(sub.pending_balance, 0) DESC, c.legal_name ASC"
+        );
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            id: Uuid,
+            legal_name: String,
+            rif: String,
+            credit_limit: Decimal,
+            pending_balance: Decimal,
+            available: Decimal,
+            age0_30: Decimal,
+            age31_60: Decimal,
+            age61_90: Decimal,
+            age91_120: Decimal,
+            age120_plus: Decimal,
+        }
+        let rows: Vec<Row> = db::default_connection()?
+            .query(AssertSqlSafe(sql))
+            .bind(date_from)
+            .bind(date_to)
+            .bind(customer_id)
+            .bind(overdue_only)
+            .select_as()
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| AccountsReceivableRow {
+                customer_id: row.id,
+                customer_name: row.legal_name,
+                rif: row.rif,
+                credit_limit: row.credit_limit,
+                pending_balance: row.pending_balance,
+                available_credit: row.available,
+                age0_30: row.age0_30,
+                age31_60: row.age31_60,
+                age61_90: row.age61_90,
+                age91_120: row.age91_120,
+                age120_plus: row.age120_plus,
+            })
+            .collect())
+    }
+}
+
+fn customer_order(sort: Option<&str>) -> String {
+    if let Some(value) = sort.filter(|value| !value.trim().is_empty()) {
+        let parts: Vec<&str> = value.split(',').collect();
+        let field = parts.first().copied().unwrap_or("totalDebt");
+        let direction = parts.get(1).copied().unwrap_or("asc");
+        let column = match field {
+            "customerName" => "c.legal_name",
+            "totalDebt" => "total_debt",
+            "creditLimit" => "c.credit_limit",
+            "availableCredit" => "available_credit",
+            "pendingInvoicesCount" => "invoice_count",
+            _ => "total_debt",
+        };
+        let dir = if direction.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        return format!("{column} {dir}");
+    }
+    "total_debt DESC".to_owned()
+}

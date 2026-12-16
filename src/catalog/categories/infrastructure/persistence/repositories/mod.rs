@@ -1,0 +1,2 @@
+pub mod spring_data_category_repository;
+pub use spring_data_category_repository::SpringDataCategoryRepository;

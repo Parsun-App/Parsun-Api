@@ -1,0 +1,37 @@
+use uuid::Uuid;
+
+use crate::sales::orders::application::cancel::request::cancel_order_request::CancelOrderRequest;
+use crate::sales::orders::application::dto::response::order_detail_response::OrderDetailResponse;
+use crate::sales::orders::application::mappers::order_mapper::OrderMapper;
+use crate::sales::orders::domain::{
+    exceptions::OrderError, repository::order_repository::OrderRepository,
+};
+
+pub struct CancelOrderUseCase<R: OrderRepository> {
+    repository: R,
+}
+
+impl<R: OrderRepository> CancelOrderUseCase<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        id: Uuid,
+        request: CancelOrderRequest,
+    ) -> Result<OrderDetailResponse, OrderError> {
+        let mut order = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or(OrderError::NotFound(id))?;
+        let reason = request
+            .reason
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| OrderError::Validation("El motivo de cancelacion es requerido".into()))?;
+        order.cancel(&reason)?;
+        let saved = self.repository.save(&order).await?;
+        Ok(OrderMapper::to_detail_response(&saved, 0.0, 0.0))
+    }
+}

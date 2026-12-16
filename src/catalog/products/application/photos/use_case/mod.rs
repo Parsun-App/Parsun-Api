@@ -1,0 +1,4 @@
+pub mod remove_product_photo_use_case;
+pub mod upload_product_photo_use_case;
+pub use remove_product_photo_use_case::RemoveProductPhotoUseCase;
+pub use upload_product_photo_use_case::UploadProductPhotoUseCase;

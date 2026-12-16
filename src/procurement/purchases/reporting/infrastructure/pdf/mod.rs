@@ -1,0 +1,4 @@
+pub mod purchase_inventory_report_pdf_generator;
+pub mod purchase_inventory_section_pdf_renderer;
+pub mod purchase_pdf_generator;
+pub mod purchases_report_pdf_generator;

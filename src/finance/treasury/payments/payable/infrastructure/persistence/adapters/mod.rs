@@ -1,0 +1,2 @@
+pub mod supplier_payment_allocation_repository_adapter;
+pub mod supplier_payment_repository_adapter;

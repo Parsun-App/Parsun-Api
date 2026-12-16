@@ -1,0 +1,1 @@
+mod jpa_price_type_repository;

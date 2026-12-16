@@ -1,0 +1,2 @@
+pub mod update_product_minimum_stock_request;
+pub mod warehouse_minimum_stock_item;

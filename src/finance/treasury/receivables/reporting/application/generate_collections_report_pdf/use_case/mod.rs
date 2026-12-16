@@ -1,0 +1,1 @@
+pub mod generate_collections_report_pdf_use_case;

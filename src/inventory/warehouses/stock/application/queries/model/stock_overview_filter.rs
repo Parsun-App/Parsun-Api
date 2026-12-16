@@ -1,0 +1,37 @@
+use uuid::Uuid;
+
+use crate::inventory::warehouses::stock::application::exceptions::StockError;
+use crate::inventory::warehouses::stock::application::queries::model::stock_overview_group_by::StockOverviewGroupBy;
+
+#[derive(Debug, Clone)]
+pub struct StockOverviewFilter {
+    pub warehouse_id: Option<Uuid>,
+    pub category_id: Option<Uuid>,
+    pub search: String,
+    pub page: i64,
+    pub size: i64,
+    pub group_by: StockOverviewGroupBy,
+}
+
+impl StockOverviewFilter {
+    pub fn new(
+        warehouse_id: Option<Uuid>,
+        category_id: Option<Uuid>,
+        search: Option<String>,
+        page: i64,
+        size: i64,
+        group_by: StockOverviewGroupBy,
+    ) -> Result<Self, StockError> {
+        if page < 0 {
+            return Err(StockError::Validation("Page must be zero or greater".into()));
+        }
+        if !(1..=100).contains(&size) {
+            return Err(StockError::Validation("Size must be between 1 and 100".into()));
+        }
+        let search = search.unwrap_or_default().trim().to_owned();
+        if search.chars().count() > 200 {
+            return Err(StockError::Validation("Search must not exceed 200 characters".into()));
+        }
+        Ok(Self { warehouse_id, category_id, search, page, size, group_by })
+    }
+}

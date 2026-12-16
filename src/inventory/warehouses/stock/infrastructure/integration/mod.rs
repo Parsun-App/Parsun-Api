@@ -1,0 +1,1 @@
+pub mod local_stock_catalog_gateway_adapter;

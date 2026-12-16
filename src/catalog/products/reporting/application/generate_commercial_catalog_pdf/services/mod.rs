@@ -1,0 +1,2 @@
+pub mod generate_commercial_catalog_pdf_use_case_impl;
+pub use generate_commercial_catalog_pdf_use_case_impl::GenerateCommercialCatalogPdfUseCaseImpl;

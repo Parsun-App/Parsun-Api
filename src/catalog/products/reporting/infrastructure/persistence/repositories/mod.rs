@@ -1,0 +1,1 @@
+pub mod commercial_catalog_jpaRepository;

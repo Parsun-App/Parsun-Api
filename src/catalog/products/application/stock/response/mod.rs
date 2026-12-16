@@ -1,0 +1,1 @@
+pub mod product_stock_by_warehouse_response;

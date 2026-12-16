@@ -1,0 +1,8 @@
+pub mod local_purchase_actor_gateway_adapter;
+pub mod local_purchase_payment_query;
+pub mod local_purchase_product_catalog_gateway;
+pub mod local_purchase_product_gateway_adapter;
+pub mod local_purchase_supplier_gateway_adapter;
+pub mod local_purchase_warehouse_gateway_adapter;
+pub mod local_supplier_credit_gateway;
+pub mod warehouse_inventory_adapter;

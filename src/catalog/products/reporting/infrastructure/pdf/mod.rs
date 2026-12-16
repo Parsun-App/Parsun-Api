@@ -1,0 +1,2 @@
+pub mod commercial_catalog_pdf_generator;
+pub use commercial_catalog_pdf_generator::CommercialCatalogPdfGenerator;

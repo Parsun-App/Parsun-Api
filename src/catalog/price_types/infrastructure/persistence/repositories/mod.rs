@@ -1,0 +1,2 @@
+pub mod spring_data_price_type_repository;
+pub use spring_data_price_type_repository::SpringDataPriceTypeRepository;

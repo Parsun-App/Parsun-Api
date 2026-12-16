@@ -1,0 +1,27 @@
+use uuid::Uuid;
+
+use crate::finance::treasury::shared::error::FinanceResult;
+use crate::finance::treasury::payment_methods::application::ports::inbound::payment_method_details_query::{
+    PaymentMethodDetails, PaymentMethodDetailsQuery,
+};
+use crate::finance::treasury::payment_methods::domain::repository::payment_method_repository::PaymentMethodRepository;
+use crate::finance::treasury::payment_methods::infrastructure::persistence::adapters::PaymentMethodRepositoryAdapter;
+
+#[derive(Clone, Default)]
+pub struct RepositoryPaymentMethodDetailsQuery;
+
+impl PaymentMethodDetailsQuery for RepositoryPaymentMethodDetailsQuery {
+    async fn find_by_id(&self, payment_method_id: Uuid) -> FinanceResult<Option<PaymentMethodDetails>> {
+        Ok(PaymentMethodRepositoryAdapter::new()
+            .find_by_id(payment_method_id)
+            .await?
+            .map(|method| PaymentMethodDetails { id: method.id.value(), name: method.name }))
+    }
+
+    async fn find_by_code(&self, code: &str) -> FinanceResult<Option<PaymentMethodDetails>> {
+        Ok(PaymentMethodRepositoryAdapter::new()
+            .find_by_code(code)
+            .await?
+            .map(|method| PaymentMethodDetails { id: method.id.value(), name: method.name }))
+    }
+}

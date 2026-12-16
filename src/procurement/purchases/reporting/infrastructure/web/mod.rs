@@ -1,0 +1,2 @@
+pub mod purchase_inventory_report_controller;
+pub mod purchases_report_controller;

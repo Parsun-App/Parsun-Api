@@ -1,0 +1,1 @@
+pub mod local_receivables_customer_profile_gateway_adapter;

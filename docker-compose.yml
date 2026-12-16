@@ -1,0 +1,77 @@
+name: parsun-rust
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: parsun-rust-postgres
+    restart: "no"
+    environment:
+      POSTGRES_DB: parsun
+      POSTGRES_USER: parsun
+      POSTGRES_PASSWORD: ${PARSUN_PG_PASSWORD:-parsun}
+    ports:
+      - "127.0.0.1:${PARSUN_RUST_DB_PORT:-5433}:5432"
+    volumes:
+      - rust_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parsun -d parsun"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - parsun-rust
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: parsun-api-rust
+    restart: "no"
+    ports:
+      - "127.0.0.1:${PARSUN_RUST_API_PORT:-8082}:8080"
+    volumes:
+      - .:/app
+      - cargo_target:/app/target
+    environment:
+      APP_NAME: Parsun API
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8082
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      APP_KEY: ${APP_KEY:-}
+      DATABASE_URL: postgres://parsun:${PARSUN_PG_PASSWORD:-parsun}@postgres:5432/parsun
+      JWT_SECRET: ${JWT_SECRET:-defaultSecretKeyThatIsAtLeast256BitsLongForHS256AlgorithmSecurity}
+      JWT_ACCESS_TOKEN_EXPIRATION: ${JWT_ACCESS_TOKEN_EXPIRATION:-900000}
+      JWT_REFRESH_TOKEN_EXPIRATION: ${JWT_REFRESH_TOKEN_EXPIRATION:-604800000}
+      SESSION_DRIVER: memory
+      CACHE_STORE: memory
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: log
+      MAIL_MAILER: log
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      parsun-rust:
+        aliases:
+          - parsun-api-rust
+      parsun-net:
+        aliases:
+          - parsun-api-rust
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+
+volumes:
+  rust_pg_data:
+  cargo_target:
+
+networks:
+  parsun-rust:
+  parsun-net:
+    external: true
+    name: parsun-api_parsun-network

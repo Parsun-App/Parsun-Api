@@ -1,0 +1,2 @@
+pub mod payment_method_repository_adapter;
+pub use payment_method_repository_adapter::PaymentMethodRepositoryAdapter;

@@ -1,0 +1,2 @@
+pub mod purchase_jpa_repository;
+pub mod purchase_number_sequence_jpa_repository;

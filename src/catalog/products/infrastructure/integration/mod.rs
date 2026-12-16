@@ -1,0 +1,11 @@
+pub mod local_customer_product_context_gateway_adapter;
+pub mod local_product_category_gateway_adapter;
+pub mod local_product_file_storage_gateway_adapter;
+pub mod local_product_low_stock_gateway_adapter;
+pub mod local_product_price_type_existence_gateway_adapter;
+pub mod local_product_price_type_gateway_adapter;
+pub mod local_product_reference_gateway_adapter;
+pub mod local_product_settings_gateway_adapter;
+pub mod local_product_stock_filter_gateway_adapter;
+pub mod local_product_warehouse_stock_gateway_adapter;
+pub mod local_sales_product_catalog_query;

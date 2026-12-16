@@ -1,0 +1,23 @@
+use std::collections::HashSet;
+use uuid::Uuid;
+
+use crate::catalog::products::application::ports::r#out::product_price_type_existence_gateway::ProductPriceTypeExistenceGateway;
+use crate::catalog::products::domain::exceptions::ProductError;
+use crate::catalog::products::domain::repository::ProductRepository;
+use crate::catalog::products::infrastructure::persistence::adapters::JpaProductRepository;
+
+pub struct LocalProductPriceTypeExistenceGatewayAdapter {
+    repository: JpaProductRepository,
+}
+
+impl LocalProductPriceTypeExistenceGatewayAdapter {
+    pub fn new(repository: JpaProductRepository) -> Self {
+        Self { repository }
+    }
+}
+
+impl ProductPriceTypeExistenceGateway for LocalProductPriceTypeExistenceGatewayAdapter {
+    async fn existing_ids(&self, ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
+        self.repository.existing_price_type_ids(ids).await
+    }
+}

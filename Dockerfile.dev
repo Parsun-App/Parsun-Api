@@ -1,0 +1,19 @@
+FROM rust:1.99-bookworm
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && cargo install cargo-watch --locked
+
+WORKDIR /app
+
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY src ./src
+COPY database ./database
+
+ENV APP_ENV=local
+ENV LOG_CHANNEL=stderr
+
+EXPOSE 8080
+
+CMD ["cargo", "watch", "-x", "run"]

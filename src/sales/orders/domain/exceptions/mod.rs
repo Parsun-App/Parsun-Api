@@ -1,0 +1,19 @@
+#[derive(Debug, thiserror::Error)]
+pub enum OrderError {
+    #[error("Order not found with id: {0}")]
+    NotFound(uuid::Uuid),
+    #[error("{0}")]
+    InvalidState(String),
+    #[error("{0}")]
+    Validation(String),
+    #[error("Order {0} cannot be deleted because it is in status {1}")]
+    CannotDelete(uuid::Uuid, String),
+    #[error("Infrastructure error: {0}")]
+    Infrastructure(String),
+}
+
+impl From<laravel::Error> for OrderError {
+    fn from(value: laravel::Error) -> Self {
+        Self::Infrastructure(value.to_string())
+    }
+}

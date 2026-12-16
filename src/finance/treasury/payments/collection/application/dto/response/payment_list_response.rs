@@ -1,0 +1,19 @@
+use serde::Serialize;
+use uuid::Uuid;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentListResponse {
+    pub id: Uuid,
+    pub payment_number: String,
+    pub customer_id: Uuid,
+    pub amount: f64,
+    pub payment_method_id: Option<Uuid>,
+    pub reference_number: Option<String>,
+    pub payment_date: String,
+    pub status: String,
+    pub applied_amount: f64,
+    pub created_at: String,
+    pub target_invoice_id: Option<Uuid>,
+    pub voucher_url: Option<String>,
+}

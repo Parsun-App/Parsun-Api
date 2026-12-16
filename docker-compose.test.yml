@@ -1,0 +1,62 @@
+name: parsun-rust-test
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: parsun-rust-postgres-test
+    restart: "no"
+    environment:
+      POSTGRES_DB: parsun_test
+      POSTGRES_USER: parsun
+      POSTGRES_PASSWORD: parsun
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parsun -d parsun_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - parsun-rust-test
+
+  api-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: parsun-api-rust-test
+    restart: "no"
+    environment:
+      APP_NAME: Parsun API
+      APP_ENV: testing
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY:-base64:DrTlp0VJQV9Chg5Ga9/bSlrKq81/EP7OPsImRaiRm7g=}
+      APP_URL: http://localhost:8080
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://parsun:parsun@postgres-test:5432/parsun_test
+      JWT_SECRET: testingSecretKeyThatIsAtLeast256BitsLongForHS256AlgorithmSecurity
+      JWT_ACCESS_TOKEN_EXPIRATION: "900000"
+      JWT_REFRESH_TOKEN_EXPIRATION: "604800000"
+      BCRYPT_ROUNDS: "4"
+      SESSION_DRIVER: memory
+      CACHE_STORE: memory
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: discard
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+      OTEL_SDK_DISABLED: "true"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - cargo_target_test:/app/target
+    networks:
+      - parsun-rust-test
+
+volumes:
+  cargo_target_test:
+
+networks:
+  parsun-rust-test:

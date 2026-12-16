@@ -1,0 +1,1 @@
+pub mod payment_document_query_adapter;

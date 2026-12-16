@@ -1,0 +1,10 @@
+pub mod customer_product_context_gateway;
+pub mod product_category_gateway;
+pub mod product_file_storage_gateway;
+pub mod product_low_stock_gateway;
+pub mod product_price_type_existence_gateway;
+pub mod product_price_type_gateway;
+pub mod product_reference_gateway;
+pub mod product_settings_gateway;
+pub mod product_stock_filter_gateway;
+pub mod product_warehouse_stock_gateway;

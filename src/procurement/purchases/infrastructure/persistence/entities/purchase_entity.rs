@@ -1,0 +1,75 @@
+#[derive(Debug, laravel::db::FromRow)]
+pub struct PurchaseRow {
+    pub id: uuid::Uuid,
+    pub purchase_number: String,
+    pub supplier_id: uuid::Uuid,
+    pub supplier_name: Option<String>,
+    pub supplier_rif: Option<String>,
+    pub created_by: Option<uuid::Uuid>,
+    pub created_by_name: Option<String>,
+    pub status: String,
+    pub payment_type: Option<String>,
+    pub notes: Option<String>,
+    pub subtotal: f64,
+    pub returned_total: f64,
+    pub return_status: Option<String>,
+    pub issue_date: String,
+    pub due_date: String,
+    pub confirmed_at: Option<String>,
+    pub cancelled_at: Option<String>,
+    pub cancelled_reason: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, laravel::db::FromRow)]
+pub struct PurchaseListRow {
+    pub id: uuid::Uuid,
+    pub purchase_number: String,
+    pub supplier_id: uuid::Uuid,
+    pub supplier_name: Option<String>,
+    pub supplier_rif: Option<String>,
+    pub created_by: Option<uuid::Uuid>,
+    pub created_by_name: Option<String>,
+    pub status: String,
+    pub payment_type: Option<String>,
+    pub notes: Option<String>,
+    pub subtotal: f64,
+    pub returned_total: f64,
+    pub return_status: Option<String>,
+    pub issue_date: String,
+    pub due_date: String,
+    pub confirmed_at: Option<String>,
+    pub cancelled_at: Option<String>,
+    pub cancelled_reason: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub line_count: i64,
+}
+
+impl From<PurchaseListRow> for PurchaseRow {
+    fn from(row: PurchaseListRow) -> Self {
+        Self {
+            id: row.id,
+            purchase_number: row.purchase_number,
+            supplier_id: row.supplier_id,
+            supplier_name: row.supplier_name,
+            supplier_rif: row.supplier_rif,
+            created_by: row.created_by,
+            created_by_name: row.created_by_name,
+            status: row.status,
+            payment_type: row.payment_type,
+            notes: row.notes,
+            subtotal: row.subtotal,
+            returned_total: row.returned_total,
+            return_status: row.return_status,
+            issue_date: row.issue_date,
+            due_date: row.due_date,
+            confirmed_at: row.confirmed_at,
+            cancelled_at: row.cancelled_at,
+            cancelled_reason: row.cancelled_reason,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}

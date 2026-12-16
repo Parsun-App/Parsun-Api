@@ -1,0 +1,2 @@
+pub mod commercial_catalog_repository_adapter;
+pub use commercial_catalog_repository_adapter::CommercialCatalogRepositoryAdapter;

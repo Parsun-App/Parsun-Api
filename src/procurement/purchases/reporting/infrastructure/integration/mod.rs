@@ -1,0 +1,1 @@
+pub mod purchase_document_query_adapter;

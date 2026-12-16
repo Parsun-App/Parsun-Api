@@ -1,0 +1,1 @@
+pub mod repository_payment_method_details_query;

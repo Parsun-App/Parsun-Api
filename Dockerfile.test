@@ -1,0 +1,16 @@
+FROM rust:1.99-bookworm
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY src ./src
+COPY database ./database
+
+ENV APP_ENV=testing
+ENV LOG_CHANNEL=stderr
+
+CMD ["cargo", "test"]

@@ -1,0 +1,1 @@
+pub mod jpa_company_settings_repository;

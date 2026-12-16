@@ -1,0 +1,1 @@
+pub struct PaymentMethodJpaRepository;

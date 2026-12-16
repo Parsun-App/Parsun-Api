@@ -1,0 +1,3 @@
+pub mod spring_data_product_code_sequence_repository;
+pub mod spring_data_product_repository;
+pub mod spring_data_product_usage_repository;
