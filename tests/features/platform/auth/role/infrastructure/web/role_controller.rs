@@ -1,4 +1,4 @@
-use app::features::platform::auth::authorization::domain::services::permission_catalog::ALL_PERMISSIONS;
+use app::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
@@ -53,7 +53,7 @@ async fn admin_lists_roles_with_system_permissions_and_operator_is_forbidden(app
         .expect("system role");
     assert_eq!(
         system["permissions"].as_array().expect("permissions").len(),
-        ALL_PERMISSIONS.len()
+        all_permissions().len()
     );
 
     app.get("/api/roles").token(operator_token()).await.assert_forbidden();

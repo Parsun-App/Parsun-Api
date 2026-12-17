@@ -651,6 +651,7 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             "status" => "i.status",
             "subtotal" | "total" => "i.subtotal",
             "paymentType" => "i.payment_type",
+            "dueDate" => "i.due_date",
             _ => "i.created_at",
         };
         let order_fragment = format!("{column} {direction}, i.id {direction}");

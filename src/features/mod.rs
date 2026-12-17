@@ -7,6 +7,8 @@ pub mod platform;
 pub mod portal;
 pub mod procurement;
 pub mod sales;
+pub mod permissions;
+pub mod routes;
 
 pub fn register_business_messages() {
     static REGISTERED: std::sync::OnceLock<()> = std::sync::OnceLock::new();

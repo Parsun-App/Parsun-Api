@@ -4,3 +4,6 @@ pub mod invoice_controller;
 pub mod return_controller;
 
 pub mod routes;
+
+pub mod permissions;
+pub mod permission_middleware;

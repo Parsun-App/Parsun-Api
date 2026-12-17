@@ -46,3 +46,5 @@ pub fn customer_id(user: &JwtUser) -> laravel::Result<Uuid> {
     }
     Ok(user.id)
 }
+
+pub mod permissions;
