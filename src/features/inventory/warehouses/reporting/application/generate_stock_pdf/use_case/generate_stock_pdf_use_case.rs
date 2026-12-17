@@ -15,6 +15,6 @@ impl<R: StockReportRepositoryPort, P: StockPdfPort> GenerateStockPdfUseCase<R, P
 
     pub async fn execute(&self, query: StockPdfQuery) -> Result<Vec<u8>, ReportError> {
         let items = self.repository.find_all_for_pdf(&query).await?;
-        Ok(self.pdf.generate_pdf(&items))
+        Ok(self.pdf.generate_pdf(&items, query.group_by))
     }
 }

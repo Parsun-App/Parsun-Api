@@ -102,20 +102,20 @@ fn report_pdf(rows: &[OrderReportRow], mode: &str) -> Vec<u8> {
     let detailed = mode.eq_ignore_ascii_case("detailed");
     let columns = if detailed {
         vec![
-            Column::new("N° Pedido", 2.0, Align::Left),
-            Column::new("Cliente", 3.0, Align::Left),
-            Column::new("Líneas", 1.5, Align::Center),
-            Column::new("Factura", 1.5, Align::Center),
-            Column::new("Estado", 2.0, Align::Center),
-            Column::new("Total", 2.0, Align::Right),
-            Column::new("Fecha", 1.5, Align::Center),
+            Column::new(messages::text("sales.orders.reports.orderNo"), 2.0, Align::Left),
+            Column::new(messages::text("sales.orders.reports.customer"), 3.0, Align::Left),
+            Column::new(messages::text("sales.orders.reports.lines"), 1.5, Align::Center),
+            Column::new(messages::text("sales.orders.reports.invoice"), 1.5, Align::Center),
+            Column::new(messages::text("sales.orders.reports.status"), 2.0, Align::Center),
+            Column::new(messages::text("sales.orders.reports.totalLabel"), 2.0, Align::Right),
+            Column::new(messages::text("sales.orders.reports.date"), 1.5, Align::Center),
         ]
     } else {
         vec![
-            Column::new("N° Pedido", 2.0, Align::Left),
-            Column::new("Cliente", 3.0, Align::Left),
-            Column::new("Total", 2.0, Align::Right),
-            Column::new("Fecha", 2.0, Align::Center),
+            Column::new(messages::text("sales.orders.reports.orderNo"), 2.0, Align::Left),
+            Column::new(messages::text("sales.orders.reports.customer"), 3.0, Align::Left),
+            Column::new(messages::text("sales.orders.reports.totalLabel"), 2.0, Align::Right),
+            Column::new(messages::text("sales.orders.reports.date"), 2.0, Align::Center),
         ]
     };
     let data: Vec<Vec<String>> = rows.iter().map(|order| {
@@ -126,7 +126,7 @@ fn report_pdf(rows: &[OrderReportRow], mode: &str) -> Vec<u8> {
                 order.order_number.clone(),
                 order.customer_name.clone(),
                 order.line_count.clone(),
-                if order.has_invoice { "Sí".to_owned() } else { "-".to_owned() },
+                if order.has_invoice { messages::text("sales.orders.reports.yes").to_owned() } else { "-".to_owned() },
                 status_label(&order.status),
                 total,
                 date,
@@ -250,7 +250,7 @@ pub async fn get_order_pdf(
     }
     let mut extra = Vec::new();
     if let Some(invoice_number) = header.invoice_number {
-        extra.push(format!("Factura: {invoice_number}"));
+        extra.push(format!("{}: {invoice_number}", messages::text("sales.orders.reports.invoice")));
     }
     let spec = DocumentSpec {
         right_title: format!("{}{}", messages::text("sales.orders.reports.orderNo"), header.order_number),
@@ -258,7 +258,7 @@ pub async fn get_order_pdf(
         right_extra: extra,
         blocks,
     };
-    Ok(Download::new(format!("pedido-{id}.pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.orderDocument", Some(&id.to_string()), "pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
 }
 
 pub async fn get_orders_report_pdf(
@@ -267,7 +267,7 @@ pub async fn get_orders_report_pdf(
 ) -> laravel::Result<Download> {
     let (rows, mode) = load_rows(query).await?;
     let bytes = report_pdf(&rows, &mode);
-    Ok(Download::new(format!("reporte-pedidos-{}.pdf", messages::today_dd_mm_yyyy().replace('/', "-")), bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.ordersReport", Some(&messages::today_dd_mm_yyyy().replace('/', "-")), "pdf"), bytes)
         .content_type("application/pdf"))
 }
 

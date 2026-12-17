@@ -1,3 +1,2 @@
-pub mod catalog_report_repository_adapter;
 pub mod movements_report_repository_adapter;
 pub mod stock_report_repository_adapter;

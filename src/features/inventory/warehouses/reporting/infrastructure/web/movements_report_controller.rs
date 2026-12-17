@@ -8,7 +8,7 @@ use crate::features::inventory::warehouses::reporting::application::generate_mov
 use crate::features::inventory::warehouses::reporting::infrastructure::excel::movements_excel_generator::MovementsExcelGenerator;
 use crate::features::inventory::warehouses::reporting::infrastructure::pdf::movements_pdf_generator::MovementsPdfGenerator;
 use crate::features::inventory::warehouses::reporting::infrastructure::persistence::adapters::movements_report_repository_adapter::MovementsReportRepositoryAdapter;
-use crate::features::inventory::warehouses::reporting::infrastructure::web::catalog_report_controller::{parse_optional_uuid, to_http};
+use crate::features::inventory::warehouses::reporting::infrastructure::web::report_http::{parse_optional_uuid, to_http};
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::query]
@@ -34,7 +34,7 @@ pub async fn get_movements_pdf(
     };
     let use_case = GenerateMovementsPdfUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsPdfGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new("historial-movimientos.pdf", bytes).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.movementsReport", None, "pdf"), bytes).content_type("application/pdf"))
 }
 
 pub async fn get_movements_excel(
@@ -50,5 +50,10 @@ pub async fn get_movements_excel(
     };
     let use_case = GenerateMovementsExcelUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsExcelGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new("historial-movimientos.xlsx", bytes).content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.movementsReport", None, "xlsx"), bytes).content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/inventory/movements/pdf", get_movements_pdf);
+    route.get("/reports/inventory/movements/excel", get_movements_excel);
 }

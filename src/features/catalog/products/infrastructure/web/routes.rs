@@ -15,8 +15,5 @@ pub fn protected_routes(route: &mut Router) {
     route.get("/products/{id}/stock", product_controller::get_stock);
     route.post("/products/{id}/photo", product_controller::upload_photo);
     route.delete("/products/{id}/photo", product_controller::remove_photo);
-    route.get(
-        "/reports/inventory/commercial-catalog/pdf",
-        commercial_catalog_controller::get_catalog_pdf,
-    );
+    commercial_catalog_controller::protected_routes(route);
 }

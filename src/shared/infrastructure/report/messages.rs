@@ -94,6 +94,14 @@ pub fn number(value: &str) -> String {
     decimal_es_str(value, 2)
 }
 
+pub fn file_name(key: &str, suffix: Option<&str>, extension: &str) -> String {
+    let stem = crate::shared::infrastructure::i18n::text(key);
+    match suffix {
+        Some(value) if !value.trim().is_empty() => format!("{stem}-{}.{extension}", value.trim()),
+        _ => format!("{stem}.{extension}"),
+    }
+}
+
 pub fn format_counts(pattern: &str, counts: &[i64]) -> String {
     let mut result = pattern.to_owned();
     for count in counts {

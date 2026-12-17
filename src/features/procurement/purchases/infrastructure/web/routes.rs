@@ -25,20 +25,6 @@ pub fn protected_routes(route: &mut Router) {
     route.get("/purchases/{purchaseId}/returns/{id}", purchase_return_controller::get);
     route.delete("/purchases/{purchaseId}/returns/{id}", purchase_return_controller::delete);
 
-    route.get(
-        "/reports/purchases/inventory/pdf",
-        purchase_inventory_report_controller::pdf,
-    );
-    route.get(
-        "/reports/purchases/inventory/excel",
-        purchase_inventory_report_controller::excel,
-    );
-    route.get(
-        "/reports/purchases/pdf",
-        purchases_report_controller::report_pdf,
-    );
-    route.get(
-        "/reports/purchases/{id}/pdf",
-        purchases_report_controller::purchase_pdf,
-    );
+    purchase_inventory_report_controller::protected_routes(route);
+    purchases_report_controller::protected_routes(route);
 }

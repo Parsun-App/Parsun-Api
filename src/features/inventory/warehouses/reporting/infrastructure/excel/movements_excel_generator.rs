@@ -14,7 +14,17 @@ impl MovementsExcelGenerator {
 
 impl MovementsExcelPort for MovementsExcelGenerator {
     fn generate_excel(&self, items: &[MovementReportResponse]) -> Vec<u8> {
-        let headers = ["Date", "Warehouse", "Product", "SKU", "Type", "Quantity", "Previous Stock", "New Stock", "Notes"];
+        let headers = [
+            messages::text("inventory.warehouses.reports.date"),
+            messages::text("inventory.warehouses.reports.warehouse"),
+            messages::text("inventory.warehouses.reports.product"),
+            messages::text("inventory.warehouses.reports.sku"),
+            messages::text("inventory.warehouses.reports.type"),
+            messages::text("inventory.warehouses.reports.quantity"),
+            messages::text("inventory.warehouses.reports.previousStock"),
+            messages::text("inventory.warehouses.reports.newStock"),
+            messages::text("inventory.warehouses.reports.notes"),
+        ];
         let rows = items
             .iter()
             .map(|item| {

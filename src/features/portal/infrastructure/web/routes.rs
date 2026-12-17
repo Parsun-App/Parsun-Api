@@ -51,7 +51,7 @@ pub fn protected_routes(route: &mut Router) {
     route.get("/portal/payment-methods", payments::list_payment_methods);
 
     route.get("/portal/products", products::list_products);
-    route.get("/portal/products/catalog/pdf", portal_catalog_report_controller::download_catalog_pdf);
+    portal_catalog_report_controller::protected_routes(route);
     route.get("/portal/profile", profile::get_profile);
 
     route.get("/portal/notifications", notifications::list);

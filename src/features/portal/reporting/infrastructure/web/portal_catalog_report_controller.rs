@@ -17,5 +17,9 @@ pub async fn download_catalog_pdf(
         CommercialCatalogPdfGenerator::new(FileStorageMediaAdapter::new()),
     );
     let bytes = use_case.execute(id).await.map_err(to_http)?;
-    Ok(Download::new("catalogo-comercial.pdf", bytes).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.commercialCatalog", None, "pdf"), bytes).content_type("application/pdf"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/portal/products/catalog/pdf", download_catalog_pdf);
 }

@@ -45,4 +45,19 @@ async fn stock_report_rejects_invalid_uuid_filters(app: Application) {
         .token(admin_token())
         .await
         .assert_bad_request();
+    app.get("/api/reports/inventory/stock/pdf?groupBy=invalid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn stock_report_accepts_multiple_warehouse_and_category_filters(app: Application) {
+    let pdf = app
+        .get("/api/reports/inventory/stock/pdf?warehouseId=00000000-0000-0000-0000-000000000001,00000000-0000-0000-0000-000000000002&categoryId=00000000-0000-0000-0000-000000000003&groupBy=product")
+        .token(admin_token())
+        .await;
+    pdf.assert_ok()
+        .assert_header_contains("content-type", "application/pdf");
+    assert!(pdf.text().as_bytes().starts_with(b"%PDF-"));
 }

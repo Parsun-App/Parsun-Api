@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use app::features::inventory::warehouses::reporting::application::ReportError;
-use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::StockPdfQuery;
+use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::{StockGroupBy, StockPdfQuery};
 use app::features::inventory::warehouses::reporting::application::dto::response::stock_report_response::StockReportResponse;
 use app::features::inventory::warehouses::reporting::application::generate_stock_pdf::use_case::generate_stock_pdf_use_case::GenerateStockPdfUseCase;
 use app::features::inventory::warehouses::reporting::application::ports::out::stock_pdf_port::StockPdfPort;
@@ -29,7 +29,7 @@ struct FakePdf {
 }
 
 impl StockPdfPort for FakePdf {
-    fn generate_pdf(&self, items: &[StockReportResponse]) -> Vec<u8> {
+    fn generate_pdf(&self, items: &[StockReportResponse], _group_by: StockGroupBy) -> Vec<u8> {
         self.received.lock().expect("lock").extend_from_slice(items);
         b"%PDF-stock".to_vec()
     }
@@ -47,6 +47,7 @@ async fn delegates_to_repository_and_pdf_port() {
                 sku: "R-1".into(),
                 category_name: "Cat".into(),
                 quantity: 5.0,
+                purchase_price: 2.0,
                 base_unit: "UNIT".into(),
                 status: "IN_STOCK".into(),
             }],
@@ -59,10 +60,11 @@ async fn delegates_to_repository_and_pdf_port() {
     );
     let bytes = use_case
         .execute(StockPdfQuery {
-            warehouse_id: None,
-            category_id: None,
+            warehouse_ids: Vec::new(),
+            category_ids: Vec::new(),
             with_stock: Some(true),
             low_stock: None,
+            group_by: StockGroupBy::Warehouse,
         })
         .await
         .expect("pdf");
@@ -85,10 +87,11 @@ async fn delegates_to_repository_and_pdf_port() {
     );
     let error = use_case
         .execute(StockPdfQuery {
-            warehouse_id: None,
-            category_id: None,
+            warehouse_ids: Vec::new(),
+            category_ids: Vec::new(),
             with_stock: None,
             low_stock: None,
+            group_by: StockGroupBy::Warehouse,
         })
         .await
         .expect_err("error");

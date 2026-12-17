@@ -157,7 +157,7 @@ pub async fn get_invoice_pdf(
         right_extra: extra,
         blocks,
     };
-    Ok(Download::new(format!("nota-{id}.pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.invoiceDocument", Some(&id.to_string()), "pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
 }
 
 pub async fn get_invoices_report_pdf(
@@ -254,7 +254,7 @@ pub async fn get_invoices_report_pdf(
         &rows,
         &trailing,
     );
-    Ok(Download::new(format!("reporte-facturas-{}.pdf", messages::today_dd_mm_yyyy().replace('/', "-")), bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.invoicesReport", Some(&messages::today_dd_mm_yyyy().replace('/', "-")), "pdf"), bytes)
         .content_type("application/pdf"))
 }
 

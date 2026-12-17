@@ -1,11 +1,8 @@
 pub mod dto;
-pub mod generate_catalog_excel;
-pub mod generate_catalog_pdf;
 pub mod generate_movements_excel;
 pub mod generate_movements_pdf;
 pub mod generate_stock_excel;
 pub mod generate_stock_pdf;
-pub mod get_catalog_report;
 pub mod ports;
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq, Eq)]

@@ -88,9 +88,11 @@ pub async fn pdf(
         purchase_inventory_report_config::pdf_generator(),
     );
     let bytes = use_case.execute(filter).await.map_err(to_http)?;
-    let filename = format!(
-        "reporte-inventario-compras-{}.pdf",
-        laravel::time::today()
+    let today = laravel::time::today().to_string();
+    let filename = crate::shared::infrastructure::report::messages::file_name(
+        "shared.reports.files.purchaseInventoryReport",
+        Some(&today),
+        "pdf",
     );
     Ok(Download::new(filename, bytes).content_type("application/pdf"))
 }
@@ -105,10 +107,17 @@ pub async fn excel(
         purchase_inventory_report_config::excel_generator(),
     );
     let bytes = use_case.execute(filter).await.map_err(to_http)?;
-    let filename = format!(
-        "reporte-inventario-compras-{}.xlsx",
-        laravel::time::today()
+    let today = laravel::time::today().to_string();
+    let filename = crate::shared::infrastructure::report::messages::file_name(
+        "shared.reports.files.purchaseInventoryReport",
+        Some(&today),
+        "xlsx",
     );
     Ok(Download::new(filename, bytes)
         .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/purchases/inventory/pdf", pdf);
+    route.get("/reports/purchases/inventory/excel", excel);
 }

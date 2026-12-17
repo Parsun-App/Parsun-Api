@@ -46,7 +46,7 @@ pub async fn purchase_pdf(
         purchases_report_config::purchase_pdf_generator(),
     );
     let bytes = use_case.execute(id).await.map_err(to_http)?;
-    Ok(Download::new(format!("compra-{id}.pdf"), bytes).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.purchaseDocument", Some(&id.to_string()), "pdf"), bytes).content_type("application/pdf"))
 }
 
 pub async fn report_pdf(
@@ -67,6 +67,12 @@ pub async fn report_pdf(
         purchases_report_config::purchases_report_pdf_generator(),
     );
     let bytes = use_case.execute(filter, mode).await.map_err(to_http)?;
-    let filename = format!("reporte-compras-{}.pdf", laravel::time::today());
+    let today = laravel::time::today().to_string();
+    let filename = crate::shared::infrastructure::report::messages::file_name("shared.reports.files.purchasesReport", Some(&today), "pdf");
     Ok(Download::new(filename, bytes).content_type("application/pdf"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/purchases/pdf", report_pdf);
+    route.get("/reports/purchases/{id}/pdf", purchase_pdf);
 }

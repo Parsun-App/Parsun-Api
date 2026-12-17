@@ -39,7 +39,7 @@ pub async fn accounts_receivable_pdf(
         .await
         .map_err(FinanceError::into_http)?;
     let today = current_date().await.map_err(FinanceError::into_http)?;
-    Ok(Download::new(format!("cuentas-por-cobrar-{today}.pdf"), bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.accountsReceivableReport", Some(&today), "pdf"), bytes)
         .content_type("application/pdf"))
 }
 
@@ -52,6 +52,11 @@ pub async fn collections_pdf(
         .await
         .map_err(FinanceError::into_http)?;
     let today = current_date().await.map_err(FinanceError::into_http)?;
-    Ok(Download::new(format!("cobranzas-{today}.pdf"), bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.collectionsReport", Some(&today), "pdf"), bytes)
         .content_type("application/pdf"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/finance/accounts-receivable/pdf", accounts_receivable_pdf);
+    route.get("/reports/finance/collections/pdf", collections_pdf);
 }

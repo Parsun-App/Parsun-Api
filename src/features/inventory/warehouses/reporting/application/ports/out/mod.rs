@@ -1,6 +1,3 @@
-pub mod catalog_excel_port;
-pub mod catalog_pdf_port;
-pub mod catalog_report_repository_port;
 pub mod movements_excel_port;
 pub mod movements_pdf_port;
 pub mod movements_report_repository_port;

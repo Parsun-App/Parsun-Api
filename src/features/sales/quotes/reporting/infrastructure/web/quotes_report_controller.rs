@@ -74,18 +74,18 @@ fn report_pdf(rows: &[QuoteReportRow], mode: &str) -> Vec<u8> {
     let detailed = mode.eq_ignore_ascii_case("detailed");
     let columns = if detailed {
         vec![
-            Column::new("N° Presupuesto", 3.0, Align::Left),
-            Column::new("Cliente", 3.0, Align::Left),
-            Column::new("Estado", 2.0, Align::Center),
-            Column::new("Total", 2.0, Align::Right),
-            Column::new("Fecha", 2.0, Align::Center),
+            Column::new(messages::text("sales.quotes.reports.quoteNoLabel"), 3.0, Align::Left),
+            Column::new(messages::text("sales.quotes.reports.customerLabel"), 3.0, Align::Left),
+            Column::new(messages::text("sales.quotes.reports.status"), 2.0, Align::Center),
+            Column::new(messages::text("sales.quotes.reports.total"), 2.0, Align::Right),
+            Column::new(messages::text("sales.quotes.reports.dateLabel"), 2.0, Align::Center),
         ]
     } else {
         vec![
-            Column::new("N° Presupuesto", 3.0, Align::Left),
-            Column::new("Cliente", 3.0, Align::Left),
-            Column::new("Total", 2.0, Align::Right),
-            Column::new("Fecha", 2.0, Align::Center),
+            Column::new(messages::text("sales.quotes.reports.quoteNoLabel"), 3.0, Align::Left),
+            Column::new(messages::text("sales.quotes.reports.customerLabel"), 3.0, Align::Left),
+            Column::new(messages::text("sales.quotes.reports.total"), 2.0, Align::Right),
+            Column::new(messages::text("sales.quotes.reports.dateLabel"), 2.0, Align::Center),
         ]
     };
     let data: Vec<Vec<String>> = rows.iter().map(|quote| {
@@ -209,7 +209,7 @@ pub async fn get_quote_pdf(
         right_extra: vec![],
         blocks,
     };
-    Ok(Download::new(format!("presupuesto-{id}.pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.quoteDocument", Some(&id.to_string()), "pdf"), pdf::render_document(&spec)).content_type("application/pdf"))
 }
 
 pub async fn get_quotes_report_pdf(
@@ -218,7 +218,7 @@ pub async fn get_quotes_report_pdf(
 ) -> laravel::Result<Download> {
     let (rows, mode) = load_rows(query).await?;
     let bytes = report_pdf(&rows, &mode);
-    Ok(Download::new(format!("reporte-presupuestos-{}.pdf", messages::today_dd_mm_yyyy().replace('/', "-")), bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.quotesReport", Some(&messages::today_dd_mm_yyyy().replace('/', "-")), "pdf"), bytes)
         .content_type("application/pdf"))
 }
 

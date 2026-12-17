@@ -1,4 +1,4 @@
-use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::StockPdfQuery;
+use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::{StockGroupBy, StockPdfQuery};
 use app::features::inventory::warehouses::reporting::application::ports::out::stock_report_repository_port::StockReportRepositoryPort;
 use app::features::inventory::warehouses::reporting::infrastructure::persistence::adapters::stock_report_repository_adapter::StockReportRepositoryAdapter;
 use laravel::testing::prelude::*;
@@ -42,10 +42,11 @@ async fn returns_stock_rows_with_status_and_filters(app: Application) {
 
     let all = adapter
         .find_all_for_pdf(&StockPdfQuery {
-            warehouse_id: Some(warehouse_id),
-            category_id: Some(category_id),
+            warehouse_ids: vec![warehouse_id],
+            category_ids: vec![category_id],
             with_stock: None,
             low_stock: None,
+            group_by: StockGroupBy::Warehouse,
         })
         .await
         .expect("all");
@@ -63,10 +64,11 @@ async fn returns_stock_rows_with_status_and_filters(app: Application) {
 
     let only_in = adapter
         .find_all_for_pdf(&StockPdfQuery {
-            warehouse_id: Some(warehouse_id),
-            category_id: Some(category_id),
+            warehouse_ids: vec![warehouse_id],
+            category_ids: vec![category_id],
             with_stock: Some(true),
             low_stock: None,
+            group_by: StockGroupBy::Warehouse,
         })
         .await
         .expect("with stock");
@@ -75,10 +77,11 @@ async fn returns_stock_rows_with_status_and_filters(app: Application) {
 
     let only_out = adapter
         .find_all_for_pdf(&StockPdfQuery {
-            warehouse_id: Some(warehouse_id),
-            category_id: Some(category_id),
+            warehouse_ids: vec![warehouse_id],
+            category_ids: vec![category_id],
             with_stock: Some(false),
             low_stock: None,
+            group_by: StockGroupBy::Warehouse,
         })
         .await
         .expect("without stock");

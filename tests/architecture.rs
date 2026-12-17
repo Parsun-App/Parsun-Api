@@ -238,11 +238,18 @@ fn notes_and_returns_live_inside_parent_modules() {
 #[test]
 fn grouping_modules_do_not_own_root_infrastructure() {
     let src = manifest_path("src");
-    for module in ["sales", "partners", "platform"] {
-        let path = src.join("features").join(module).join("infrastructure");
+    for module in [
+        "features/sales",
+        "features/partners",
+        "features/partners/customers",
+        "features/platform",
+        "features/inventory/warehouses",
+        "features/finance/treasury",
+    ] {
+        let path = src.join(module).join("infrastructure");
         assert!(
             !path.exists(),
-            "src/features/{module}/infrastructure must not exist; keep routes and controllers inside each main module"
+            "src/{module}/infrastructure must not exist; keep routes and controllers inside each main module"
         );
     }
 }

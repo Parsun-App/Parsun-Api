@@ -343,7 +343,7 @@ pub async fn get_sales_report_pdf(
 ) -> laravel::Result<Download> {
     let rows = sales_rows(&query).await?;
     let bytes = sales_pdf(&rows, &query);
-    Ok(Download::new("ventas-por-cliente.pdf", bytes).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.salesByCustomerReport", None, "pdf"), bytes).content_type("application/pdf"))
 }
 
 pub async fn get_sales_report_excel(
@@ -359,7 +359,7 @@ pub async fn get_sales_report_excel(
     ];
     let data: Vec<Vec<String>> = rows.iter().map(|row| vec![row.group_label.clone(), row.invoice_count.clone(), fmt_num(&row.quantity), fmt_num(&row.total)]).collect();
     let bytes = xlsx::render(&headers, &data);
-    Ok(Download::new("ventas-por-cliente.xlsx", bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.salesByCustomerReport", None, "xlsx"), bytes)
         .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 }
 
@@ -369,7 +369,7 @@ pub async fn get_top_products_report_pdf(
 ) -> laravel::Result<Download> {
     let rows = top_product_rows(&query).await?;
     let bytes = top_products_pdf(&rows, &query);
-    Ok(Download::new("productos-mas-vendidos.pdf", bytes).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.topProductsReport", None, "pdf"), bytes).content_type("application/pdf"))
 }
 
 pub async fn get_top_products_report_excel(
@@ -400,7 +400,7 @@ pub async fn get_top_products_report_excel(
         fmt_num(&row.gross_total),
     ]).collect();
     let bytes = xlsx::render(&headers, &data);
-    Ok(Download::new("productos-mas-vendidos.xlsx", bytes)
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.topProductsReport", None, "xlsx"), bytes)
         .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 }
 

@@ -419,7 +419,8 @@ impl CatalogPdf {
         let total = self.pages.len();
         for (index, page) in self.pages.iter_mut().enumerate() {
             let footer = format!(
-                "Página {}{}{}",
+                "{}{}{}{}",
+                messages::text("catalog.products.reports.page"),
                 index + 1,
                 messages::text("catalog.products.reports.of"),
                 total

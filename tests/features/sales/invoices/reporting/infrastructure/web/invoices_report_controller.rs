@@ -34,7 +34,7 @@ async fn generates_invoice_pdf_with_invoice_content(app: Application) {
         .token(admin_token())
         .await
         .assert_ok()
-        .assert_download(&format!("nota-{id}.pdf"))
+        .assert_download(&format!("factura-{id}.pdf"))
         .assert_header("content-type", "application/pdf");
 
     let download = invoices_report_controller::get_invoice_pdf(Authenticated(admin_jwt()), Params(id.clone()))

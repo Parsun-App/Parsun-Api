@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use app::features::inventory::warehouses::reporting::application::ReportError;
-use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::StockPdfQuery;
+use app::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::{StockGroupBy, StockPdfQuery};
 use app::features::inventory::warehouses::reporting::application::dto::response::stock_report_response::StockReportResponse;
 use app::features::inventory::warehouses::reporting::application::generate_stock_excel::use_case::generate_stock_excel_use_case::GenerateStockExcelUseCase;
 use app::features::inventory::warehouses::reporting::application::ports::out::stock_excel_port::StockExcelPort;
@@ -23,7 +23,7 @@ struct FakeExcel {
 }
 
 impl StockExcelPort for FakeExcel {
-    fn generate_excel(&self, items: &[StockReportResponse]) -> Vec<u8> {
+    fn generate_excel(&self, items: &[StockReportResponse], _group_by: StockGroupBy) -> Vec<u8> {
         self.received.lock().expect("lock").extend_from_slice(items);
         b"PK-stock".to_vec()
     }
@@ -40,6 +40,7 @@ async fn delegates_to_repository_and_excel_port() {
                 sku: "R-1".into(),
                 category_name: "Cat".into(),
                 quantity: 0.0,
+                purchase_price: 2.0,
                 base_unit: "UNIT".into(),
                 status: "OUT_OF_STOCK".into(),
             }],
@@ -50,10 +51,11 @@ async fn delegates_to_repository_and_excel_port() {
     );
     let bytes = use_case
         .execute(StockPdfQuery {
-            warehouse_id: None,
-            category_id: None,
+            warehouse_ids: Vec::new(),
+            category_ids: Vec::new(),
             with_stock: Some(false),
             low_stock: None,
+            group_by: StockGroupBy::Product,
         })
         .await
         .expect("excel");

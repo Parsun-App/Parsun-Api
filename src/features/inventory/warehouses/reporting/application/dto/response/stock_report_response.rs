@@ -8,6 +8,7 @@ pub struct StockReportResponse {
     pub sku: String,
     pub category_name: String,
     pub quantity: f64,
+    pub purchase_price: f64,
     pub base_unit: String,
     pub status: String,
 }

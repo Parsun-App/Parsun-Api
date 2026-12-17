@@ -15,6 +15,6 @@ impl<R: StockReportRepositoryPort, P: StockExcelPort> GenerateStockExcelUseCase<
 
     pub async fn execute(&self, query: StockPdfQuery) -> Result<Vec<u8>, ReportError> {
         let items = self.repository.find_all_for_pdf(&query).await?;
-        Ok(self.excel.generate_excel(&items))
+        Ok(self.excel.generate_excel(&items, query.group_by))
     }
 }

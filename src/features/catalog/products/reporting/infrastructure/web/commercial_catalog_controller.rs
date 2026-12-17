@@ -28,5 +28,9 @@ pub async fn get_catalog_pdf(
         CommercialCatalogPdfGenerator::new(FileStorageMediaAdapter::new()),
     );
     let pdf = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new("catalogo-comercial.pdf", pdf).content_type("application/pdf"))
+    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.commercialCatalog", None, "pdf"), pdf).content_type("application/pdf"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/inventory/commercial-catalog/pdf", get_catalog_pdf);
 }

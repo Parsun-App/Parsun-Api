@@ -1,3 +1,2 @@
-mod catalog_report_controller;
 mod movements_report_controller;
 mod stock_report_controller;

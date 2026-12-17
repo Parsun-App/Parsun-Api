@@ -1,3 +1,2 @@
-mod catalog_report_repository_adapter;
 mod movements_report_repository_adapter;
 mod stock_report_repository_adapter;

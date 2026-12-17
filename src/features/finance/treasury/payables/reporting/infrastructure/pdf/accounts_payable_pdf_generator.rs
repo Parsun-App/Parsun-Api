@@ -7,12 +7,12 @@ pub struct AccountsPayablePdfGenerator;
 impl AccountsPayablePdfGenerator {
     pub fn generate(rows: &[SupplierDebtListResponse], date: &str) -> Vec<u8> {
         let columns = vec![
-            Column::new("Proveedor", 4.0, Align::Left),
-            Column::new("RIF", 2.5, Align::Center),
-            Column::new("Límite crédito", 2.5, Align::Right),
-            Column::new("Deuda", 2.5, Align::Right),
-            Column::new("Crédito disponible", 2.5, Align::Right),
-            Column::new("Vence", 2.5, Align::Center),
+            Column::new(messages::text("finance.treasury.payables.reports.supplier"), 4.0, Align::Left),
+            Column::new(messages::text("finance.treasury.payables.reports.taxId"), 2.5, Align::Center),
+            Column::new(messages::text("finance.treasury.payables.reports.creditLimit"), 2.5, Align::Right),
+            Column::new(messages::text("finance.treasury.payables.reports.debt"), 2.5, Align::Right),
+            Column::new(messages::text("finance.treasury.payables.reports.availableCredit"), 2.5, Align::Right),
+            Column::new(messages::text("finance.treasury.payables.reports.dueDate"), 2.5, Align::Center),
         ];
         let mut total = 0.0f64;
         let data: Vec<Vec<String>> = rows.iter().map(|row| {
@@ -26,8 +26,14 @@ impl AccountsPayablePdfGenerator {
                 row.oldest_due_date.as_deref().map(messages::date_dd_mm_yyyy).unwrap_or_else(|| "-".to_owned()),
             ]
         }).collect();
-        let subtitle = format!("Fecha: {}", messages::date_dd_mm_yyyy(date));
-        let trailing = vec![format!("Total por pagar: ${}", messages::decimal_es(total, 2))];
-        pdf::render_table("Cuentas por Pagar", Some(&subtitle), &columns, &data, &trailing)
+        let subtitle = format!("{}{}", messages::text("finance.treasury.payables.reports.date"), messages::date_dd_mm_yyyy(date));
+        let trailing = vec![format!("{}{}", messages::text("finance.treasury.payables.reports.totalPayable"), messages::decimal_es(total, 2))];
+        pdf::render_table(
+            messages::text("finance.treasury.payables.reports.accountsPayable"),
+            Some(&subtitle),
+            &columns,
+            &data,
+            &trailing,
+        )
     }
 }

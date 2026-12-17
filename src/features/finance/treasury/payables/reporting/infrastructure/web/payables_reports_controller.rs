@@ -24,6 +24,10 @@ pub async fn accounts_payable_pdf(
         .await
         .map_err(FinanceError::into_http)?;
     let today = current_date().await.map_err(FinanceError::into_http)?;
-    let filename = format!("cuentas-por-pagar-{today}.pdf");
+    let filename = crate::shared::infrastructure::report::messages::file_name("shared.reports.files.accountsPayableReport", Some(&today), "pdf");
     Ok(Download::new(filename, bytes).content_type("application/pdf"))
+}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/reports/finance/accounts-payable/pdf", accounts_payable_pdf);
 }
