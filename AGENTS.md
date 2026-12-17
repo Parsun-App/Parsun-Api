@@ -5,13 +5,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, central route registration, and middleware.
-- `src/<module>/**/infrastructure/web/routes.rs` — Module-local route definitions; there is no root `src/routes/`.
-- `src/<module>/**/infrastructure/web/` — Controllers and HTTP adapters.
-- `src/<module>/**/application/` — Use cases, DTOs, mappers, ports, and module-local listeners.
-- `src/<module>/**/domain/` — Domain entities, value objects, repository traits, domain services, and module-local events.
+- `src/features/` — Business modules grouped by feature (`analytics`, `catalog`, `finance`, `inventory`, `partners`, `platform`, `portal`, `procurement`, `sales`).
+- `src/features/<module>/**/infrastructure/web/routes.rs` — Module-local route definitions; there is no root `src/routes/`.
+- `src/features/<module>/**/infrastructure/web/` — Controllers and HTTP adapters.
+- `src/features/<module>/**/application/` — Use cases, DTOs, mappers, ports, and module-local listeners.
+- `src/features/<module>/**/domain/` — Domain entities, value objects, repository traits, domain services, and module-local events.
 - `src/config/` — Global CORS, database, and typed environment settings.
-- `src/console/` — Console commands and scheduler tasks.
-- `src/events/`, `src/listeners/`, `src/models/` — Not used at root; events and listeners belong to their owning business module (for example `src/platform/notifications/`).
+- `src/events/`, `src/listeners/`, `src/models/` — Not used at root; events and listeners belong to their owning business module (for example `src/features/platform/notifications/`).
 - `database/migrations/` — Forward-only Rust migrations; `database/seeders/` — Native seeders.
 - `src/shared/infrastructure/report/` — Shared PDF/XLSX renderers, branding, and report messages.
 - `.opencode/agent/` — Project agents (`master-rust-architecture`, `master-documentation`, `master-security`).

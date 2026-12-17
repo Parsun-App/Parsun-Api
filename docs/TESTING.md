@@ -5,11 +5,11 @@ Los tests viven en `tests/` y replican exactamente la estructura de `src/`: mism
 ## Estructura
 
 ```text
-src/catalog/categories/application/create/use_case/create_category_use_case.rs
-tests/catalog/categories/application/create/use_case/create_category_use_case.rs
+src/features/catalog/categories/application/create/use_case/create_category_use_case.rs
+tests/features/catalog/categories/application/create/use_case/create_category_use_case.rs
 ```
 
-- Cada módulo de primer nivel de `tests/` es un binario de test (`tests/catalog.rs`, `tests/sales.rs`, ...). El archivo raíz declara sus hijos con `#[path = "..."] mod ...;` para resolver la carpeta espejo.
+- Cada feature tiene su binario de test en `tests/features/<feature>.rs` (`tests/features/catalog.rs`, `tests/features/sales.rs`, ...), declarado en `Cargo.toml` con `[[test]]` y `path`. El archivo raíz declara sus hijos con `#[path = "<feature>/..."] mod ...;` para resolver la carpeta espejo.
 - Cada `mod.rs` del espejo declara solo los submódulos que tienen tests.
 - `tests/support/` es la única carpeta fuera del espejo: helpers de autenticación, fixtures, fakes y lectura de PDF/XLSX.
 - Tipos de test por capa:

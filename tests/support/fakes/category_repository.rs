@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use app::catalog::categories::application::exceptions::CategoryError;
-use app::catalog::categories::domain::{entity::Category, repository::CategoryRepository};
+use app::features::catalog::categories::application::exceptions::CategoryError;
+use app::features::catalog::categories::domain::{entity::Category, repository::CategoryRepository};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,1 +1,1 @@
-pub use crate::platform::auth::authentication::infrastructure::security::*;
+pub use crate::features::platform::auth::authentication::infrastructure::security::*;

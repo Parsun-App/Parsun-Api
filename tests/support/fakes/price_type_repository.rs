@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use app::catalog::price_types::application::exceptions::PriceTypeError;
-use app::catalog::price_types::domain::{entity::PriceType, repository::PriceTypeRepository};
+use app::features::catalog::price_types::application::exceptions::PriceTypeError;
+use app::features::catalog::price_types::domain::{entity::PriceType, repository::PriceTypeRepository};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

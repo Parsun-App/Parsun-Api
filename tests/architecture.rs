@@ -165,10 +165,17 @@ fn migrations_keep_forward_only_transaction_signature() {
 #[test]
 fn lib_exports_every_business_module() {
     let lib = fs::read_to_string(manifest_path("src/lib.rs")).expect("read lib.rs");
+    for module in ["config", "features", "shared"] {
+        assert!(
+            lib.contains(&format!("pub mod {module};")) || lib.contains(&format!("mod {module};")),
+            "src/lib.rs must declare module {module}"
+        );
+    }
+
+    let features = fs::read_to_string(manifest_path("src/features/mod.rs")).expect("read features/mod.rs");
     for module in [
         "analytics",
         "catalog",
-        "config",
         "finance",
         "inventory",
         "partners",
@@ -176,11 +183,10 @@ fn lib_exports_every_business_module() {
         "portal",
         "procurement",
         "sales",
-        "shared",
     ] {
         assert!(
-            lib.contains(&format!("pub mod {module};")) || lib.contains(&format!("mod {module};")),
-            "src/lib.rs must declare module {module}"
+            features.contains(&format!("pub mod {module};")) || features.contains(&format!("mod {module};")),
+            "src/features/mod.rs must declare module {module}"
         );
     }
 }

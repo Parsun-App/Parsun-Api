@@ -1,0 +1,49 @@
+use crate::features::catalog::categories::application::dto::response::CategoryListResponse;
+use crate::features::catalog::categories::application::exceptions::CategoryError;
+use crate::features::catalog::categories::application::mappers::CategoryMapper;
+use crate::features::catalog::categories::domain::repository::CategoryRepository;
+use crate::shared::dto::PageResponse;
+
+#[laravel::query]
+#[serde(rename_all = "camelCase")]
+pub struct ListCategoriesQuery {
+    pub search: Option<String>,
+    pub active: Option<bool>,
+    pub page: Option<i64>,
+    pub size: Option<i64>,
+    pub order_by: Option<String>,
+    pub order_dir: Option<String>,
+    pub action: Option<String>,
+}
+
+pub struct ListCategoriesUseCase<R: CategoryRepository> {
+    repository: R,
+}
+
+impl<R: CategoryRepository> ListCategoriesUseCase<R> {
+    pub fn new(repository: R) -> Self { Self { repository } }
+
+    pub async fn execute(&self, query: ListCategoriesQuery) -> Result<PageResponse<CategoryListResponse>, CategoryError> {
+        let search = query.search.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty());
+        let page = query.page.unwrap_or(0).max(0);
+        let size = query.size.unwrap_or(10);
+        let size = if size <= 0 { 10 } else { size.min(1000) };
+        let delete_only = query.action.as_deref() == Some("DELETE");
+        let order = order_fragment(query.order_by.as_deref(), query.order_dir.as_deref());
+        let (rows, total) = self.repository.find_all_with_filters(search.as_deref(), query.active, delete_only, page, size, order).await?;
+        let content = rows.iter().map(|(category, deletable)| CategoryMapper::to_list_response(category, *deletable)).collect();
+        Ok(PageResponse::new(content, total, size, page))
+    }
+}
+
+fn order_fragment(order_by: Option<&str>, order_dir: Option<&str>) -> &'static str {
+    let descending = order_dir.is_some_and(|dir| dir.eq_ignore_ascii_case("desc"));
+    match (order_by.unwrap_or("name"), descending) {
+        ("createdAt", false) => "c.created_at ASC",
+        ("createdAt", true) => "c.created_at DESC",
+        ("updatedAt", false) => "c.updated_at ASC",
+        ("updatedAt", true) => "c.updated_at DESC",
+        (_, false) => "c.name ASC",
+        (_, true) => "c.name DESC",
+    }
+}

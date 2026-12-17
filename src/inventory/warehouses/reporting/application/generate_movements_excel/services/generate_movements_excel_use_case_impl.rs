@@ -1,1 +1,0 @@
-pub use crate::inventory::warehouses::reporting::application::generate_movements_excel::use_case::generate_movements_excel_use_case::GenerateMovementsExcelUseCase as GenerateMovementsExcelUseCaseImpl;

@@ -39,3 +39,39 @@ opt-level = 3
 
 [profile.dev.package.miniz_oxide]
 opt-level = 3
+
+[[test]]
+name = "analytics"
+path = "tests/features/analytics.rs"
+
+[[test]]
+name = "catalog"
+path = "tests/features/catalog.rs"
+
+[[test]]
+name = "finance"
+path = "tests/features/finance.rs"
+
+[[test]]
+name = "inventory"
+path = "tests/features/inventory.rs"
+
+[[test]]
+name = "partners"
+path = "tests/features/partners.rs"
+
+[[test]]
+name = "platform"
+path = "tests/features/platform.rs"
+
+[[test]]
+name = "portal"
+path = "tests/features/portal.rs"
+
+[[test]]
+name = "procurement"
+path = "tests/features/procurement.rs"
+
+[[test]]
+name = "sales"
+path = "tests/features/sales.rs"

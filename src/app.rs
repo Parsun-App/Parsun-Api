@@ -4,21 +4,21 @@ use laravel::prelude::*;
 use laravel::Application;
 use serde_json::json;
 
-use crate::analytics::dashboard::infrastructure::web::routes as dashboard_routes;
-use crate::catalog::categories::infrastructure::web::routes as category_routes;
-use crate::catalog::price_types::infrastructure::web::routes as price_type_routes;
-use crate::catalog::products::infrastructure::web::routes as product_routes;
-use crate::finance::treasury::infrastructure::web::routes as finance_routes;
-use crate::inventory::warehouses::infrastructure::web::routes as inventory_routes;
-use crate::partners::infrastructure::web::routes as partners_routes;
-use crate::platform::auth::authentication::infrastructure::security::JwtGuard;
-use crate::platform::auth::authentication::infrastructure::web::routes as auth_routes;
-use crate::platform::auth::authorization::infrastructure::web::routes as authorization_routes;
-use crate::platform::infrastructure::web::health_routes as platform_health_routes;
-use crate::platform::infrastructure::web::routes as platform_routes;
-use crate::portal::infrastructure::web::routes as portal_routes;
-use crate::procurement::purchases::infrastructure::web::routes as procurement_routes;
-use crate::sales::infrastructure::web::routes as sales_routes;
+use crate::features::analytics::dashboard::infrastructure::web::routes as dashboard_routes;
+use crate::features::catalog::categories::infrastructure::web::routes as category_routes;
+use crate::features::catalog::price_types::infrastructure::web::routes as price_type_routes;
+use crate::features::catalog::products::infrastructure::web::routes as product_routes;
+use crate::features::finance::treasury::infrastructure::web::routes as finance_routes;
+use crate::features::inventory::warehouses::infrastructure::web::routes as inventory_routes;
+use crate::features::partners::infrastructure::web::routes as partners_routes;
+use crate::features::platform::auth::authentication::infrastructure::security::JwtGuard;
+use crate::features::platform::auth::authentication::infrastructure::web::routes as auth_routes;
+use crate::features::platform::auth::authorization::infrastructure::web::routes as authorization_routes;
+use crate::features::platform::infrastructure::web::health_routes as platform_health_routes;
+use crate::features::platform::infrastructure::web::routes as platform_routes;
+use crate::features::portal::infrastructure::web::routes as portal_routes;
+use crate::features::procurement::purchases::infrastructure::web::routes as procurement_routes;
+use crate::features::sales::infrastructure::web::routes as sales_routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
