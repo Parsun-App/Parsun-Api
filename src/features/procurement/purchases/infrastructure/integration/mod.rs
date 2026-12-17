@@ -6,3 +6,5 @@ pub mod local_purchase_supplier_gateway_adapter;
 pub mod local_purchase_warehouse_gateway_adapter;
 pub mod local_supplier_credit_gateway;
 pub mod warehouse_inventory_adapter;
+pub mod local_purchase_return_inventory_gateway;
+pub mod local_purchase_return_projection_query_gateway;

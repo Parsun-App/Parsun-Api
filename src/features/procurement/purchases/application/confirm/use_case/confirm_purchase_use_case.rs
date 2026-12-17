@@ -15,7 +15,7 @@ use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
 use crate::features::procurement::purchases::domain::valueobjects::payment_type::PaymentType;
 use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
-use crate::features::procurement::purchases::returns::domain::repository::purchase_return_repository::PurchaseReturnRepository;
+use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
 
 pub struct ConfirmPurchaseUseCase<R, IG, W, PAY, SCG, AG, RR> {
     purchase_repository: R,

@@ -1,5 +1,7 @@
 use laravel::prelude::*;
 
+use crate::features::portal::reporting::infrastructure::web::portal_catalog_report_controller;
+
 use super::{
     portal_auth_controller as auth, portal_dashboard_controller as dashboard,
     portal_invoice_controller as invoices, portal_notification_controller as notifications,
@@ -49,7 +51,7 @@ pub fn protected_routes(route: &mut Router) {
     route.get("/portal/payment-methods", payments::list_payment_methods);
 
     route.get("/portal/products", products::list_products);
-    route.get("/portal/products/catalog/pdf", products::download_catalog_pdf);
+    route.get("/portal/products/catalog/pdf", portal_catalog_report_controller::download_catalog_pdf);
     route.get("/portal/profile", profile::get_profile);
 
     route.get("/portal/notifications", notifications::list);

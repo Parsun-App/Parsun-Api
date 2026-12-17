@@ -4,3 +4,6 @@ pub mod purchase_line_allocation_id;
 pub mod purchase_line_id;
 pub mod purchase_number;
 pub mod purchase_status;
+pub mod purchase_return_id;
+pub mod purchase_return_number;
+pub mod purchase_return_type;

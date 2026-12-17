@@ -1,0 +1,3 @@
+pub mod generate_portal_catalog_pdf_use_case;
+
+pub use generate_portal_catalog_pdf_use_case::GeneratePortalCatalogPdfUseCase;

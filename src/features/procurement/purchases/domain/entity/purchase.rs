@@ -1,3 +1,4 @@
+use super::purchase_return::PurchaseReturn;
 use uuid::Uuid;
 
 use crate::features::procurement::purchases::domain::entity::purchase_line::PurchaseLine;
@@ -28,6 +29,7 @@ pub struct Purchase {
     cancelled_at: Option<String>,
     cancelled_reason: Option<String>,
     lines: Vec<PurchaseLine>,
+    returns: Vec<PurchaseReturn>,
     created_at: String,
     updated_at: String,
 }
@@ -79,6 +81,7 @@ impl Purchase {
             cancelled_at: None,
             cancelled_reason: None,
             lines,
+            returns: Vec::new(),
             created_at: String::new(),
             updated_at: String::new(),
         })
@@ -128,6 +131,7 @@ impl Purchase {
             cancelled_at,
             cancelled_reason,
             lines,
+            returns: Vec::new(),
             created_at,
             updated_at,
         }
@@ -318,6 +322,13 @@ impl Purchase {
     pub fn balance_total(&self) -> f64 {
         (self.subtotal - self.returned_total).max(0.0)
     }
+
+    pub fn with_returns(mut self, returns: Vec<PurchaseReturn>) -> Self {
+        self.returns = returns;
+        self
+    }
+
+    pub fn returns(&self) -> &[PurchaseReturn] { &self.returns }
 
     pub fn id(&self) -> PurchaseId { self.id }
     pub fn purchase_number(&self) -> &PurchaseNumber { &self.purchase_number }

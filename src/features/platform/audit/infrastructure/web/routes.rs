@@ -1,0 +1,11 @@
+use laravel::prelude::*;
+
+use super::audit_controller;
+
+pub fn public_routes(_route: &mut Router) {}
+
+pub fn protected_routes(route: &mut Router) {
+    route.get("/audit-events", audit_controller::find);
+    route.get("/audit-events/filter-options", audit_controller::filter_options);
+    route.get("/audit-events/{id}", audit_controller::get);
+}

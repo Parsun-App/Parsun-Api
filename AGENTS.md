@@ -10,6 +10,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/features/<module>/**/infrastructure/web/` — Controllers and HTTP adapters.
 - `src/features/<module>/**/application/` — Use cases, DTOs, mappers, ports, and module-local listeners.
 - `src/features/<module>/**/domain/` — Domain entities, value objects, repository traits, domain services, and module-local events.
+- Credit/debit notes and invoice returns are child entities of the `invoices` aggregate; purchase returns are child entities of the `purchases` aggregate. Their HTTP routes are nested under `/invoices/{invoiceId}/...` and `/purchases/{purchaseId}/...`.
 - `src/config/` — Global CORS, database, and typed environment settings.
 - `src/events/`, `src/listeners/`, `src/models/` — Not used at root; events and listeners belong to their owning business module (for example `src/features/platform/notifications/`).
 - `database/migrations/` — Forward-only Rust migrations; `database/seeders/` — Native seeders.

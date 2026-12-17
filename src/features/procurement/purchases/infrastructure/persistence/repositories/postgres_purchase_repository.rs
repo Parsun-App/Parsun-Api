@@ -3,6 +3,8 @@ use uuid::Uuid;
 
 use crate::features::procurement::purchases::domain::entity::purchase::Purchase;
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
+use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
+use crate::features::procurement::purchases::infrastructure::persistence::adapters::postgres_purchase_return_repository::PostgresPurchaseReturnRepository;
 use crate::features::procurement::purchases::infrastructure::persistence::entities::purchase_entity::{
     PurchaseListRow, PurchaseRow,
 };
@@ -86,7 +88,13 @@ impl PostgresPurchaseRepository {
         .select_as()
         .await?;
         let lines = PurchasePersistenceMapper::lines_from_join_rows(line_rows);
-        Ok(Some(PurchasePersistenceMapper::to_domain(row, lines)))
+        let returns = PostgresPurchaseReturnRepository::new()
+            .find_by_purchase_id(purchase_id)
+            .await
+            .map_err(|error| PurchaseError::Infrastructure(error.to_string()))?;
+        Ok(Some(
+            PurchasePersistenceMapper::to_domain(row, lines).with_returns(returns),
+        ))
     }
 
     fn build_where(statuses: &[String]) -> (String, usize) {

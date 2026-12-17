@@ -1,4 +1,4 @@
-pub mod credit_notes;
-pub mod debit_notes;
-pub mod invoices;
-pub mod returns;
+pub mod application;
+pub mod domain;
+pub mod infrastructure;
+pub mod reporting;

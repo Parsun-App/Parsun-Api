@@ -9,7 +9,7 @@ use crate::features::procurement::purchases::application::ports::out::purchase_w
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
 use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
-use crate::features::procurement::purchases::returns::domain::repository::purchase_return_repository::PurchaseReturnRepository;
+use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
 
 pub struct GetPurchaseByIdUseCase<R, W, RR> {
     purchase_repository: R,

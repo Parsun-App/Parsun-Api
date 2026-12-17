@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::features::procurement::purchases::application::dto::response::purchase_detail_response::{
-    AllocationDetail, LineDetailResponse, PurchaseDetailResponse, StockItemDetail,
+    AllocationDetail, LineDetailResponse, PurchaseDetailResponse, PurchaseReturnAllocationDetailResponse,
+    PurchaseReturnDetailResponse, PurchaseReturnLineDetailResponse, StockItemDetail,
 };
 use crate::features::procurement::purchases::application::dto::response::purchase_list_response::PurchaseListResponse;
 use crate::features::procurement::purchases::application::ports::out::purchase_warehouse_gateway::{
@@ -31,6 +32,39 @@ impl PurchaseMapper {
         let subtotal = purchase.subtotal();
         let returned = purchase.returned_total();
         let balance = (subtotal - returned - paid_amount).max(0.0);
+        let returns = purchase
+            .returns()
+            .iter()
+            .map(|returned| PurchaseReturnDetailResponse {
+                id: returned.id().value(),
+                return_number: returned.return_number().value().to_owned(),
+                return_type: returned.return_type().as_str().to_owned(),
+                reason: returned.reason().to_owned(),
+                total: returned.total(),
+                created_by: returned.created_by(),
+                created_by_name: returned.created_by_name().to_owned(),
+                created_at: returned.created_at().to_owned(),
+                lines: returned
+                    .lines()
+                    .iter()
+                    .map(|line| PurchaseReturnLineDetailResponse {
+                        purchase_line_id: line.purchase_line_id(),
+                        product_id: line.product_id(),
+                        quantity: line.quantity(),
+                        unit_cost: line.unit_cost(),
+                        subtotal: line.subtotal(),
+                        allocations: line
+                            .allocations()
+                            .iter()
+                            .map(|allocation| PurchaseReturnAllocationDetailResponse {
+                                warehouse_id: allocation.warehouse_id(),
+                                allocated: allocation.allocated(),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect();
         PurchaseDetailResponse {
             id: purchase.id().value(),
             purchase_number: purchase.purchase_number().value().to_owned(),
@@ -54,6 +88,7 @@ impl PurchaseMapper {
             created_at: purchase.created_at().to_owned(),
             updated_at: purchase.updated_at().to_owned(),
             lines,
+            returns,
         }
     }
 

@@ -13,3 +13,5 @@ pub mod products;
 pub mod queries;
 pub mod services;
 pub mod update;
+
+pub mod returns;

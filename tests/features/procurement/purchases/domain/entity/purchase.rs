@@ -245,3 +245,32 @@ fn cancel_rules_and_delete_only_draft() {
 
     draft_purchase().delete().expect("draft deletable");
 }
+
+
+
+#[test]
+fn aggregate_can_attach_and_expose_purchase_returns() {
+    use app::features::procurement::purchases::domain::entity::purchase_return::PurchaseReturn;
+    use app::features::procurement::purchases::domain::valueobjects::purchase_return_id::PurchaseReturnId;
+    use app::features::procurement::purchases::domain::valueobjects::purchase_return_number::PurchaseReturnNumber;
+    use app::features::procurement::purchases::domain::valueobjects::purchase_return_type::PurchaseReturnType;
+
+    let purchase = draft_purchase();
+    assert!(purchase.returns().is_empty());
+    let returned = PurchaseReturn::reconstitute(
+        PurchaseReturnId::of(Uuid::new_v4()),
+        PurchaseReturnNumber::of(2026, 1).expect("return number"),
+        purchase.id().value(),
+        purchase.supplier_id(),
+        PurchaseReturnType::Manual,
+        "Broken".into(),
+        10.0,
+        Vec::new(),
+        Uuid::new_v4(),
+        "Admin".into(),
+        String::new(),
+        String::new(),
+    );
+    let purchase = purchase.with_returns(vec![returned]);
+    assert_eq!(purchase.returns().len(), 1);
+}

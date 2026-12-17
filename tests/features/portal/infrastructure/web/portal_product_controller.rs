@@ -48,7 +48,7 @@ async fn lists_accessible_products_and_generates_catalog_pdf(app: Application) {
         .assert_download("catalogo-comercial.pdf");
     assert!(pdf.text().starts_with("%PDF-"));
 
-    let download = app::features::portal::infrastructure::web::portal_product_controller::download_catalog_pdf(
+    let download = app::features::portal::reporting::infrastructure::web::portal_catalog_report_controller::download_catalog_pdf(
         Authenticated(app::shared::infrastructure::security::JwtUser {
             id: fixture.customer,
             email: String::new(),

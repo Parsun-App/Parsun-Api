@@ -15,15 +15,18 @@ use app::features::procurement::purchases::{
         services::purchase_detail_response_assembler::PurchaseDetailResponseAssembler,
     },
     domain::{
-        entity::{purchase::Purchase, purchase_line::PurchaseLine, purchase_line_allocation::PurchaseLineAllocation},
-        exceptions::PurchaseError,
-        repository::purchase_repository::PurchaseRepository,
-        valueobjects::{payment_type::PaymentType, purchase_id::PurchaseId, purchase_number::PurchaseNumber},
-    },
-    returns::domain::{
-        entity::purchase_return::PurchaseReturn, exceptions::purchase_return_not_found_exception::PurchaseReturnError,
-        repository::purchase_return_repository::PurchaseReturnRepository,
-        valueobjects::purchase_return_id::PurchaseReturnId,
+        entity::{
+            purchase::Purchase, purchase_line::PurchaseLine, purchase_line_allocation::PurchaseLineAllocation,
+            purchase_return::PurchaseReturn,
+        },
+        exceptions::{purchase_return_not_found_exception::PurchaseReturnError, PurchaseError},
+        repository::{
+            purchase_repository::PurchaseRepository, purchase_return_repository::PurchaseReturnRepository,
+        },
+        valueobjects::{
+            payment_type::PaymentType, purchase_id::PurchaseId, purchase_number::PurchaseNumber,
+            purchase_return_id::PurchaseReturnId,
+        },
     },
 };
 use uuid::Uuid;

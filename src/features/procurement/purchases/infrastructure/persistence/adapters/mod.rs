@@ -1,1 +1,2 @@
 pub mod purchase_repository_adapter;
+pub mod postgres_purchase_return_repository;

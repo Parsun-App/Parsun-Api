@@ -1,0 +1,34 @@
+use uuid::Uuid;
+
+use crate::features::sales::invoices::application::confirm::request::confirm_invoice_request::ConfirmInvoiceRequest;
+use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
+use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
+use crate::features::sales::invoices::domain::{
+    exceptions::InvoiceError, repository::invoice_repository::InvoiceRepository,
+};
+
+pub struct ConfirmInvoiceUseCase<R: InvoiceRepository> {
+    repository: R,
+}
+
+impl<R: InvoiceRepository> ConfirmInvoiceUseCase<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        id: Uuid,
+        _request: ConfirmInvoiceRequest,
+        _authenticated_user_id: Uuid,
+    ) -> Result<InvoiceDetailResponse, InvoiceError> {
+        let mut invoice = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or(InvoiceError::NotFound(id))?;
+        invoice.confirm()?;
+        let saved = self.repository.save(&invoice).await?;
+        Ok(InvoiceMapper::to_detail_response(&saved, 0.0, 0.0, Vec::new(), Vec::new()))
+    }
+}

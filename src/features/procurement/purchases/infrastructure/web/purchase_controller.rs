@@ -24,7 +24,7 @@ use crate::features::procurement::purchases::application::update::request::updat
 use crate::features::procurement::purchases::application::update::use_case::update_purchase_use_case::UpdatePurchaseUseCase;
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::features::procurement::purchases::infrastructure::config::purchase_config;
-use crate::features::procurement::purchases::returns::infrastructure::config::purchase_return_config;
+use crate::features::procurement::purchases::infrastructure::config::purchase_return_config;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 

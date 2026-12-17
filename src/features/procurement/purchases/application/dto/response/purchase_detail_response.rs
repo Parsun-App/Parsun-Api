@@ -26,6 +26,7 @@ pub struct PurchaseDetailResponse {
     pub created_at: String,
     pub updated_at: String,
     pub lines: Vec<LineDetailResponse>,
+    pub returns: Vec<PurchaseReturnDetailResponse>,
 }
 
 #[derive(Debug, Serialize)]
@@ -65,4 +66,37 @@ pub struct StockItemDetail {
     pub quantity: f64,
     pub reserved: f64,
     pub available: f64,
+}
+
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseReturnDetailResponse {
+    pub id: Uuid,
+    pub return_number: String,
+    pub return_type: String,
+    pub reason: String,
+    pub total: f64,
+    pub created_by: Uuid,
+    pub created_by_name: String,
+    pub created_at: String,
+    pub lines: Vec<PurchaseReturnLineDetailResponse>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseReturnLineDetailResponse {
+    pub purchase_line_id: Uuid,
+    pub product_id: Uuid,
+    pub quantity: f64,
+    pub unit_cost: f64,
+    pub subtotal: f64,
+    pub allocations: Vec<PurchaseReturnAllocationDetailResponse>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseReturnAllocationDetailResponse {
+    pub warehouse_id: Uuid,
+    pub allocated: f64,
 }

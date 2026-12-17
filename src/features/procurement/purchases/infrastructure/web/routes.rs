@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use crate::features::procurement::purchases::infrastructure::web::purchase_controller;
 use crate::features::procurement::purchases::reporting::infrastructure::web::purchase_inventory_report_controller;
 use crate::features::procurement::purchases::reporting::infrastructure::web::purchases_report_controller;
-use crate::features::procurement::purchases::returns::infrastructure::web::purchase_return_controller;
+use crate::features::procurement::purchases::infrastructure::web::purchase_return_controller;
 
 pub fn public_routes(_route: &mut Router) {}
 
@@ -20,10 +20,10 @@ pub fn protected_routes(route: &mut Router) {
     route.put("/purchases/{id}/cancel", purchase_controller::cancel);
     route.delete("/purchases/{id}", purchase_controller::delete);
 
-    route.post("/purchase-returns", purchase_return_controller::create);
-    route.get("/purchase-returns", purchase_return_controller::list);
-    route.get("/purchase-returns/{id}", purchase_return_controller::get);
-    route.delete("/purchase-returns/{id}", purchase_return_controller::delete);
+    route.post("/purchases/{purchaseId}/returns", purchase_return_controller::create);
+    route.get("/purchases/{purchaseId}/returns", purchase_return_controller::list);
+    route.get("/purchases/{purchaseId}/returns/{id}", purchase_return_controller::get);
+    route.delete("/purchases/{purchaseId}/returns/{id}", purchase_return_controller::delete);
 
     route.get(
         "/reports/purchases/inventory/pdf",

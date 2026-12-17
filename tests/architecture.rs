@@ -190,3 +190,59 @@ fn lib_exports_every_business_module() {
         );
     }
 }
+
+
+#[test]
+fn notes_and_returns_live_inside_parent_modules() {
+    let src = manifest_path("src");
+    for forbidden in [
+        "features/sales/invoices/returns",
+        "features/sales/invoices/credit_notes",
+        "features/sales/invoices/debit_notes",
+        "features/procurement/purchases/returns",
+    ] {
+        assert!(
+            !src.join(forbidden).exists(),
+            "src/{forbidden} must not exist as an independent module"
+        );
+    }
+    for required in [
+        "features/sales/invoices/domain/entity/credit_note.rs",
+        "features/sales/invoices/domain/entity/debit_note.rs",
+        "features/sales/invoices/domain/entity/return.rs",
+        "features/procurement/purchases/domain/entity/purchase_return.rs",
+    ] {
+        assert!(src.join(required).exists(), "src/{required} must exist");
+    }
+    let forbidden_routes = [
+        "\"/returns\"",
+        "\"/credit-notes\"",
+        "\"/debit-notes\"",
+        "\"/purchase-returns\"",
+    ];
+    let mut violations = Vec::new();
+    for file in source_files(Path::new(&manifest_path("src/features"))) {
+        let content = fs::read_to_string(&file).expect("read source file");
+        for route in forbidden_routes {
+            if content.contains(route) {
+                violations.push(format!("{} contains {}", file.display(), route));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "top-level note/return routes must be nested under invoices/purchases: {violations:?}"
+    );
+}
+
+#[test]
+fn grouping_modules_do_not_own_root_infrastructure() {
+    let src = manifest_path("src");
+    for module in ["sales", "partners", "platform"] {
+        let path = src.join("features").join(module).join("infrastructure");
+        assert!(
+            !path.exists(),
+            "src/features/{module}/infrastructure must not exist; keep routes and controllers inside each main module"
+        );
+    }
+}
