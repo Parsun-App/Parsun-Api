@@ -1,4 +1,4 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -13,11 +13,17 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.primary(["user_id"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_auth_user_preferences_company");
             table.foreign(["user_id"]).references("users", ["id"]).name("fk_auth_user_preferences_user").cascade_on_delete();
+            table.check(
+                "chk_auth_user_preferences_colors",
+                col("color_mode").is_in(["minimal", "informative"]),
+            );
+            table.check("chk_auth_user_preferences_language", col("language").is_in(["es", "en"]));
+            table.check(
+                "chk_auth_user_preferences_theme",
+                col("theme_mode").is_in(["system", "light", "dark"]),
+            );
         })
         .await?;
-    tx.query("ALTER TABLE auth_user_preferences ADD CONSTRAINT chk_auth_user_preferences_colors CHECK ((color_mode in ('minimal','informative')))").statement().await?;
-    tx.query("ALTER TABLE auth_user_preferences ADD CONSTRAINT chk_auth_user_preferences_language CHECK ((language in ('es','en')))").statement().await?;
-    tx.query("ALTER TABLE auth_user_preferences ADD CONSTRAINT chk_auth_user_preferences_theme CHECK ((theme_mode in ('system','light','dark')))").statement().await?;
     tx.schema()
         .alter("auth_user_preferences", |table| {
             table.index(["company_id"]).name("fk_auth_user_preferences_company");

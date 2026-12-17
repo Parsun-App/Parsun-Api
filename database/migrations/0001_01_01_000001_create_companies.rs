@@ -1,4 +1,4 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -20,10 +20,13 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("pdf_logo_path").length(500).nullable();
             table.unique(["singleton_key"]).name("companies_singleton_key");
             table.primary(["id"]);
+            table.check(
+                "chk_companies_installation_id",
+                col("id").eq("92000000-0000-0000-0000-000000000001"),
+            );
+            table.check("chk_companies_singleton", col("singleton_key").eq(1));
         })
         .await?;
-    tx.query("ALTER TABLE companies ADD CONSTRAINT chk_companies_installation_id CHECK ((id = '92000000-0000-0000-0000-000000000001'))").statement().await?;
-    tx.query("ALTER TABLE companies ADD CONSTRAINT chk_companies_singleton CHECK ((singleton_key = 1))").statement().await?;
     tx.schema()
         .create("company_unit_settings", |table| {
             table.uuid("id");

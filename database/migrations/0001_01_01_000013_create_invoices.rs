@@ -1,35 +1,36 @@
 use laravel::db::Transaction;
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.query("-- Invoices: invoices, invoice lines, allocations, number sequence and invoice source links.
-CREATE TABLE invoices (
-id uuid NOT NULL,
-invoice_number varchar(20) NOT NULL,
-order_id uuid DEFAULT NULL,
-order_number varchar(20) DEFAULT NULL,
-customer_id uuid NOT NULL,
-customer_name varchar(200) NOT NULL,
-customer_rif varchar(50) NOT NULL,
-created_by uuid NOT NULL,
-created_by_name varchar(200) NOT NULL,
-status varchar(30) NOT NULL DEFAULT 'DRAFT',
-payment_type varchar(20) DEFAULT NULL,
-notes varchar(1000) DEFAULT NULL,
-subtotal decimal(15,2) NOT NULL DEFAULT '0.00',
-cancelled_at timestamp NULL DEFAULT NULL,
-cancelled_reason varchar(500) DEFAULT NULL,
-returned_total decimal(15,2) NOT NULL DEFAULT '0.00',
-return_status varchar(20) DEFAULT NULL,
-created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-issue_date date NOT NULL,
-due_date date NOT NULL,
-company_id uuid NOT NULL DEFAULT '92000000-0000-0000-0000-000000000001',
-PRIMARY KEY (id),
-CONSTRAINT invoices_invoice_number UNIQUE (invoice_number),
-CONSTRAINT fk_invoices_company FOREIGN KEY (company_id) REFERENCES companies (id),
-CONSTRAINT fk_invoices_customer FOREIGN KEY (customer_id) REFERENCES customers (id)
-)").statement().await?;
+    tx.schema()
+        .create("invoices", |table| {
+            table.uuid("id");
+            table.string("invoice_number").length(20);
+            table.uuid("order_id").nullable();
+            table.string("order_number").length(20).nullable();
+            table.uuid("customer_id");
+            table.string("customer_name").length(200);
+            table.string("customer_rif").length(50);
+            table.uuid("created_by");
+            table.string("created_by_name").length(200);
+            table.string("status").length(30).default("DRAFT");
+            table.string("payment_type").length(20).nullable();
+            table.string("notes").length(1000).nullable();
+            table.decimal("subtotal", 15, 2).default("0.00");
+            table.timestamp("cancelled_at").nullable();
+            table.string("cancelled_reason").length(500).nullable();
+            table.decimal("returned_total", 15, 2).default("0.00");
+            table.string("return_status").length(20).nullable();
+            table.timestamp("created_at").use_current();
+            table.timestamp("updated_at").use_current();
+            table.date("issue_date");
+            table.date("due_date");
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.unique(["invoice_number"]).name("invoices_invoice_number");
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_invoices_company");
+            table.foreign(["customer_id"]).references("customers", ["id"]).name("fk_invoices_customer");
+        })
+        .await?;
     tx.schema()
         .alter("invoices", |table| {
             table.index(["invoice_number"]).name("idx_invoices_invoice_number");

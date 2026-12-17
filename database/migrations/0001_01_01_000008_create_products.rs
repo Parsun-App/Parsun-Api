@@ -1,4 +1,4 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -67,9 +67,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["component_product_id"]).references("products", ["id"]).name("fk_pc_component");
             table.foreign(["parent_product_id"]).references("products", ["id"]).name("fk_pc_parent");
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_product_components_company");
+            table.check("chk_pc_quantity", col("quantity").ge("0.0001"));
         })
         .await?;
-    tx.query("ALTER TABLE product_components ADD CONSTRAINT chk_pc_quantity CHECK ((quantity >= 0.0001))").statement().await?;
     tx.schema()
         .alter("product_components", |table| {
             table.index(["parent_product_id"]).name("idx_pc_parent");

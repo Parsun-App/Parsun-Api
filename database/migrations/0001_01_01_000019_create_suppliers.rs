@@ -1,25 +1,26 @@
 use laravel::db::Transaction;
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.query("-- Suppliers: suppliers, contacts and supplier balances.
-CREATE TABLE suppliers (
-id uuid NOT NULL,
-code bigint NOT NULL,
-legal_name varchar(200) NOT NULL,
-alias varchar(100) NOT NULL,
-type varchar(50) NOT NULL,
-rif varchar(50) NOT NULL,
-credit_days int NOT NULL DEFAULT '0',
-credit_limit decimal(15,2) NOT NULL DEFAULT '0.00',
-notes text,
-active boolean NOT NULL DEFAULT TRUE,
-created_at timestamp NOT NULL,
-updated_at timestamp NOT NULL,
-company_id uuid NOT NULL DEFAULT '92000000-0000-0000-0000-000000000001',
-PRIMARY KEY (id),
-CONSTRAINT suppliers_code UNIQUE (code),
-CONSTRAINT fk_suppliers_company FOREIGN KEY (company_id) REFERENCES companies (id)
-)").statement().await?;
+    tx.schema()
+        .create("suppliers", |table| {
+            table.uuid("id");
+            table.big_integer("code");
+            table.string("legal_name").length(200);
+            table.string("alias").length(100);
+            table.string("type").length(50);
+            table.string("rif").length(50);
+            table.integer("credit_days").default(0);
+            table.decimal("credit_limit", 15, 2).default("0.00");
+            table.text("notes").nullable();
+            table.boolean("active").default(true);
+            table.timestamp("created_at");
+            table.timestamp("updated_at");
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.unique(["code"]).name("suppliers_code");
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_suppliers_company");
+        })
+        .await?;
     tx.schema()
         .alter("suppliers", |table| {
             table.index(["code"]).name("idx_suppliers_code");

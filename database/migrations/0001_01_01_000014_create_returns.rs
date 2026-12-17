@@ -1,27 +1,28 @@
 use laravel::db::Transaction;
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.query("-- Returns: returns, return lines, allocations and cancelled return allocations.
-CREATE TABLE returns (
-id uuid NOT NULL,
-return_number varchar(20) NOT NULL,
-invoice_id uuid NOT NULL,
-customer_id uuid NOT NULL,
-return_type varchar(20) NOT NULL,
-reason varchar(500) NOT NULL,
-total decimal(15,2) NOT NULL DEFAULT '0.00',
-created_by uuid NOT NULL,
-created_by_name varchar(200) NOT NULL,
-created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-company_id uuid NOT NULL DEFAULT '92000000-0000-0000-0000-000000000001',
-PRIMARY KEY (id),
-CONSTRAINT returns_return_number UNIQUE (return_number),
-CONSTRAINT fk_returns_company FOREIGN KEY (company_id) REFERENCES companies (id),
-CONSTRAINT fk_returns_created_by FOREIGN KEY (created_by) REFERENCES users (id),
-CONSTRAINT fk_returns_customer FOREIGN KEY (customer_id) REFERENCES customers (id),
-CONSTRAINT fk_returns_invoice FOREIGN KEY (invoice_id) REFERENCES invoices (id)
-)").statement().await?;
+    tx.schema()
+        .create("returns", |table| {
+            table.uuid("id");
+            table.string("return_number").length(20);
+            table.uuid("invoice_id");
+            table.uuid("customer_id");
+            table.string("return_type").length(20);
+            table.string("reason").length(500);
+            table.decimal("total", 15, 2).default("0.00");
+            table.uuid("created_by");
+            table.string("created_by_name").length(200);
+            table.timestamp("created_at").use_current();
+            table.timestamp("updated_at").use_current();
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.unique(["return_number"]).name("returns_return_number");
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_returns_company");
+            table.foreign(["created_by"]).references("users", ["id"]).name("fk_returns_created_by");
+            table.foreign(["customer_id"]).references("customers", ["id"]).name("fk_returns_customer");
+            table.foreign(["invoice_id"]).references("invoices", ["id"]).name("fk_returns_invoice");
+        })
+        .await?;
     tx.schema()
         .alter("returns", |table| {
             table.index(["return_number"]).name("idx_returns_return_number");

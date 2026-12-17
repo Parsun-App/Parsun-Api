@@ -1,4 +1,4 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -97,9 +97,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["product_id"]).references("products", ["id"]).name("fk_sm_product");
             table.foreign(["warehouse_id"]).references("warehouses", ["id"]).name("fk_sm_warehouse");
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_stock_movements_company");
+            table.check("chk_sm_quantity", col("quantity").gt(0));
         })
         .await?;
-    tx.query("ALTER TABLE stock_movements ADD CONSTRAINT chk_sm_quantity CHECK ((quantity > 0))").statement().await?;
     tx.schema()
         .alter("stock_movements", |table| {
             table.index(["warehouse_id"]).name("idx_sm_warehouse");

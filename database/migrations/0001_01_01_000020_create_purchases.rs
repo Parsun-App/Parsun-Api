@@ -1,34 +1,35 @@
 use laravel::db::Transaction;
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.query("-- Purchases: purchases, lines, allocations, supplier payments, returns and notes.
-CREATE TABLE purchases (
-id uuid NOT NULL,
-purchase_number varchar(20) NOT NULL,
-supplier_id uuid NOT NULL,
-supplier_name varchar(200) DEFAULT NULL,
-supplier_rif varchar(50) DEFAULT NULL,
-created_by uuid DEFAULT NULL,
-created_by_name varchar(200) DEFAULT NULL,
-status varchar(30) NOT NULL DEFAULT 'DRAFT',
-payment_type varchar(20) DEFAULT NULL,
-notes varchar(1000) DEFAULT NULL,
-subtotal decimal(15,2) NOT NULL DEFAULT '0.00',
-returned_total decimal(15,2) NOT NULL DEFAULT '0.00',
-return_status varchar(20) DEFAULT NULL,
-issue_date date NOT NULL,
-due_date date NOT NULL,
-confirmed_at timestamp NULL DEFAULT NULL,
-cancelled_at timestamp NULL DEFAULT NULL,
-cancelled_reason varchar(500) DEFAULT NULL,
-created_at timestamp NOT NULL,
-updated_at timestamp NOT NULL,
-company_id uuid NOT NULL DEFAULT '92000000-0000-0000-0000-000000000001',
-PRIMARY KEY (id),
-CONSTRAINT purchases_purchase_number UNIQUE (purchase_number),
-CONSTRAINT fk_purchases_company FOREIGN KEY (company_id) REFERENCES companies (id),
-CONSTRAINT fk_purchases_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers (id)
-)").statement().await?;
+    tx.schema()
+        .create("purchases", |table| {
+            table.uuid("id");
+            table.string("purchase_number").length(20);
+            table.uuid("supplier_id");
+            table.string("supplier_name").length(200).nullable();
+            table.string("supplier_rif").length(50).nullable();
+            table.uuid("created_by").nullable();
+            table.string("created_by_name").length(200).nullable();
+            table.string("status").length(30).default("DRAFT");
+            table.string("payment_type").length(20).nullable();
+            table.string("notes").length(1000).nullable();
+            table.decimal("subtotal", 15, 2).default("0.00");
+            table.decimal("returned_total", 15, 2).default("0.00");
+            table.string("return_status").length(20).nullable();
+            table.date("issue_date");
+            table.date("due_date");
+            table.timestamp("confirmed_at").nullable();
+            table.timestamp("cancelled_at").nullable();
+            table.string("cancelled_reason").length(500).nullable();
+            table.timestamp("created_at");
+            table.timestamp("updated_at");
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.unique(["purchase_number"]).name("purchases_purchase_number");
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchases_company");
+            table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_purchases_supplier");
+        })
+        .await?;
     tx.schema()
         .alter("purchases", |table| {
             table.index(["purchase_number"]).name("idx_purchases_number");

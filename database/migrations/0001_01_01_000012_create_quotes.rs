@@ -1,33 +1,34 @@
 use laravel::db::Transaction;
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.query("-- Quotes: quotes, quote lines, allocations, number sequence and quote line category snapshots.
-CREATE TABLE quotes (
-id uuid NOT NULL,
-quote_number varchar(20) NOT NULL,
-customer_id uuid NOT NULL,
-customer_name varchar(200) NOT NULL,
-customer_rif varchar(50) NOT NULL,
-created_by uuid DEFAULT NULL,
-created_by_name varchar(200) DEFAULT NULL,
-status varchar(20) NOT NULL DEFAULT 'DRAFT',
-expiry_date date DEFAULT NULL,
-notes varchar(1000) DEFAULT NULL,
-subtotal decimal(15,2) NOT NULL DEFAULT '0.00',
-order_id uuid DEFAULT NULL,
-order_number varchar(20) DEFAULT NULL,
-invoice_id uuid DEFAULT NULL,
-invoice_number varchar(20) DEFAULT NULL,
-cancelled_at timestamp NULL DEFAULT NULL,
-cancelled_reason varchar(500) DEFAULT NULL,
-created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-company_id uuid NOT NULL DEFAULT '92000000-0000-0000-0000-000000000001',
-PRIMARY KEY (id),
-CONSTRAINT quotes_quote_number UNIQUE (quote_number),
-CONSTRAINT fk_quotes_company FOREIGN KEY (company_id) REFERENCES companies (id),
-CONSTRAINT fk_quotes_customer FOREIGN KEY (customer_id) REFERENCES customers (id)
-)").statement().await?;
+    tx.schema()
+        .create("quotes", |table| {
+            table.uuid("id");
+            table.string("quote_number").length(20);
+            table.uuid("customer_id");
+            table.string("customer_name").length(200);
+            table.string("customer_rif").length(50);
+            table.uuid("created_by").nullable();
+            table.string("created_by_name").length(200).nullable();
+            table.string("status").length(20).default("DRAFT");
+            table.date("expiry_date").nullable();
+            table.string("notes").length(1000).nullable();
+            table.decimal("subtotal", 15, 2).default("0.00");
+            table.uuid("order_id").nullable();
+            table.string("order_number").length(20).nullable();
+            table.uuid("invoice_id").nullable();
+            table.string("invoice_number").length(20).nullable();
+            table.timestamp("cancelled_at").nullable();
+            table.string("cancelled_reason").length(500).nullable();
+            table.timestamp("created_at").use_current();
+            table.timestamp("updated_at").use_current();
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.unique(["quote_number"]).name("quotes_quote_number");
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_quotes_company");
+            table.foreign(["customer_id"]).references("customers", ["id"]).name("fk_quotes_customer");
+        })
+        .await?;
     tx.schema()
         .alter("quotes", |table| {
             table.index(["quote_number"]).name("idx_quotes_quote_number");
