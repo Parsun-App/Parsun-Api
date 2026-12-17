@@ -39,18 +39,18 @@ pub struct AuditFilterOptionsQuery {
 }
 
 fn to_http(error: AuditError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, AuditError::Validation(format!("Invalid audit event id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, AuditError::Validation(format!("Invalid audit event id: {raw}")))
     })
 }
 
 fn parse_entity_type(value: Option<&str>) -> laravel::Result<Option<String>> {
     audit_entity_type::parse(value).map_err(|_| {
-        laravel::Error::new(400, AuditError::Validation("audit.errors.unknownEntityType".into()))
+        crate::shared::infrastructure::i18n::http_error(400, AuditError::Validation("audit.errors.unknownEntityType".into()))
     })
 }
 
@@ -59,7 +59,7 @@ fn parse_actions(values: Option<Vec<String>>) -> laravel::Result<Vec<String>> {
     let mut result = Vec::new();
     for value in values {
         let parsed = audit_action::parse(&value)
-            .map_err(|_| laravel::Error::new(400, AuditError::Validation("audit.errors.unknownAction".into())))?;
+            .map_err(|_| crate::shared::infrastructure::i18n::http_error(400, AuditError::Validation("audit.errors.unknownAction".into())))?;
         if !result.contains(&parsed) {
             result.push(parsed);
         }
@@ -75,10 +75,10 @@ pub async fn find(
         user.id, "AUDIT_TRAIL", "VIEW_LIST",
     )
     .await
-    .map_err(|error| laravel::Error::new(error.status(), error))?;
+    .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     let size = query.size.unwrap_or(20);
     if size > MAX_PAGE_SIZE {
-        return Err(laravel::Error::new(
+        return Err(crate::shared::infrastructure::i18n::http_error(
             400,
             AuditError::Validation("audit.errors.invalidPageSize".into()),
         ));
@@ -108,7 +108,7 @@ pub async fn filter_options(
         user.id, "AUDIT_TRAIL", "VIEW_LIST",
     )
     .await
-    .map_err(|error| laravel::Error::new(error.status(), error))?;
+    .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     let entity_type = parse_entity_type(query.entity_type.as_deref())?;
     let response = use_case::filter_options(
         &AuditQueries::new(),
@@ -129,7 +129,7 @@ pub async fn get(
         user.id, "AUDIT_TRAIL", "VIEW_LIST",
     )
     .await
-    .map_err(|error| laravel::Error::new(error.status(), error))?;
+    .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     let id = parse_id(id)?;
     let response = use_case::get(&AuditQueries::new(), id)
         .await

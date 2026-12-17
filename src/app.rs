@@ -28,12 +28,18 @@ use crate::features::procurement::purchases::infrastructure::web::routes as proc
 use crate::features::sales::invoices::infrastructure::web::routes as invoice_routes;
 use crate::features::sales::orders::infrastructure::web::routes as order_routes;
 use crate::features::sales::quotes::infrastructure::web::routes as quote_routes;
+use crate::shared::infrastructure::i18n::SetLocale;
 use crate::shared::infrastructure::web::health_routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
+    crate::shared::infrastructure::i18n::shared_business_messages::register_messages();
+    crate::features::register_business_messages();
     Application::configure()
+        .with_errors(|errors, _| {
+            crate::shared::infrastructure::i18n::validation::configure(errors);
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_routing(|routing, _| {
@@ -49,57 +55,61 @@ pub fn create() -> Application {
 }
 
 fn api_routes(route: &mut Router) {
-    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+    route.middleware(SetLocale).group(|route| {
 
-    auth_routes::public_routes(route);
-    auth_user_routes::public_routes(route);
-    authorization_routes::public_routes(route);
-    mfa_routes::public_routes(route);
-    preference_routes::public_routes(route);
-    department_routes::public_routes(route);
-    role_routes::public_routes(route);
-    audit_routes::public_routes(route);
-    company_routes::public_routes(route);
-    notification_routes::public_routes(route);
-    dashboard_routes::public_routes(route);
-    category_routes::public_routes(route);
-    price_type_routes::public_routes(route);
-    procurement_routes::public_routes(route);
-    finance_routes::public_routes(route);
-    inventory_routes::public_routes(route);
-    customer_routes::public_routes(route);
-    supplier_routes::public_routes(route);
-    portal_routes::public_routes(route);
-    invoice_routes::public_routes(route);
-    order_routes::public_routes(route);
-    quote_routes::public_routes(route);
-    product_routes::public_routes(route);
+        route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
 
-    route
-        .middleware(Authenticate::via::<JwtGuard>())
-        .group(|route| {
-            auth_routes::protected_routes(route);
-            auth_user_routes::protected_routes(route);
-            authorization_routes::protected_routes(route);
-            mfa_routes::protected_routes(route);
-            preference_routes::protected_routes(route);
-            department_routes::protected_routes(route);
-            role_routes::protected_routes(route);
-            audit_routes::protected_routes(route);
-            company_routes::protected_routes(route);
-            notification_routes::protected_routes(route);
-            dashboard_routes::protected_routes(route);
-            category_routes::protected_routes(route);
-            price_type_routes::protected_routes(route);
-            product_routes::protected_routes(route);
-            procurement_routes::protected_routes(route);
-            finance_routes::protected_routes(route);
-            inventory_routes::protected_routes(route);
-            customer_routes::protected_routes(route);
-            supplier_routes::protected_routes(route);
-            portal_routes::protected_routes(route);
-            invoice_routes::protected_routes(route);
-            order_routes::protected_routes(route);
-            quote_routes::protected_routes(route);
-        });
+        auth_routes::public_routes(route);
+        auth_user_routes::public_routes(route);
+        authorization_routes::public_routes(route);
+        mfa_routes::public_routes(route);
+        preference_routes::public_routes(route);
+        department_routes::public_routes(route);
+        role_routes::public_routes(route);
+        audit_routes::public_routes(route);
+        company_routes::public_routes(route);
+        notification_routes::public_routes(route);
+        dashboard_routes::public_routes(route);
+        category_routes::public_routes(route);
+        price_type_routes::public_routes(route);
+        procurement_routes::public_routes(route);
+        finance_routes::public_routes(route);
+        inventory_routes::public_routes(route);
+        customer_routes::public_routes(route);
+        supplier_routes::public_routes(route);
+        portal_routes::public_routes(route);
+        invoice_routes::public_routes(route);
+        order_routes::public_routes(route);
+        quote_routes::public_routes(route);
+        product_routes::public_routes(route);
+
+        route
+            .middleware(Authenticate::via::<JwtGuard>())
+            .group(|route| {
+                auth_routes::protected_routes(route);
+                auth_user_routes::protected_routes(route);
+                authorization_routes::protected_routes(route);
+                mfa_routes::protected_routes(route);
+                preference_routes::protected_routes(route);
+                department_routes::protected_routes(route);
+                role_routes::protected_routes(route);
+                audit_routes::protected_routes(route);
+                company_routes::protected_routes(route);
+                notification_routes::protected_routes(route);
+                dashboard_routes::protected_routes(route);
+                category_routes::protected_routes(route);
+                price_type_routes::protected_routes(route);
+                product_routes::protected_routes(route);
+                procurement_routes::protected_routes(route);
+                finance_routes::protected_routes(route);
+                inventory_routes::protected_routes(route);
+                customer_routes::protected_routes(route);
+                supplier_routes::protected_routes(route);
+                portal_routes::protected_routes(route);
+                invoice_routes::protected_routes(route);
+                order_routes::protected_routes(route);
+                quote_routes::protected_routes(route);
+            });
+
+    });
 }

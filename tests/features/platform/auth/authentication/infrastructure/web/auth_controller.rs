@@ -55,13 +55,13 @@ async fn login_rejects_missing_fields_with_bad_request(app: Application) {
         .json(json!({ "password": ADMIN_PASSWORD }))
         .await
         .assert_bad_request()
-        .assert_json_path("message", "Email is required");
+        .assert_json_path("message", "El correo electrónico es obligatorio");
 
     app.post("/api/auth/login")
         .json(json!({ "email": "gabriel@gmail.com" }))
         .await
         .assert_bad_request()
-        .assert_json_path("message", "Password is required");
+        .assert_json_path("message", "La contraseña es obligatoria");
 
     app.post("/api/auth/login")
         .json(json!({ "email": "  ", "password": ADMIN_PASSWORD }))
@@ -75,13 +75,13 @@ async fn login_rejects_invalid_credentials_and_unknown_user(app: Application) {
         .json(json!({ "email": "gabriel@gmail.com", "password": "wrong-password" }))
         .await
         .assert_unauthorized()
-        .assert_json_path("message", "Invalid email or password");
+        .assert_json_path("message", "El correo electrónico o la contraseña no son correctos");
 
     app.post("/api/auth/login")
         .json(json!({ "email": "nobody@example.com", "password": ADMIN_PASSWORD }))
         .await
         .assert_unauthorized()
-        .assert_json_path("message", "Invalid email or password");
+        .assert_json_path("message", "El correo electrónico o la contraseña no son correctos");
 }
 
 #[laravel::test]
@@ -96,7 +96,7 @@ async fn login_rejects_inactive_account(app: Application) {
         .json(json!({ "email": "gabriel@gmail.com", "password": ADMIN_PASSWORD }))
         .await
         .assert_unauthorized()
-        .assert_json_path("message", "Account is not active");
+        .assert_json_path("message", "La cuenta no está activa");
 }
 
 #[laravel::test]
@@ -131,7 +131,7 @@ async fn refresh_rotates_refresh_token_and_revokes_previous(app: Application) {
         .json(json!({ "refreshToken": old_refresh }))
         .await
         .assert_unauthorized()
-        .assert_json_path("message", "Invalid refresh token");
+        .assert_json_path("message", "El token de renovación no es válido");
 }
 
 #[laravel::test]
@@ -162,7 +162,7 @@ async fn refresh_rejects_missing_unknown_and_inactive_tokens(app: Application) {
         .json(json!({ "refreshToken": refresh }))
         .await
         .assert_unauthorized()
-        .assert_json_path("message", "Account is not active");
+        .assert_json_path("message", "La cuenta no está activa");
 }
 
 #[laravel::test]

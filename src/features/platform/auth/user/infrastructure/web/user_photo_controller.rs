@@ -20,18 +20,18 @@ pub struct PhotoUpload {
 }
 
 fn to_http(error: UserError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn access_http(error: crate::features::platform::auth::authorization::application::exceptions::AccessError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, UserError::Validation(format!("Invalid user id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, UserError::Validation(format!("Invalid user id: {raw}")))
     })
 }
 
@@ -46,12 +46,12 @@ async fn read_photo(user_id: Uuid) -> laravel::Result<Response> {
         .await?
         .ok_or_else(|| to_http(UserError::NotFound("User not found".into())))?;
     let Some(path) = user.photo_path else {
-        return Err(laravel::Error::new(404, UserError::NotFound("Photo not found".into())));
+        return Err(crate::shared::infrastructure::i18n::http_error(404, UserError::NotFound("Photo not found".into())));
     };
     let full_path = base_path().join(&path);
     let bytes = tokio::fs::read(&full_path)
         .await
-        .map_err(|_| laravel::Error::new(404, UserError::NotFound("Photo not found".into())))?;
+        .map_err(|_| crate::shared::infrastructure::i18n::http_error(404, UserError::NotFound("Photo not found".into())))?;
     Ok(Response::new(bytes)
         .with_header("content-type", "image/png")
         .with_header("cache-control", "no-store")
@@ -65,13 +65,13 @@ async fn upload_photo(
     let file = form
         .file
         .take()
-        .ok_or_else(|| laravel::Error::new(400, UserError::Validation("Upload a PNG or JPEG image".into())))?;
+        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(400, UserError::Validation("Upload a PNG or JPEG image".into())))?;
     let bytes = file
         .bytes()
         .await
-        .map_err(|error| laravel::abort_with(400, error.to_string()))?;
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error.to_string()))?;
     if bytes.is_empty() {
-        return Err(laravel::Error::new(400, UserError::Validation("Upload a PNG or JPEG image".into())));
+        return Err(crate::shared::infrastructure::i18n::http_error(400, UserError::Validation("Upload a PNG or JPEG image".into())));
     }
     let relative = format!("users/{target_id}.png");
     let full_path = base_path().join(&relative);

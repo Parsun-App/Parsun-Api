@@ -33,12 +33,12 @@ pub struct ListUsersQuery {
 }
 
 fn to_http(error: UserError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, UserError::Validation(format!("Invalid user id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, UserError::Validation(format!("Invalid user id: {raw}")))
     })
 }
 

@@ -25,11 +25,11 @@ fn to_http(error: PriceTypeError) -> laravel::Error {
         PriceTypeError::Validation(_) => 400,
         PriceTypeError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| laravel::Error::new(400, PriceTypeError::Validation(format!("Invalid price type id: {raw}"))))
+    Uuid::parse_str(&raw).map_err(|_| crate::shared::infrastructure::i18n::http_error(400, PriceTypeError::Validation(format!("Invalid price type id: {raw}"))))
 }
 
 fn repository() -> PostgresPriceTypeRepository { PostgresPriceTypeRepository::new() }

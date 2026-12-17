@@ -56,12 +56,12 @@ fn to_http(error: QuoteError) -> laravel::Error {
         QuoteError::Validation(_) => 400,
         QuoteError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, QuoteError::Validation(format!("Invalid quote id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, QuoteError::Validation(format!("Invalid quote id: {raw}")))
     })
 }
 

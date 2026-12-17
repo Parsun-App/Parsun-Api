@@ -1,27 +1,5 @@
-use std::collections::HashMap;
-use std::sync::OnceLock;
-
-static MESSAGES: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-
-fn map() -> &'static HashMap<&'static str, &'static str> {
-    MESSAGES.get_or_init(|| {
-        let mut map = HashMap::new();
-        for line in include_str!("messages_es.properties").lines() {
-            let raw = line.trim_end_matches('\r');
-            if raw.trim().is_empty() || raw.trim_start().starts_with('#') {
-                continue;
-            }
-            if let Some((key, value)) = raw.split_once('=') {
-                let value = value.replace("\\ ", " ");
-                map.insert(key.trim(), Box::leak(value.into_boxed_str()) as &'static str);
-            }
-        }
-        map
-    })
-}
-
 pub fn text(key: &str) -> &'static str {
-    map().get(key).copied().unwrap_or_else(|| Box::leak(key.to_owned().into_boxed_str()))
+    crate::shared::infrastructure::i18n::text(key)
 }
 
 pub fn code(value: &str) -> String {
@@ -32,7 +10,12 @@ pub fn code(value: &str) -> String {
         "shared.reports.codes.{}",
         value.trim().replace(' ', "_").to_uppercase()
     );
-    map().get(key.as_str()).copied().map(str::to_owned).unwrap_or_else(|| value.to_owned())
+    let translated = crate::shared::infrastructure::i18n::text(&key);
+    if translated == key {
+        value.to_owned()
+    } else {
+        translated.to_owned()
+    }
 }
 
 pub fn today_dd_mm_yyyy() -> String {
@@ -40,10 +23,18 @@ pub fn today_dd_mm_yyyy() -> String {
     date_dd_mm_yyyy(&today)
 }
 
+fn is_english() -> bool {
+    crate::shared::infrastructure::i18n::current_locale() == "en"
+}
+
 pub fn date_dd_mm_yyyy(value: &str) -> String {
     let raw = value.trim();
     if raw.len() >= 10 && raw.as_bytes().get(4) == Some(&b'-') {
-        format!("{}/{}/{}", &raw[8..10], &raw[5..7], &raw[0..4])
+        if is_english() {
+            format!("{}/{}/{}", &raw[5..7], &raw[8..10], &raw[0..4])
+        } else {
+            format!("{}/{}/{}", &raw[8..10], &raw[5..7], &raw[0..4])
+        }
     } else {
         raw.to_owned()
     }
@@ -52,19 +43,24 @@ pub fn date_dd_mm_yyyy(value: &str) -> String {
 pub fn datetime_dd_mm_yyyy(value: &str) -> String {
     let raw = value.trim().replace('T', " ");
     if raw.len() >= 16 && raw.as_bytes().get(4) == Some(&b'-') {
-        format!("{}/{}/{} {}", &raw[8..10], &raw[5..7], &raw[0..4], &raw[11..16])
+        if is_english() {
+            format!("{}/{}/{} {}", &raw[5..7], &raw[8..10], &raw[0..4], &raw[11..16])
+        } else {
+            format!("{}/{}/{} {}", &raw[8..10], &raw[5..7], &raw[0..4], &raw[11..16])
+        }
     } else {
         date_dd_mm_yyyy(raw.trim())
     }
 }
 
 fn group_thousands(digits: &str) -> String {
+    let separator = if is_english() { ',' } else { '.' };
     let negative = digits.starts_with('-');
     let clean = digits.trim_start_matches('-');
     let mut grouped = String::new();
     for (index, ch) in clean.chars().rev().enumerate() {
         if index > 0 && index % 3 == 0 {
-            grouped.insert(0, '.');
+            grouped.insert(0, separator);
         }
         grouped.insert(0, ch);
     }
@@ -77,7 +73,12 @@ pub fn decimal_es(value: f64, decimals: usize) -> String {
     let clean = fixed.trim_start_matches('-');
     let (int_part, frac_part) = clean.split_once('.').unwrap_or((clean, ""));
     let grouped = group_thousands(int_part);
-    let body = if decimals > 0 { format!("{grouped},{frac_part}") } else { grouped };
+    let decimal_separator = if is_english() { '.' } else { ',' };
+    let body = if decimals > 0 {
+        format!("{grouped}{decimal_separator}{frac_part}")
+    } else {
+        grouped
+    };
     if negative { format!("-{body}") } else { body }
 }
 

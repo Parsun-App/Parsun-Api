@@ -1,7 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::http::{Json, NoContent};
 use laravel::prelude::*;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use uuid::Uuid;
 
 use crate::features::platform::notifications::application::exceptions::NotificationError;
@@ -10,6 +10,7 @@ use crate::features::platform::notifications::application::services::notificatio
 use crate::features::platform::notifications::domain::entity::notification::Notification;
 use crate::features::platform::notifications::infrastructure::persistence::adapters::postgres_notification_preferences_repository::PostgresNotificationPreferencesRepository;
 use crate::features::platform::notifications::infrastructure::persistence::adapters::notification_repository_adapter::NotificationRepositoryAdapter;
+use crate::shared::infrastructure::i18n::notification::translate_notification;
 use crate::shared::infrastructure::security::JwtUser;
 
 #[laravel::query]
@@ -71,21 +72,28 @@ pub struct UpdatePreferencesRequest {
 }
 
 fn to_http(error: NotificationError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, NotificationError::Validation(format!("Invalid notification id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, NotificationError::Validation(format!("Invalid notification id: {raw}")))
     })
 }
 
 fn notification_response(notification: Notification) -> NotificationResponse {
+    let (title, message) = translate_notification(
+        &notification.title,
+        &notification.message,
+        notification.title_key.as_deref(),
+        notification.message_key.as_deref(),
+        &notification.message_arguments,
+    );
     NotificationResponse {
         id: notification.id,
         kind: notification.kind,
-        title: notification.title,
-        message: notification.message,
+        title,
+        message,
         reference_type: notification.reference_type,
         reference_id: notification.reference_id,
         is_read: notification.is_read,
@@ -173,7 +181,7 @@ pub async fn update_preferences(
                 .map(|value| value.trim().to_owned())
                 .filter(|value| !value.is_empty())
                 .ok_or_else(|| {
-                    laravel::Error::new(400, NotificationError::Validation("Module is required".into()))
+                    crate::shared::infrastructure::i18n::http_error(400, NotificationError::Validation("Module is required".into()))
                 })?;
             modules.push((module, item.enabled));
         }

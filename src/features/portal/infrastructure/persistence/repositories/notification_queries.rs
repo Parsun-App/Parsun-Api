@@ -12,6 +12,9 @@ fn to_domain(row: NotificationRow) -> Notification {
         kind: row.kind,
         title: row.title,
         message: row.message,
+        title_key: row.title_key,
+        message_key: row.message_key,
+        message_arguments: row.message_arguments.unwrap_or_default(),
         reference_type: row.reference_type,
         reference_id: row.reference_id,
         is_read: row.is_read,
@@ -21,7 +24,7 @@ fn to_domain(row: NotificationRow) -> Notification {
 }
 
 pub async fn list_notifications(customer_id: Uuid, unread: Option<bool>) -> Result<Vec<Notification>, PortalError> {
-    let sql = "SELECT n.id, n.type AS kind, n.title, n.message, n.reference_type, n.reference_id, n.is_read,
+    let sql = "SELECT n.id, n.type AS kind, n.title, n.message, n.title_key, n.message_key, n.message_arguments, n.reference_type, n.reference_id, n.is_read,
                       to_char(n.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                       to_char(n.read_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS read_at
                FROM notifications n
@@ -56,7 +59,7 @@ pub async fn mark_notification_read(id: Uuid, customer_id: Uuid) -> Result<Optio
     .update()
     .await?;
     let row: Option<NotificationRow> = db::query!(
-        "SELECT n.id, n.type AS kind, n.title, n.message, n.reference_type, n.reference_id, n.is_read,
+        "SELECT n.id, n.type AS kind, n.title, n.message, n.title_key, n.message_key, n.message_arguments, n.reference_type, n.reference_id, n.is_read,
                 to_char(n.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                 to_char(n.read_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS read_at
          FROM notifications n

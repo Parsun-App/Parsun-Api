@@ -34,7 +34,7 @@ struct OrderReportRow {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, OrderError::Validation(format!("Invalid order id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, OrderError::Validation(format!("Invalid order id: {raw}")))
     })
 }
 
@@ -202,7 +202,7 @@ pub async fn get_order_pdf(
          FROM orders WHERE id = {id}"
     ).select_one_as().await?;
     let Some(header) = header else {
-        return Err(laravel::Error::new(404, OrderError::NotFound(id)));
+        return Err(crate::shared::infrastructure::i18n::http_error(404, OrderError::NotFound(id)));
     };
     let lines: Vec<LineRow> = db::query!(
         "SELECT product_code, product_name, quantity::text AS quantity, unit_price::text AS unit_price, line_total::text AS line_total

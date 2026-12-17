@@ -1,3 +1,4 @@
+pub mod i18n;
 pub mod numeric;
 pub mod report;
 pub mod security;

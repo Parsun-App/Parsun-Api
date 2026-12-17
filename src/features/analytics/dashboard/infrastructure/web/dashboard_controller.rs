@@ -34,7 +34,7 @@ fn gateway() -> PostgresDashboardQueryAdapter { PostgresDashboardQueryAdapter::n
 async fn require(user_id: uuid::Uuid) -> laravel::Result<()> {
     access_service::require_permission(user_id, "DASHBOARD", "VIEW")
         .await
-        .map_err(|error| laravel::Error::new(error.status(), error))?;
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     Ok(())
 }
 

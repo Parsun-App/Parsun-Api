@@ -49,13 +49,13 @@ pub async fn get_movements(
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let product_id = match query.product_id {
         Some(raw) if !raw.trim().is_empty() => Some(Uuid::parse_str(raw.trim()).map_err(|_| {
-            laravel::Error::new(400, StockError::Validation(format!("Invalid product id: {raw}")))
+            crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid product id: {raw}")))
         })?),
         _ => None,
     };
     let movement_type = match query.movement_type {
         Some(raw) if !raw.trim().is_empty() => Some(MovementType::parse(&raw).ok_or_else(|| {
-            laravel::Error::new(400, StockError::Validation(format!("Invalid movement type: {raw}")))
+            crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid movement type: {raw}")))
         })?),
         _ => None,
     };

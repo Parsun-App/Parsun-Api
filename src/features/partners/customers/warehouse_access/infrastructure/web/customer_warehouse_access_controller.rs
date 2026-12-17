@@ -21,12 +21,12 @@ fn to_http(error: WarehouseAccessError) -> laravel::Error {
         WarehouseAccessError::Validation(_) => 400,
         WarehouseAccessError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_uuid(raw: &str) -> laravel::Result<Uuid> {
     Uuid::parse_str(raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             WarehouseAccessError::Validation(format!("Invalid UUID: {raw}")),
         )

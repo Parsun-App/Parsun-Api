@@ -2,6 +2,7 @@ use app::features::procurement::purchases::reporting::application::{
     dto::model::purchase_report_row::PurchaseReportRow, ports::out::purchases_report_pdf_port::PurchasesReportPdfPort,
 };
 use app::features::procurement::purchases::reporting::infrastructure::pdf::purchases_report_pdf_generator::PurchasesReportPdfGenerator;
+use app::shared::infrastructure::i18n::with_locale;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
@@ -39,4 +40,14 @@ async fn generates_simple_and_detailed_purchase_report_pdfs(_app: Application) {
     assert!(detailed_text.contains("Borrador"));
     assert!(detailed_text.contains("Confirmado"));
     assert!(detailed_text.contains("Detallado"));
+
+    with_locale("en".to_owned(), async {
+        let english = PurchasesReportPdfGenerator::new()
+            .generate_pdf(&rows, "simple")
+            .expect("english pdf");
+        let text = pdf_text(&english);
+        assert!(text.contains("Purchases report"));
+        assert!(text.contains("Total purchases: 2"));
+    })
+    .await;
 }

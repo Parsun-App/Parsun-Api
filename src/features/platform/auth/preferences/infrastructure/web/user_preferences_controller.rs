@@ -34,20 +34,20 @@ pub async fn update(
     Json(request): Json<UpdatePreferencesRequest>,
 ) -> laravel::Result<Json<UserPreferences>> {
     let theme_mode = request.theme_mode.as_deref().ok_or_else(|| {
-        laravel::abort_with(400, "Theme mode is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Theme mode is required")
     })?;
     let color_mode = request.color_mode.as_deref().ok_or_else(|| {
-        laravel::abort_with(400, "Color mode is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Color mode is required")
     })?;
     let shortcuts_enabled = request.shortcuts_enabled.ok_or_else(|| {
-        laravel::abort_with(400, "Shortcuts enabled is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Shortcuts enabled is required")
     })?;
     let show_shortcut_hints = request.show_shortcut_hints.ok_or_else(|| {
-        laravel::abort_with(400, "Show shortcut hints is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Show shortcut hints is required")
     })?;
     if let Some(language) = request.language.as_deref() {
         if !matches!(language, "es" | "en") {
-            return Err(laravel::abort_with(400, "Unsupported language"));
+            return Err(crate::shared::infrastructure::i18n::http_error(400, "Unsupported language"));
         }
     }
     let preferences = UserPreferences::new(
@@ -57,7 +57,7 @@ pub async fn update(
         show_shortcut_hints,
         request.language.as_deref(),
     )
-    .map_err(|error| laravel::abort_with(400, error))?;
+    .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error))?;
     let updated = service::update(&repository(), user.id, preferences, request.language)
         .await?;
     Ok(Json(updated))

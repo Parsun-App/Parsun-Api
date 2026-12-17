@@ -31,7 +31,7 @@ fn to_http(error: PurchaseError) -> laravel::Error {
         PurchaseError::InvalidState(_) => 409,
         PurchaseError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 pub async fn purchase_pdf(
@@ -39,7 +39,7 @@ pub async fn purchase_pdf(
     Params(id): Params<String>,
 ) -> laravel::Result<Download> {
     let id = Uuid::parse_str(&id).map_err(|_| {
-        laravel::Error::new(400, PurchaseError::Validation(format!("Invalid purchase id: {id}")))
+        crate::shared::infrastructure::i18n::http_error(400, PurchaseError::Validation(format!("Invalid purchase id: {id}")))
     })?;
     let use_case = GeneratePurchasePdfUseCaseImpl::new(
         purchases_report_config::query_gateway(),

@@ -16,7 +16,7 @@ use crate::features::platform::auth::user::infrastructure::persistence::adapters
 use crate::shared::infrastructure::security::JwtUser;
 
 fn to_http(error: UserError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }

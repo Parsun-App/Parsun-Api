@@ -34,13 +34,13 @@ pub(crate) fn to_http(error: ReportError) -> laravel::Error {
         ReportError::Validation(_) => 400,
         ReportError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 pub(crate) fn parse_optional_uuid(raw: Option<String>, parameter: &str) -> laravel::Result<Option<Uuid>> {
     match raw {
         Some(value) if !value.trim().is_empty() => Uuid::parse_str(value.trim()).map(Some).map_err(|_| {
-            laravel::Error::new(
+            crate::shared::infrastructure::i18n::http_error(
                 400,
                 ReportError::Validation(format!(
                     "Invalid value '{value}' for parameter '{parameter}'. Expected a valid UUID."
@@ -60,10 +60,10 @@ pub async fn get_catalog(
     let page = params.page.unwrap_or(0);
     let size = params.size.unwrap_or(20);
     if page < 0 {
-        return Err(laravel::Error::new(400, ReportError::Validation("Page must be zero or greater".into())));
+        return Err(crate::shared::infrastructure::i18n::http_error(400, ReportError::Validation("Page must be zero or greater".into())));
     }
     if size <= 0 {
-        return Err(laravel::Error::new(400, ReportError::Validation("Size must be greater than zero".into())));
+        return Err(crate::shared::infrastructure::i18n::http_error(400, ReportError::Validation("Size must be greater than zero".into())));
     }
     let query = CatalogReportQuery {
         search: params.search,

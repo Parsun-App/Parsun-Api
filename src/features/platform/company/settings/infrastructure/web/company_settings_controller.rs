@@ -16,7 +16,7 @@ fn repository() -> PostgresCompanySettingsRepository { PostgresCompanySettingsRe
 async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {
     access_service::require_permission(user_id, "COMPANY", action)
         .await
-        .map_err(|error: AccessError| laravel::Error::new(error.status(), error))?;
+        .map_err(|error: AccessError| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     Ok(())
 }
 

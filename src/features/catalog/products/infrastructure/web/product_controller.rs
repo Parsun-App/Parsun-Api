@@ -43,12 +43,12 @@ fn to_http(error: ProductError) -> laravel::Error {
         ProductError::Conflict(_) => 409,
         ProductError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             ProductError::Validation(format!("Invalid product id: {raw}")),
         )
@@ -173,7 +173,7 @@ pub async fn upload_photo(
         .or_else(|| form.file.client_content_type())
         .map(str::to_owned);
     let bytes = form.file.bytes().await.map_err(|error| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             500,
             ProductError::Infrastructure(format!("Failed to read upload: {error}")),
         )

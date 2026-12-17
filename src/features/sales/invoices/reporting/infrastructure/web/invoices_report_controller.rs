@@ -58,7 +58,7 @@ struct InvoiceListRow {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, InvoiceError::Validation(format!("Invalid invoice id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, InvoiceError::Validation(format!("Invalid invoice id: {raw}")))
     })
 }
 
@@ -98,7 +98,7 @@ pub async fn get_invoice_pdf(
          FROM invoices WHERE id = {id}"
     ).select_one_as().await?;
     let Some(header) = header else {
-        return Err(laravel::Error::new(404, InvoiceError::NotFound(id)));
+        return Err(crate::shared::infrastructure::i18n::http_error(404, InvoiceError::NotFound(id)));
     };
     let lines: Vec<InvoiceLineRow> = db::query!(
         "SELECT product_code, product_name, quantity::text AS quantity,

@@ -29,12 +29,12 @@ fn to_http(error: BalanceError) -> laravel::Error {
         BalanceError::Validation(_) => 400,
         BalanceError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_uuid(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             BalanceError::Validation(format!("Invalid UUID: {raw}")),
         )
@@ -43,10 +43,10 @@ fn parse_uuid(raw: String) -> laravel::Result<Uuid> {
 
 fn validate_amount(amount: Option<Decimal>) -> laravel::Result<Decimal> {
     let amount = amount.ok_or_else(|| {
-        laravel::Error::new(400, BalanceError::Validation("Amount is required".into()))
+        crate::shared::infrastructure::i18n::http_error(400, BalanceError::Validation("Amount is required".into()))
     })?;
     if amount <= Decimal::from(0i64) {
-        return Err(laravel::Error::new(
+        return Err(crate::shared::infrastructure::i18n::http_error(
             400,
             BalanceError::Validation("Amount must be greater than zero".into()),
         ));
@@ -56,7 +56,7 @@ fn validate_amount(amount: Option<Decimal>) -> laravel::Result<Decimal> {
 
 fn require_payment_method(payment_method_id: Option<Uuid>) -> laravel::Result<Uuid> {
     payment_method_id.ok_or_else(|| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             BalanceError::Validation("Payment method is required".into()),
         )

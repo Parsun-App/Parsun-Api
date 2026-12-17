@@ -69,11 +69,18 @@ impl CustomerResponseMapper {
     }
 
     pub fn to_notification(notification: &Notification) -> NotificationResponse {
+        let (title, message) = crate::shared::infrastructure::i18n::notification::translate_notification(
+            &notification.title,
+            &notification.message,
+            notification.title_key.as_deref(),
+            notification.message_key.as_deref(),
+            &notification.message_arguments,
+        );
         NotificationResponse {
             id: notification.id,
             kind: notification.kind.clone(),
-            title: notification.title.clone(),
-            message: notification.message.clone(),
+            title,
+            message,
             reference_type: notification.reference_type.clone(),
             reference_id: notification.reference_id,
             is_read: notification.is_read,

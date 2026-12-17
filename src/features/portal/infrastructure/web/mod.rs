@@ -29,7 +29,7 @@ pub fn to_http(error: PortalError) -> laravel::Error {
         PortalError::Validation(_) => 400,
         PortalError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 pub fn parse_id(raw: String) -> laravel::Result<Uuid> {

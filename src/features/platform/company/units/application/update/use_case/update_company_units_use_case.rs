@@ -10,15 +10,15 @@ pub async fn execute<R: CompanyUnitSettingsRepository>(
     request: UpdateCompanyUnitsRequest,
 ) -> laravel::Result<CompanyUnitsResponse> {
     let preset = UnitPreset::from_code(request.preset.as_deref().unwrap_or(""))
-        .map_err(|error| laravel::abort_with(400, error))?;
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error))?;
     let values = request.units.unwrap_or_default();
     if values.len() > 40 {
-        return Err(laravel::abort_with(400, "Too many units selected"));
+        return Err(crate::shared::infrastructure::i18n::http_error(400, "Too many units selected"));
     }
     let mut units = Vec::new();
     for value in values {
         let unit = UnitOfMeasure::from_code(&value)
-            .map_err(|error| laravel::abort_with(400, error))?;
+            .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error))?;
         units.push(unit);
     }
     let mut settings = repository.get().await?;

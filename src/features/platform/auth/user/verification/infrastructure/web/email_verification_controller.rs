@@ -23,7 +23,7 @@ pub struct ConfirmResponse {
 }
 
 fn to_http(error: EmailVerificationError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 pub async fn resend(

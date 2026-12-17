@@ -14,12 +14,12 @@ pub struct DepartmentListQuery {
 }
 
 fn to_http(error: AccessError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, AccessError::Validation(format!("Invalid department id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, AccessError::Validation(format!("Invalid department id: {raw}")))
     })
 }
 

@@ -39,12 +39,12 @@ fn to_http(error: SupplierError) -> laravel::Error {
         SupplierError::Validation(_) => 400,
         SupplierError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             SupplierError::Validation(format!("Invalid Supplier ID format: {raw}")),
         )

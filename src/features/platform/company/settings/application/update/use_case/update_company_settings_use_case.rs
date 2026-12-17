@@ -7,10 +7,10 @@ pub async fn execute<R: CompanySettingsRepository>(
     request: UpdateCompanySettingsRequest,
 ) -> laravel::Result<CompanySettingsResponse> {
     let units_enabled = request.units_enabled.ok_or_else(|| {
-        laravel::abort_with(400, "Units enabled flag is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Units enabled flag is required")
     })?;
     let sell_by_lot_enabled = request.sell_by_lot_enabled.ok_or_else(|| {
-        laravel::abort_with(400, "Sell by lot enabled flag is required")
+        crate::shared::infrastructure::i18n::http_error(400, "Sell by lot enabled flag is required")
     })?;
     let mut settings = repository.get().await?;
     settings.update(units_enabled, sell_by_lot_enabled);

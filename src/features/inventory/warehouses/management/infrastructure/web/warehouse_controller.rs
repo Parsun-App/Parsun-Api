@@ -28,12 +28,12 @@ fn to_http(error: WarehouseError) -> laravel::Error {
         WarehouseError::Validation(_) => 400,
         WarehouseError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, WarehouseError::Validation(format!("Invalid warehouse id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, WarehouseError::Validation(format!("Invalid warehouse id: {raw}")))
     })
 }
 

@@ -34,18 +34,18 @@ fn to_http(error: DebitNoteError) -> laravel::Error {
         DebitNoteError::Validation(_) => 400,
         DebitNoteError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, DebitNoteError::Validation(format!("Invalid debit note id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, DebitNoteError::Validation(format!("Invalid debit note id: {raw}")))
     })
 }
 
 fn parse_invoice_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             DebitNoteError::Validation(format!("Invalid invoice id: {raw}")),
         )

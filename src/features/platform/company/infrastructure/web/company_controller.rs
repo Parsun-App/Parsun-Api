@@ -33,11 +33,11 @@ pub struct CompanyPreviewForm {
 }
 
 fn to_http(error: CompanyError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn access_to_http(error: AccessError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn repository() -> PostgresCompanyRepository { PostgresCompanyRepository::new() }
@@ -52,17 +52,17 @@ async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {
 
 async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
     let file = file.ok_or_else(|| {
-        laravel::Error::new(400, CompanyError::Validation("Upload a PNG or JPEG image".into()))
+        crate::shared::infrastructure::i18n::http_error(400, CompanyError::Validation("Upload a PNG or JPEG image".into()))
     })?;
     if file.size() == 0 {
-        return Err(laravel::Error::new(
+        return Err(crate::shared::infrastructure::i18n::http_error(
             400,
             CompanyError::Validation("Upload a PNG or JPEG image".into()),
         ));
     }
     file.bytes()
         .await
-        .map_err(|error| laravel::abort_with(400, error.to_string()))
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error.to_string()))
 }
 
 pub async fn find(
@@ -113,7 +113,7 @@ pub async fn logo(
     let bytes = company_service::logo(&repository(), &storage())
         .await
         .map_err(to_http)?
-        .ok_or_else(|| laravel::Error::new(404, CompanyError::NotFound("Logo not found".into())))?;
+        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("Logo not found".into())))?;
     Ok(Response::new(bytes)
         .with_header("content-type", "image/png")
         .with_header("cache-control", "no-store")
@@ -149,7 +149,7 @@ pub async fn pdf_logo(
     let bytes = company_service::pdf_logo(&repository(), &storage())
         .await
         .map_err(to_http)?
-        .ok_or_else(|| laravel::Error::new(404, CompanyError::NotFound("PDF logo not found".into())))?;
+        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("PDF logo not found".into())))?;
     Ok(Response::new(bytes)
         .with_header("content-type", "image/png")
         .with_header("cache-control", "no-store")
@@ -163,7 +163,7 @@ pub async fn preview_pdf_logo(
     require(user.id, "EDIT").await?;
     if let Some(file) = form.file {
         if file.size() == 0 {
-            return Err(laravel::Error::new(
+            return Err(crate::shared::infrastructure::i18n::http_error(
                 400,
                 CompanyError::Validation("Upload a PNG or JPEG image".into()),
             ));
@@ -171,7 +171,7 @@ pub async fn preview_pdf_logo(
     }
     if let Some(file) = form.company_logo {
         if file.size() == 0 {
-            return Err(laravel::Error::new(
+            return Err(crate::shared::infrastructure::i18n::http_error(
                 400,
                 CompanyError::Validation("Upload a PNG or JPEG image".into()),
             ));

@@ -105,18 +105,29 @@ pub enum AuthError {
     UserNotFound,
 }
 
+fn to_http(error: AuthError) -> laravel::Error {
+    let status = match &error {
+        AuthError::EmailRequired | AuthError::PasswordRequired => 400,
+        AuthError::UserNotFound => 404,
+        AuthError::InvalidCredentials
+        | AuthError::InactiveAccount
+        | AuthError::InvalidRefreshToken => 401,
+    };
+    crate::shared::infrastructure::i18n::http_error(status, &error)
+}
+
 fn validate_login(request: &LoginRequest) -> laravel::Result<(String, String)> {
     let email = request
         .email
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or(AuthError::EmailRequired)?;
+        .ok_or_else(|| to_http(AuthError::EmailRequired))?;
     let password = request
         .password
         .as_deref()
         .filter(|value| !value.is_empty())
-        .ok_or(AuthError::PasswordRequired)?;
+        .ok_or_else(|| to_http(AuthError::PasswordRequired))?;
     Ok((email.to_ascii_lowercase(), password.to_owned()))
 }
 
@@ -184,15 +195,15 @@ pub async fn login(Json(body): Json<LoginRequest>) -> laravel::Result<Json<Authe
     .await?;
 
     let Some(user) = user else {
-        return Err(AuthError::InvalidCredentials.into());
+        return Err(to_http(AuthError::InvalidCredentials));
     };
 
     if !user.active {
-        return Err(AuthError::InactiveAccount.into());
+        return Err(to_http(AuthError::InactiveAccount));
     }
 
     if !laravel::hash::check(&password, &user.password_hash).await {
-        return Err(AuthError::InvalidCredentials.into());
+        return Err(to_http(AuthError::InvalidCredentials));
     }
 
     let refresh_token = laravel::str::uuid().to_string();
@@ -219,7 +230,7 @@ pub async fn refresh(
     let token = body
         .refresh_token
         .filter(|value| !value.is_empty())
-        .ok_or(AuthError::InvalidRefreshToken)?;
+        .ok_or_else(|| to_http(AuthError::InvalidRefreshToken))?;
 
     let row: Option<RefreshTokenRow> = db::query!(
         "SELECT rt.id, rt.subject_id, u.email, u.user_name, u.role, u.active,
@@ -234,11 +245,11 @@ pub async fn refresh(
     .await?;
 
     let Some(row) = row else {
-        return Err(AuthError::InvalidRefreshToken.into());
+        return Err(to_http(AuthError::InvalidRefreshToken));
     };
 
     if !row.active {
-        return Err(AuthError::InactiveAccount.into());
+        return Err(to_http(AuthError::InactiveAccount));
     }
 
     let row_id = row.id;
@@ -297,7 +308,7 @@ pub async fn profile(
     .await?;
 
     let Some(row) = row else {
-        return Err(AuthError::UserNotFound.into());
+        return Err(to_http(AuthError::UserNotFound));
     };
 
     Ok(Json(UserResponse {

@@ -27,7 +27,7 @@ fn to_http(error: PurchaseError) -> laravel::Error {
         PurchaseError::InvalidState(_) => 409,
         PurchaseError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_uuid_list(raw: Option<String>) -> laravel::Result<Vec<Uuid>> {
@@ -41,7 +41,7 @@ fn parse_uuid_list(raw: Option<String>) -> laravel::Result<Vec<Uuid>> {
             continue;
         }
         let id = Uuid::parse_str(trimmed).map_err(|_| {
-            laravel::Error::new(
+            crate::shared::infrastructure::i18n::http_error(
                 400,
                 PurchaseError::Validation(format!("Invalid id: {trimmed}")),
             )

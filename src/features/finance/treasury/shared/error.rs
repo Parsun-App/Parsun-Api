@@ -30,7 +30,7 @@ impl FinanceError {
             Self::Conflict(_) => 409,
             Self::Infrastructure(_) => 500,
         };
-        laravel::Error::new(status, self)
+        crate::shared::infrastructure::i18n::http_error(status, &self)
     }
 }
 

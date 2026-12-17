@@ -16,7 +16,7 @@ fn to_http(error: ReportError) -> laravel::Error {
         ReportError::Validation(_) => 400,
         ReportError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 pub async fn get_catalog_pdf(

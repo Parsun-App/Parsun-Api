@@ -39,12 +39,12 @@ pub(crate) fn to_http(error: StockError) -> laravel::Error {
         StockError::Validation(_) => 400,
         StockError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 pub(crate) fn parse_uuid(raw: String, field: &str) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(400, StockError::Validation(format!("Invalid {field} id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid {field} id: {raw}")))
     })
 }
 

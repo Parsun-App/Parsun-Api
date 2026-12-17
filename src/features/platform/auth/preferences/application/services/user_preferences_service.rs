@@ -22,7 +22,7 @@ pub async fn update<R: UserPreferencesRepository>(
     };
     let updated = preferences
         .with_language(&effective)
-        .map_err(|error| laravel::abort_with(400, error))?;
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error))?;
     repository.save(user_id, &updated).await?;
     Ok(updated)
 }

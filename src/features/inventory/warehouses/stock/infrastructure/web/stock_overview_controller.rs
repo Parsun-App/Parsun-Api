@@ -31,7 +31,7 @@ pub async fn get_stock(
     let category_id = parse_optional_uuid(query.category_id, "categoryId")?;
     let group_by = match query.group_by.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
         Some(value) => StockOverviewGroupBy::parse(value).ok_or_else(|| {
-            laravel::Error::new(400, StockError::Validation(format!("Invalid grouping: {value}")))
+            crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid grouping: {value}")))
         })?,
         None => StockOverviewGroupBy::None,
     };
@@ -52,7 +52,7 @@ pub async fn get_stock(
 fn parse_optional_uuid(raw: Option<String>, parameter: &str) -> laravel::Result<Option<Uuid>> {
     match raw {
         Some(value) if !value.trim().is_empty() => Uuid::parse_str(value.trim()).map(Some).map_err(|_| {
-            laravel::Error::new(
+            crate::shared::infrastructure::i18n::http_error(
                 400,
                 StockError::Validation(format!(
                     "Invalid value '{value}' for parameter '{parameter}'. Expected a valid UUID."

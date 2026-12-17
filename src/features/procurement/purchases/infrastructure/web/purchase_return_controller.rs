@@ -24,12 +24,12 @@ fn to_http(error: PurchaseReturnError) -> laravel::Error {
         PurchaseReturnError::InvalidState(_) => 409,
         PurchaseReturnError::Infrastructure(_) => 500,
     };
-    laravel::Error::new(status, error)
+    crate::shared::infrastructure::i18n::http_error(status, &error)
 }
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             PurchaseReturnError::Validation(format!("Invalid purchase return id: {raw}")),
         )
@@ -38,7 +38,7 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
 
 fn parse_purchase_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        laravel::Error::new(
+        crate::shared::infrastructure::i18n::http_error(
             400,
             PurchaseReturnError::Validation(format!("Invalid purchase id: {raw}")),
         )

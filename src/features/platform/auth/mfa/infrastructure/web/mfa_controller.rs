@@ -41,15 +41,15 @@ pub struct VerifyRequest {
 }
 
 fn to_http(error: MfaError) -> laravel::Error {
-    laravel::Error::new(error.status(), error)
+    crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
 fn validate(value: Option<&str>, max: usize, message: &str) -> laravel::Result<String> {
     let value = value.map(str::trim).filter(|value| !value.is_empty()).ok_or_else(|| {
-        laravel::Error::new(400, MfaError::Validation(message.into()))
+        crate::shared::infrastructure::i18n::http_error(400, MfaError::Validation(message.into()))
     })?;
     if value.chars().count() > max {
-        return Err(laravel::Error::new(400, MfaError::Validation(message.into())));
+        return Err(crate::shared::infrastructure::i18n::http_error(400, MfaError::Validation(message.into())));
     }
     Ok(value.to_owned())
 }
