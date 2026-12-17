@@ -1,5 +1,6 @@
 use crate::features::inventory::warehouses::reporting::application::dto::response::movement_report_response::MovementReportResponse;
 use crate::features::inventory::warehouses::reporting::application::ports::out::movements_excel_port::MovementsExcelPort;
+use crate::shared::infrastructure::report::messages;
 use crate::shared::infrastructure::report::xlsx;
 
 #[derive(Clone, Default)]
@@ -23,9 +24,9 @@ impl MovementsExcelPort for MovementsExcelGenerator {
                     item.product_name.clone(),
                     item.sku.clone(),
                     item.movement_type.clone(),
-                    format!("{}", item.quantity),
-                    format!("{}", item.previous_stock),
-                    format!("{}", item.new_stock),
+                    messages::decimal_es(item.quantity, 2),
+                    messages::decimal_es(item.previous_stock, 2),
+                    messages::decimal_es(item.new_stock, 2),
                     item.notes.clone().unwrap_or_else(|| "-".to_owned()),
                 ]
             })

@@ -26,9 +26,9 @@ impl MovementsPdfPort for MovementsPdfGenerator {
             item.product_name.clone(),
             item.sku.clone(),
             messages::code(&item.movement_type),
-            messages::quantity(item.quantity, &item.base_unit),
-            messages::quantity(item.previous_stock, &item.base_unit),
-            messages::quantity(item.new_stock, &item.base_unit),
+            messages::decimal_es(item.quantity, 2),
+            messages::decimal_es(item.previous_stock, 2),
+            messages::decimal_es(item.new_stock, 2),
             item.notes.clone().unwrap_or_else(|| "-".to_owned()),
         ]).collect::<Vec<_>>();
         let subtitle = format!("{}{}", messages::text("inventory.warehouses.reports.generatedOn"), messages::today_dd_mm_yyyy());

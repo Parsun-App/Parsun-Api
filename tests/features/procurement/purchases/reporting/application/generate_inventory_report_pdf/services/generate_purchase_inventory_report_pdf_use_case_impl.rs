@@ -3,7 +3,7 @@ use app::features::procurement::purchases::{
     reporting::application::{
         dto::model::{
             purchase_inventory_report_data::{PurchaseInventoryReportData, PurchaseInventoryReportTotals},
-            purchase_inventory_report_filter::PurchaseInventoryReportFilter,
+            purchase_inventory_report_filter::{PurchaseInventoryGroupBy, PurchaseInventoryReportFilter},
         },
         generate_inventory_report_pdf::{
             services::generate_purchase_inventory_report_pdf_use_case_impl::GeneratePurchaseInventoryReportPdfUseCaseImpl,
@@ -43,7 +43,7 @@ impl PurchaseInventoryReportQueryGateway for FakeQuery {
 struct FakePdf;
 
 impl PurchaseInventoryReportPdfPort for FakePdf {
-    fn generate_pdf(&self, _data: &PurchaseInventoryReportData) -> Result<Vec<u8>, PurchaseError> {
+    fn generate_pdf(&self, _data: &PurchaseInventoryReportData, _group_by: PurchaseInventoryGroupBy) -> Result<Vec<u8>, PurchaseError> {
         Ok(b"%PDF-fake".to_vec())
     }
 }

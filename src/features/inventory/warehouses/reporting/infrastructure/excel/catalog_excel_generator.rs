@@ -1,5 +1,8 @@
 use crate::features::inventory::warehouses::reporting::application::dto::response::catalog_excel_row::CatalogExcelRow;
 use crate::features::inventory::warehouses::reporting::application::ports::out::catalog_excel_port::CatalogExcelPort;
+use rust_xlsxwriter::FormatAlign;
+
+use crate::shared::infrastructure::report::messages;
 use crate::shared::infrastructure::report::xlsx;
 
 #[derive(Clone, Default)]
@@ -13,7 +16,13 @@ impl CatalogExcelGenerator {
 
 impl CatalogExcelPort for CatalogExcelGenerator {
     fn generate_excel(&self, items: &[CatalogExcelRow]) -> Vec<u8> {
-        let headers = ["SKU", "Product", "Category", "Type", "Status", "Total Stock"];
+        let headers = [
+            messages::text("inventory.warehouses.reports.sku"),
+            messages::text("inventory.warehouses.reports.product"),
+            messages::text("inventory.warehouses.reports.category"),
+            messages::text("inventory.warehouses.reports.warehouse"),
+            messages::text("inventory.warehouses.reports.stock"),
+        ];
         let rows = items
             .iter()
             .map(|item| {
@@ -21,12 +30,11 @@ impl CatalogExcelPort for CatalogExcelGenerator {
                     item.sku.clone(),
                     item.product_name.clone(),
                     item.category_name.clone(),
-                    if item.composite { "COMPOSITE".to_owned() } else { "SIMPLE".to_owned() },
-                    if item.active { "ACTIVE".to_owned() } else { "INACTIVE".to_owned() },
-                    format!("{}", item.total_stock),
+                    item.warehouse_name.clone(),
+                    messages::decimal_es(item.stock, 2),
                 ]
             })
             .collect::<Vec<_>>();
-        xlsx::render(&headers, &rows)
+        xlsx::render_aligned(&headers, &rows, &[FormatAlign::Left, FormatAlign::Left, FormatAlign::Left, FormatAlign::Left, FormatAlign::Right])
     }
 }

@@ -1,5 +1,6 @@
 use crate::features::inventory::warehouses::reporting::application::dto::response::stock_report_response::StockReportResponse;
 use crate::features::inventory::warehouses::reporting::application::ports::out::stock_excel_port::StockExcelPort;
+use crate::shared::infrastructure::report::messages;
 use crate::shared::infrastructure::report::xlsx;
 
 #[derive(Clone, Default)]
@@ -22,7 +23,7 @@ impl StockExcelPort for StockExcelGenerator {
                     item.product_name.clone(),
                     item.sku.clone(),
                     item.category_name.clone(),
-                    format!("{}", item.quantity),
+                    messages::decimal_es(item.quantity, 2),
                     item.status.clone(),
                 ]
             })

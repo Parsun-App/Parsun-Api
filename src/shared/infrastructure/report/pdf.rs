@@ -33,6 +33,13 @@ impl Column {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct TableSection {
+    pub title: String,
+    pub rows: Vec<Vec<String>>,
+    pub total: Option<Vec<String>>,
+}
+
 pub fn columns(headers: &[&str], weights: Option<&[f32]>) -> Vec<Column> {
     headers
         .iter()
@@ -131,6 +138,13 @@ fn truncate<'a>(value: &'a str, size: f32, bold: bool, max_width: f32) -> Cow<'a
 }
 
 fn push_escaped(stream: &mut String, value: &str) {
+    if value
+        .bytes()
+        .all(|byte| byte.is_ascii() && byte >= 0x20 && !matches!(byte, b'\\' | b'(' | b')'))
+    {
+        stream.push_str(value);
+        return;
+    }
     for ch in value.chars() {
         match ch {
             '\\' => stream.push_str("\\\\"),
@@ -482,6 +496,10 @@ pub fn render_table(
         })
     };
 
+    assemble_pdf(&pages, logo)
+}
+
+fn assemble_pdf(pages: &[Content], logo: Option<&'static (u32, u32, Vec<u8>, Vec<u8>)>) -> Vec<u8> {
     let pages_count = pages.len();
     let font_regular_id = 3u32;
     let font_bold_id = 4u32;
@@ -581,6 +599,171 @@ pub fn render_table(
         .as_bytes(),
     );
     pdf
+}
+
+
+struct SectionedPages<'a> {
+    pages: Vec<Content>,
+    current: Content,
+    y: f32,
+    logo: Option<&'static (u32, u32, Vec<u8>, Vec<u8>)>,
+    content_width: f32,
+    column_widths: &'a [f32],
+}
+
+impl<'a> SectionedPages<'a> {
+    fn new(
+        logo: Option<&'static (u32, u32, Vec<u8>, Vec<u8>)>,
+        title: &str,
+        subtitle: Option<&str>,
+        content_width: f32,
+        column_widths: &'a [f32],
+    ) -> Self {
+        let first_table_top = PAGE_HEIGHT - MARGIN - 120.0;
+        let mut current = Content::new();
+        if let Some((image_width, image_height, _, _)) = logo {
+            let draw_height = 125.0 * (*image_height as f32) / (*image_width as f32);
+            let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
+            current.image("Logo", MARGIN, logo_y, 125.0, draw_height);
+        }
+        current.text(title, MARGIN, PAGE_HEIGHT - MARGIN - 70.0, 18.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
+        if let Some(subtitle) = subtitle {
+            current.text(subtitle, MARGIN, PAGE_HEIGHT - MARGIN - 88.0, 9.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
+        }
+        Self {
+            pages: Vec::new(),
+            current,
+            y: first_table_top,
+            logo,
+            content_width,
+            column_widths,
+        }
+    }
+
+    fn fits(&self, needed: f32) -> bool {
+        self.y - needed >= MARGIN + 40.0
+    }
+
+    fn new_page(&mut self) {
+        let fresh = Content::new();
+        let old = std::mem::replace(&mut self.current, fresh);
+        self.pages.push(old);
+        self.y = PAGE_HEIGHT - MARGIN - 10.0;
+    }
+
+    fn draw_section_title(&mut self, title: &str) {
+        self.current.text(title, MARGIN, self.y - 11.0, 9.0, true, (0.0, 0.0, 0.0), self.content_width, Align::Left);
+        self.y -= 16.0;
+    }
+
+    fn draw_header(&mut self, columns: &[Column]) {
+        let top = self.y;
+        self.current.rect(MARGIN, top - HEADER_HEIGHT, self.content_width, HEADER_HEIGHT, (30.0, 30.0, 30.0));
+        let mut x = MARGIN;
+        for (index, column) in columns.iter().enumerate() {
+            let width = self.column_widths[index];
+            self.current.text(&column.header, x + 4.0, top - HEADER_HEIGHT + 5.0, 9.0, true, (255.0, 255.0, 255.0), width - 8.0, column.align);
+            x += width;
+        }
+        self.y -= HEADER_HEIGHT;
+    }
+
+    fn draw_row(&mut self, row: &[String], columns: &[Column], zebra: bool, bold: bool) {
+        let top = self.y;
+        if zebra {
+            self.current.rect(MARGIN, top - ROW_HEIGHT, self.content_width, ROW_HEIGHT, (245.0, 245.0, 245.0));
+        }
+        let mut x = MARGIN;
+        for (index, column) in columns.iter().enumerate() {
+            let width = self.column_widths[index];
+            let value = row.get(index).map(String::as_str).unwrap_or("");
+            self.current.text(value, x + 4.0, top - ROW_HEIGHT + 4.0, FONT_SIZE, bold, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            x += width;
+        }
+        self.current.line(MARGIN, top - ROW_HEIGHT, MARGIN + self.content_width, top - ROW_HEIGHT, (220.0, 220.0, 220.0));
+        self.y -= ROW_HEIGHT;
+    }
+
+    fn draw_total(&mut self, total: &[String], columns: &[Column]) {
+        let top = self.y;
+        self.current.rect(MARGIN, top - 17.0, self.content_width, 17.0, (235.0, 235.0, 235.0));
+        let mut x = MARGIN;
+        for (index, column) in columns.iter().enumerate() {
+            let width = self.column_widths[index];
+            let value = total.get(index).map(String::as_str).unwrap_or("");
+            self.current.text(value, x + 4.0, top - 17.0 + 4.0, FONT_SIZE, true, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            x += width;
+        }
+        self.current.line(MARGIN, top - 17.0, MARGIN + self.content_width, top - 17.0, (180.0, 180.0, 180.0));
+        self.y -= 17.0;
+    }
+
+    fn draw_section(&mut self, section: &TableSection, columns: &[Column]) {
+        if !self.fits(16.0 + HEADER_HEIGHT + ROW_HEIGHT) {
+            self.new_page();
+        }
+        self.draw_section_title(&section.title);
+        self.draw_header(columns);
+        for (index, row) in section.rows.iter().enumerate() {
+            if !self.fits(ROW_HEIGHT) {
+                self.new_page();
+                self.draw_section_title(&section.title);
+                self.draw_header(columns);
+            }
+            self.draw_row(row, columns, index % 2 != 0, false);
+        }
+        if let Some(total) = &section.total {
+            if !self.fits(17.0) {
+                self.new_page();
+                self.draw_section_title(&section.title);
+                self.draw_header(columns);
+            }
+            self.draw_total(total, columns);
+        }
+        self.y -= 10.0;
+    }
+
+    fn finish(mut self) -> Vec<u8> {
+        self.pages.push(self.current);
+        let page_count = self.pages.len();
+        for (index, page) in self.pages.iter_mut().enumerate() {
+            page.text(
+                &format!("Página {} de {}", index + 1, page_count),
+                MARGIN,
+                MARGIN - 20.0,
+                8.0,
+                false,
+                (128.0, 128.0, 128.0),
+                self.content_width,
+                Align::Center,
+            );
+        }
+        assemble_pdf(&self.pages, self.logo)
+    }
+}
+
+pub fn render_sectioned_table(
+    title: &str,
+    subtitle: Option<&str>,
+    columns: &[Column],
+    sections: &[TableSection],
+    trailing: &[String],
+) -> Vec<u8> {
+    let logo = compressed_logo();
+    let column_widths = widths(columns);
+    let content_width = PAGE_WIDTH - 2.0 * MARGIN;
+    let mut builder = SectionedPages::new(logo, title, subtitle, content_width, &column_widths);
+    for section in sections {
+        builder.draw_section(section, columns);
+    }
+    for line in trailing {
+        if !builder.fits(15.0) {
+            builder.new_page();
+        }
+        builder.current.text(line, MARGIN, builder.y - 10.0, 10.0, true, (0.0, 0.0, 0.0), content_width, Align::Right);
+        builder.y -= 15.0;
+    }
+    builder.finish()
 }
 
 pub fn render_lines(title: &str, lines: &[String]) -> Vec<u8> {

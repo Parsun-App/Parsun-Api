@@ -247,6 +247,7 @@ struct CardLabels {
     sku: &'static str,
     price: &'static str,
     price_label: &'static str,
+    stock: &'static str,
 }
 
 fn render_card(
@@ -285,12 +286,12 @@ fn render_card(
 
     let info_x = image_x + IMAGE_SIZE + 12.0;
     let info_width = MARGIN + content_width - 10.0 - info_x;
-    content.text(&item.product_name, info_x, top - 26.0, 13.0, true, BLACK, info_width);
+    content.text(&item.product_name, info_x, top - 24.0, 13.0, true, BLACK, info_width);
     let sku_label = format!("{}{}", labels.sku, item.sku);
-    content.text(&sku_label, info_x, top - 44.0, 9.0, false, DARK_GRAY, info_width);
+    content.text(&sku_label, info_x, top - 41.0, 9.0, false, DARK_GRAY, info_width);
 
     if let Some(description) = item.description.as_ref().filter(|value| !value.trim().is_empty()) {
-        draw_wrapped(&mut content, description, info_x, top - 62.0, info_width, 2);
+        draw_wrapped(&mut content, description, info_x, top - 58.0, info_width, 2);
     }
 
     if let Some(price) = item.price.as_ref() {
@@ -298,7 +299,7 @@ fn render_card(
         content.text(
             &format!("$ {formatted}"),
             info_x,
-            top - 104.0,
+            top - 96.0,
             14.0,
             true,
             PRICE_COLOR,
@@ -308,7 +309,11 @@ fn render_card(
             Some(name) => format!("{}{}", labels.price, name),
             None => labels.price_label.to_owned(),
         };
-        content.text(&price_type_label, info_x, top - 120.0, 8.0, false, GRAY, info_width);
+        content.text(&price_type_label, info_x, top - 111.0, 8.0, false, GRAY, info_width);
+    }
+    if let Some(stock) = item.stock {
+        let stock_label = format!("{} {}", labels.stock, messages::decimal_es(stock, 2));
+        content.text(&stock_label, info_x, top - 126.0, 9.0, false, DARK_GRAY, info_width);
     }
     content
 }
@@ -637,6 +642,7 @@ impl<M: MediaGateway> CommercialCatalogPdfPort for CommercialCatalogPdfGenerator
             sku: messages::text("catalog.products.reports.sku"),
             price: messages::text("catalog.products.reports.price"),
             price_label: messages::text("catalog.products.reports.priceLabel"),
+            stock: messages::text("catalog.products.reports.stock"),
         };
         let card_streams = render_cards_parallel(&card_items, &card_images, &labels);
 

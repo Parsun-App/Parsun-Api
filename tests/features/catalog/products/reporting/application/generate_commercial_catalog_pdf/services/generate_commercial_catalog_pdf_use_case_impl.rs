@@ -34,6 +34,9 @@ impl CommercialCatalogRepositoryPort for FakeRepository {
         self.calls.lock().expect("lock").push(CommercialCatalogQuery {
             search: query.search.clone(),
             category_id: query.category_id,
+            category_ids: query.category_ids.clone(),
+            warehouse_ids: query.warehouse_ids.clone(),
+            show_stock: query.show_stock,
             price_type_id: query.price_type_id,
             active: query.active,
         });
@@ -70,8 +73,10 @@ fn item(name: &str) -> CommercialCatalogResponse {
         photo: None,
         category_id: Uuid::new_v4(),
         category_name: "Alimentos".into(),
+        base_unit: "UNIT".into(),
         price: None,
         price_type_name: None,
+        stock: None,
     }
 }
 
@@ -92,6 +97,9 @@ async fn delegates_query_to_repository_and_items_to_pdf_port() {
         .execute(CommercialCatalogQuery {
             search: Some("  Rice ".into()),
             category_id: Some(category_id),
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: Some(true),
             price_type_id: Some(price_type_id),
             active: Some(true),
         })
@@ -104,6 +112,7 @@ async fn delegates_query_to_repository_and_items_to_pdf_port() {
     assert_eq!(calls[0].search.as_deref(), Some("  Rice "));
     assert_eq!(calls[0].category_id, Some(category_id));
     assert_eq!(calls[0].price_type_id, Some(price_type_id));
+    assert_eq!(calls[0].show_stock, Some(true));
     assert_eq!(calls[0].active, Some(true));
     let items = received.lock().expect("lock");
     assert_eq!(items.len(), 1);
@@ -124,6 +133,9 @@ async fn propagates_repository_and_pdf_errors() {
         .execute(CommercialCatalogQuery {
             search: None,
             category_id: None,
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: None,
             price_type_id: None,
             active: None,
         })
@@ -142,6 +154,9 @@ async fn propagates_repository_and_pdf_errors() {
         .execute(CommercialCatalogQuery {
             search: None,
             category_id: None,
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: None,
             price_type_id: None,
             active: None,
         })

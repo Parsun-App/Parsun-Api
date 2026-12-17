@@ -3,7 +3,6 @@ pub struct CatalogExcelRow {
     pub product_name: String,
     pub sku: String,
     pub category_name: String,
-    pub composite: bool,
-    pub total_stock: f64,
-    pub active: bool,
+    pub warehouse_name: String,
+    pub stock: f64,
 }

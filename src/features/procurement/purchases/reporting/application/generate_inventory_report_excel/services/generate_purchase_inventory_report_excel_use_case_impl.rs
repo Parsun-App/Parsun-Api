@@ -24,7 +24,8 @@ where
         &self,
         filter: PurchaseInventoryReportFilter,
     ) -> Result<Vec<u8>, PurchaseError> {
+        let group_by = filter.group_by;
         let data = self.query.find(&filter).await?;
-        self.excel.generate_excel(&data)
+        self.excel.generate_excel(&data, group_by)
     }
 }

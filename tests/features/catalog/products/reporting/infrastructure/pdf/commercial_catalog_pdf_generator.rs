@@ -31,8 +31,10 @@ fn item(category: &str, name: &str, sku: &str, price: Option<&str>) -> Commercia
         photo: Some("products/photo.png".into()),
         category_id: Uuid::new_v4(),
         category_name: category.to_owned(),
+        base_unit: "UNIT".into(),
         price: price.map(|value| value.parse::<Decimal>().expect("decimal")),
         price_type_name: Some("Detal".into()),
+        stock: None,
     }
 }
 
@@ -83,4 +85,22 @@ async fn paginates_many_catalog_items(_app: Application) {
     assert!(text.contains("Product 0"));
     assert!(text.contains("Product 11"));
     assert!(text.contains("gina 2"));
+}
+
+#[laravel::test]
+async fn renders_stock_line_only_when_show_stock_provided_it(_app: Application) {
+    let generator = CommercialCatalogPdfGenerator::new(FakeMedia::default());
+    let mut with_stock = item("Alimentos", "Harina", "HA-1", Some("12.5"));
+    with_stock.stock = Some(5.0);
+    let bytes = generator.generate_pdf(&[with_stock]).await.expect("pdf");
+    let text = pdf_text(&bytes);
+    assert!(text.contains("Stock: "));
+    assert!(text.contains("5,00"));
+    assert!(!text.contains("(u)"));
+
+    let bytes = generator
+        .generate_pdf(&[item("Alimentos", "Harina", "HA-1", Some("12.5"))])
+        .await
+        .expect("pdf");
+    assert!(!pdf_text(&bytes).contains("Stock: "));
 }

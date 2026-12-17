@@ -40,7 +40,6 @@ struct SalesRow {
 struct TopProductRow {
     code: Option<String>,
     name: String,
-    base_unit: String,
     invoice_count: String,
     stock_quantity: String,
     quantity: String,
@@ -223,7 +222,7 @@ async fn top_product_rows(query: &TopProductsReportQuery) -> laravel::Result<Vec
                  ORDER BY SUM(il.line_total) DESC
                  LIMIT {limit}
              )
-             SELECT r.code, r.name, COALESCE(p.base_unit, 'UNIT') AS base_unit,
+             SELECT r.code, r.name,
                     (SELECT COUNT(DISTINCT il.invoice_id)::text FROM invoice_lines il
                      WHERE il.product_id = r.product_id
                        AND il.product_code IS NOT DISTINCT FROM r.code
@@ -233,7 +232,6 @@ async fn top_product_rows(query: &TopProductsReportQuery) -> laravel::Result<Vec
                     r.returned_value::text AS returned_quantity,
                     r.gross_total_value::text AS gross_total
              FROM ranked r
-             LEFT JOIN products p ON p.id = r.product_id
              ORDER BY r.gross_total_value DESC"
         ).select_as::<TopProductRow>().await
     } else {
@@ -251,7 +249,7 @@ async fn top_product_rows(query: &TopProductsReportQuery) -> laravel::Result<Vec
                  ORDER BY SUM(il.line_total) DESC
                  LIMIT {limit}
              )
-             SELECT r.code, r.name, COALESCE(p.base_unit, 'UNIT') AS base_unit,
+             SELECT r.code, r.name,
                     (SELECT COUNT(DISTINCT il.invoice_id)::text FROM invoice_lines il
                      JOIN invoices i ON i.id = il.invoice_id
                      WHERE il.product_id = r.product_id
@@ -264,7 +262,6 @@ async fn top_product_rows(query: &TopProductsReportQuery) -> laravel::Result<Vec
                     r.returned_value::text AS returned_quantity,
                     r.gross_total_value::text AS gross_total
              FROM ranked r
-             LEFT JOIN products p ON p.id = r.product_id
              ORDER BY r.gross_total_value DESC"
         ).select_as::<TopProductRow>().await
     }
@@ -320,9 +317,9 @@ fn top_products_pdf(rows: &[TopProductRow], query: &TopProductsReportQuery) -> V
             (index + 1).to_string(),
             label,
             row.invoice_count.clone(),
-            messages::quantity(row.stock_quantity.parse::<f64>().unwrap_or(0.0), &row.base_unit),
-            messages::quantity(quantity, &row.base_unit),
-            messages::quantity(returned, &row.base_unit),
+            messages::decimal_es(row.stock_quantity.parse::<f64>().unwrap_or(0.0), 2),
+            messages::decimal_es(quantity, 2),
+            messages::decimal_es(returned, 2),
             fmt_num(&row.gross_total),
             fmt_num("0"),
             fmt_num(&row.gross_total),
@@ -395,9 +392,9 @@ pub async fn get_top_products_report_excel(
         (index + 1).to_string(),
         match &row.code { Some(code) if !code.trim().is_empty() => format!("{} · {}", code.trim(), row.name), _ => row.name.clone() },
         row.invoice_count.clone(),
-        messages::quantity(row.stock_quantity.parse::<f64>().unwrap_or(0.0), &row.base_unit),
-        messages::quantity(row.quantity.parse::<f64>().unwrap_or(0.0), &row.base_unit),
-        messages::quantity(row.returned_quantity.parse::<f64>().unwrap_or(0.0), &row.base_unit),
+        messages::decimal_es(row.stock_quantity.parse::<f64>().unwrap_or(0.0), 2),
+        messages::decimal_es(row.quantity.parse::<f64>().unwrap_or(0.0), 2),
+        messages::decimal_es(row.returned_quantity.parse::<f64>().unwrap_or(0.0), 2),
         fmt_num(&row.gross_total),
         fmt_num("0"),
         fmt_num(&row.gross_total),

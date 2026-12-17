@@ -81,6 +81,9 @@ async fn finds_catalog_with_filters_and_price_type(app: Application) {
         .find_catalog(&CommercialCatalogQuery {
             search: Some(prefix.clone()),
             category_id: Some(category_id),
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: None,
             price_type_id: Some(price_type_id),
             active: Some(true),
         })
@@ -98,6 +101,9 @@ async fn finds_catalog_with_filters_and_price_type(app: Application) {
         .find_catalog(&CommercialCatalogQuery {
             search: Some(prefix.clone()),
             category_id: Some(category_id),
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: None,
             price_type_id: Some(price_type_id),
             active: Some(false),
         })
@@ -110,10 +116,130 @@ async fn finds_catalog_with_filters_and_price_type(app: Application) {
         .find_catalog(&CommercialCatalogQuery {
             search: Some(unique_name("NoMatch")),
             category_id: None,
+            category_ids: None,
+            warehouse_ids: None,
+            show_stock: None,
             price_type_id: None,
             active: None,
         })
         .await
         .expect("empty catalog");
     assert!(none.is_empty());
+}
+
+async fn create_warehouse_http(app: &Application) -> Uuid {
+    let response = app
+        .post("/api/warehouses")
+        .token(admin_token())
+        .json(json!({
+            "code": unique_name("CatWH").replace(' ', "-"),
+            "name": unique_name("Catalog Warehouse"),
+            "address": "Calle Principal",
+            "state": "Distrito Capital",
+            "municipality": "Caracas",
+            "postalCode": "1010"
+        }))
+        .await;
+    response.assert_created();
+    response.json()["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("warehouse id")
+}
+
+#[laravel::test]
+async fn filters_categories_and_computes_stock_only_when_requested(app: Application) {
+    let adapter = CommercialCatalogRepositoryAdapter::new();
+    let category_name = unique_name("Stock Catalog Cat");
+    let category_id = create_category(&app, &category_name).await;
+    let other_category_id = create_category(&app, &unique_name("Other Stock Cat")).await;
+    let price_type_id = create_price_type(&app, &unique_name("Stock Catalog PT")).await;
+    let warehouse_id = create_warehouse_http(&app).await;
+    let other_warehouse_id = create_warehouse_http(&app).await;
+    let prefix = unique_name("StockCatalog");
+    let product_id = create_product(
+        &app,
+        category_id,
+        &unique_name("STOCKP").replace(' ', "-").to_uppercase(),
+        &format!("{prefix} Product"),
+        price_type_id,
+        true,
+    )
+    .await;
+    create_product(
+        &app,
+        other_category_id,
+        &unique_name("OTHERP").replace(' ', "-").to_uppercase(),
+        &format!("{prefix} Other"),
+        price_type_id,
+        true,
+    )
+    .await;
+    app.post(&format!("/api/warehouses/{warehouse_id}/stock/entry"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "quantity": 5 }] }))
+        .await
+        .assert_created();
+    app.post(&format!("/api/warehouses/{other_warehouse_id}/stock/entry"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "quantity": 3 }] }))
+        .await
+        .assert_created();
+
+    let with_stock = adapter
+        .find_catalog(&CommercialCatalogQuery {
+            search: Some(prefix.clone()),
+            category_id: None,
+            category_ids: Some(vec![category_id]),
+            warehouse_ids: Some(vec![warehouse_id]),
+            show_stock: Some(true),
+            price_type_id: Some(price_type_id),
+            active: Some(true),
+        })
+        .await
+        .expect("with stock");
+    assert_eq!(with_stock.len(), 1);
+    assert_eq!(with_stock[0].product_id, product_id);
+    assert_eq!(with_stock[0].base_unit, "UNIT");
+    assert_eq!(with_stock[0].stock, Some(5.0));
+
+    let only_stock = adapter
+        .find_catalog(&CommercialCatalogQuery {
+            search: Some(prefix.clone()),
+            category_id: None,
+            category_ids: None,
+            warehouse_ids: Some(vec![warehouse_id, other_warehouse_id]),
+            show_stock: Some(true),
+            price_type_id: Some(price_type_id),
+            active: Some(true),
+        })
+        .await
+        .expect("only stock");
+    assert_eq!(only_stock.len(), 1);
+    assert_eq!(only_stock[0].product_id, product_id);
+    assert_eq!(only_stock[0].stock, Some(8.0));
+
+    let all_products = adapter
+        .find_catalog(&CommercialCatalogQuery {
+            search: Some(prefix.clone()),
+            category_id: None,
+            category_ids: None,
+            warehouse_ids: Some(vec![warehouse_id, other_warehouse_id]),
+            show_stock: Some(false),
+            price_type_id: Some(price_type_id),
+            active: Some(true),
+        })
+        .await
+        .expect("all products");
+    assert_eq!(all_products.len(), 2);
+    let found = all_products
+        .iter()
+        .find(|row| row.product_id == product_id)
+        .expect("product");
+    assert_eq!(found.stock, Some(8.0));
+    let zero = all_products
+        .iter()
+        .find(|row| row.product_id != product_id)
+        .expect("zero stock product");
+    assert_eq!(zero.stock, Some(0.0));
 }

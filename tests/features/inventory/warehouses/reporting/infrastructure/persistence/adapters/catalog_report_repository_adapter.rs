@@ -1,4 +1,4 @@
-use app::features::inventory::warehouses::reporting::application::dto::query::model::catalog_pdf_query::CatalogPdfQuery;
+use app::features::inventory::warehouses::reporting::application::dto::query::model::catalog_pdf_query::{CatalogGroupBy, CatalogPdfQuery};
 use app::features::inventory::warehouses::reporting::application::dto::query::model::catalog_report_query::CatalogReportQuery;
 use app::features::inventory::warehouses::reporting::application::ports::out::catalog_report_repository_port::CatalogReportRepositoryPort;
 use app::features::inventory::warehouses::reporting::infrastructure::persistence::adapters::catalog_report_repository_adapter::CatalogReportRepositoryAdapter;
@@ -22,6 +22,9 @@ async fn finds_catalog_and_excel_rows_with_filters(app: Application) {
     let empty_code = unique_name("REPEMP").replace(' ', "-").to_uppercase();
     let empty_name = unique_name("Report Empty");
     let empty_id = create_product_fixture(&app, category_id, &empty_code, &empty_name).await;
+    let missing_code = unique_name("REPMISS").replace(' ', "-").to_uppercase();
+    let missing_name = unique_name("Report Missing");
+    let missing_id = create_product_fixture(&app, category_id, &missing_code, &missing_name).await;
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/entry"))
         .token(admin_token())
         .json(json!({ "items": [{ "productId": stocked_id.to_string(), "quantity": 5 }] }))
@@ -36,8 +39,8 @@ async fn finds_catalog_and_excel_rows_with_filters(app: Application) {
     let page = adapter
         .find_catalog(&CatalogReportQuery {
             search: None,
-            category_id: Some(category_id),
-            warehouse_id: Some(warehouse_id),
+            category_ids: vec![category_id],
+            warehouse_ids: vec![warehouse_id],
             composite: Some(false),
             with_stock: Some(true),
             low_stock: None,
@@ -57,9 +60,9 @@ async fn finds_catalog_and_excel_rows_with_filters(app: Application) {
 
     let page = adapter
         .find_catalog(&CatalogReportQuery {
-            search: Some(empty_name.clone()),
-            category_id: Some(category_id),
-            warehouse_id: Some(warehouse_id),
+            search: None,
+            category_ids: vec![category_id],
+            warehouse_ids: vec![warehouse_id],
             composite: None,
             with_stock: Some(false),
             low_stock: None,
@@ -68,18 +71,23 @@ async fn finds_catalog_and_excel_rows_with_filters(app: Application) {
         })
         .await
         .expect("catalog search");
-    assert_eq!(page.total_elements, 1);
-    assert_eq!(page.content[0].product_id, empty_id);
-    assert_eq!(page.content[0].quantity, 0.0);
+    assert_eq!(page.total_elements, 2);
+    let empty_row = page.content.iter().find(|row| row.product_id == empty_id).expect("empty row");
+    assert_eq!(empty_row.quantity, 0.0);
+    let missing_row = page.content.iter().find(|row| row.product_id == missing_id).expect("missing row");
+    assert_eq!(missing_row.quantity, 0.0);
+    assert_eq!(missing_row.warehouse_name, "");
+    let _ = &missing_name;
 
     let excel_rows = adapter
         .find_all_for_excel(&CatalogPdfQuery {
             search: None,
-            category_id: Some(category_id),
-            warehouse_id: Some(warehouse_id),
+            category_ids: vec![category_id],
+            warehouse_ids: vec![warehouse_id],
             composite: None,
             with_stock: Some(true),
             low_stock: None,
+            group_by: CatalogGroupBy::Warehouse,
         })
         .await
         .expect("excel rows");
@@ -89,22 +97,40 @@ async fn finds_catalog_and_excel_rows_with_filters(app: Application) {
     let zero_rows = adapter
         .find_all_for_excel(&CatalogPdfQuery {
             search: None,
-            category_id: Some(category_id),
-            warehouse_id: Some(warehouse_id),
+            category_ids: vec![category_id],
+            warehouse_ids: vec![warehouse_id],
             composite: None,
             with_stock: Some(false),
             low_stock: None,
+            group_by: CatalogGroupBy::Warehouse,
         })
         .await
         .expect("zero rows");
-    assert_eq!(zero_rows.len(), 1);
-    assert_eq!(zero_rows[0].product_id, empty_id);
+    assert_eq!(zero_rows.len(), 2);
+    assert!(zero_rows.iter().any(|row| row.product_id == empty_id));
+    assert!(zero_rows.iter().any(|row| row.product_id == missing_id));
+
+    let low_stock = adapter
+        .find_catalog(&CatalogReportQuery {
+            search: None,
+            category_ids: vec![category_id],
+            warehouse_ids: vec![warehouse_id],
+            composite: None,
+            with_stock: Some(true),
+            low_stock: Some(true),
+            page: 0,
+            size: 10,
+        })
+        .await
+        .expect("low stock");
+    assert_eq!(low_stock.total_elements, 1);
+    assert_eq!(low_stock.content[0].product_id, stocked_id);
 
     let none = adapter
         .find_catalog(&CatalogReportQuery {
             search: Some(unique_name("NoReportMatch")),
-            category_id: None,
-            warehouse_id: None,
+            category_ids: vec![],
+            warehouse_ids: vec![],
             composite: None,
             with_stock: None,
             low_stock: None,

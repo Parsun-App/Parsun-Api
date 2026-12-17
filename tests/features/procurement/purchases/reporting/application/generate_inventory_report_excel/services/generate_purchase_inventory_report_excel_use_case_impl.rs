@@ -3,7 +3,7 @@ use app::features::procurement::purchases::{
     reporting::application::{
         dto::model::{
             purchase_inventory_report_data::{PurchaseInventoryReportData, PurchaseInventoryReportTotals},
-            purchase_inventory_report_filter::PurchaseInventoryReportFilter,
+            purchase_inventory_report_filter::{PurchaseInventoryGroupBy, PurchaseInventoryReportFilter},
         },
         generate_inventory_report_excel::{
             services::generate_purchase_inventory_report_excel_use_case_impl::GeneratePurchaseInventoryReportExcelUseCaseImpl,
@@ -41,7 +41,7 @@ impl PurchaseInventoryReportQueryGateway for FakeQuery {
 struct FakeExcel;
 
 impl PurchaseInventoryReportExcelPort for FakeExcel {
-    fn generate_excel(&self, _data: &PurchaseInventoryReportData) -> Result<Vec<u8>, PurchaseError> {
+    fn generate_excel(&self, _data: &PurchaseInventoryReportData, _group_by: PurchaseInventoryGroupBy) -> Result<Vec<u8>, PurchaseError> {
         Ok(b"PK-excel".to_vec())
     }
 }

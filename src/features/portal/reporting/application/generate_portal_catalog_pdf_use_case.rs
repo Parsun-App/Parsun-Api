@@ -27,8 +27,10 @@ impl<R: PortalRepository, P: CommercialCatalogPdfPort> GeneratePortalCatalogPdfU
                 photo: product.photo,
                 category_id: product.category_id.unwrap_or_default(),
                 category_name: product.category_name,
+                base_unit: "UNIT".to_owned(),
                 price: Some(product.price),
                 price_type_name: None,
+                stock: None,
             })
             .collect();
         self.pdf_port

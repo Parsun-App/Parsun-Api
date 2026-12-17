@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use uuid::Uuid;
 
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
-use crate::features::procurement::purchases::reporting::application::dto::model::purchase_inventory_report_filter::PurchaseInventoryReportFilter;
+use crate::features::procurement::purchases::reporting::application::dto::model::purchase_inventory_report_filter::{PurchaseInventoryGroupBy, PurchaseInventoryReportFilter};
 use crate::features::procurement::purchases::reporting::application::generate_inventory_report_excel::services::generate_purchase_inventory_report_excel_use_case_impl::GeneratePurchaseInventoryReportExcelUseCaseImpl;
 use crate::features::procurement::purchases::reporting::application::generate_inventory_report_excel::use_case::generate_purchase_inventory_report_excel_use_case::GeneratePurchaseInventoryReportExcelUseCase;
 use crate::features::procurement::purchases::reporting::application::generate_inventory_report_pdf::services::generate_purchase_inventory_report_pdf_use_case_impl::GeneratePurchaseInventoryReportPdfUseCaseImpl;
@@ -18,6 +18,7 @@ pub struct PurchaseInventoryReportQuery {
     pub warehouse_id: Option<String>,
     pub category_id: Option<String>,
     pub search: Option<String>,
+    pub group_by: Option<String>,
 }
 
 fn to_http(error: PurchaseError) -> laravel::Error {
@@ -51,14 +52,30 @@ fn parse_uuid_list(raw: Option<String>) -> laravel::Result<Vec<Uuid>> {
     Ok(result)
 }
 
+fn parse_group_by(raw: Option<String>) -> laravel::Result<PurchaseInventoryGroupBy> {
+    match raw.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(PurchaseInventoryGroupBy::Warehouse),
+        Some(value) => PurchaseInventoryGroupBy::parse(value).ok_or_else(|| {
+            crate::shared::infrastructure::i18n::http_error(
+                400,
+                PurchaseError::Validation(format!(
+                    "Invalid value '{value}' for parameter 'groupBy'. Expected 'warehouse' or 'product'."
+                )),
+            )
+        }),
+    }
+}
+
 fn build_filter(query: PurchaseInventoryReportQuery) -> laravel::Result<PurchaseInventoryReportFilter> {
     let warehouse_ids = parse_uuid_list(query.warehouse_id)?;
     let category_ids = parse_uuid_list(query.category_id)?;
+    let group_by = parse_group_by(query.group_by)?;
     Ok(PurchaseInventoryReportFilter::new(
         warehouse_ids,
         category_ids,
         query.search,
-    ))
+    )
+    .with_group_by(group_by))
 }
 
 pub async fn pdf(

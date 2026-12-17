@@ -76,6 +76,10 @@ async fn inventory_report_rejects_invalid_uuid_filters(app: Application) {
         .token(admin_token())
         .await
         .assert_bad_request();
+    app.get("/api/reports/purchases/inventory/pdf?groupBy=unknown")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
 
     let valid = Uuid::new_v4();
     app.get(&format!(

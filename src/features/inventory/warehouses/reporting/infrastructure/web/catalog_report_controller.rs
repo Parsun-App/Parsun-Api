@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use uuid::Uuid;
 
 use crate::features::inventory::warehouses::reporting::application::ReportError;
-use crate::features::inventory::warehouses::reporting::application::dto::query::model::catalog_pdf_query::CatalogPdfQuery;
+use crate::features::inventory::warehouses::reporting::application::dto::query::model::catalog_pdf_query::{CatalogGroupBy, CatalogPdfQuery};
 use crate::features::inventory::warehouses::reporting::application::dto::query::model::catalog_report_query::CatalogReportQuery;
 use crate::features::inventory::warehouses::reporting::application::dto::response::catalog_report_response::CatalogReportResponse;
 use crate::features::inventory::warehouses::reporting::application::generate_catalog_excel::use_case::generate_catalog_excel_use_case::GenerateCatalogExcelUseCase;
@@ -21,10 +21,13 @@ use crate::shared::infrastructure::security::JwtUser;
 pub struct CatalogReportQueryParams {
     pub search: Option<String>,
     pub category_id: Option<String>,
+    pub category_ids: Option<Vec<String>>,
     pub warehouse_id: Option<String>,
+    pub warehouse_ids: Option<Vec<String>>,
     pub composite: Option<bool>,
     pub with_stock: Option<bool>,
     pub low_stock: Option<bool>,
+    pub group_by: Option<String>,
     pub page: Option<i64>,
     pub size: Option<i64>,
 }
@@ -51,12 +54,45 @@ pub(crate) fn parse_optional_uuid(raw: Option<String>, parameter: &str) -> larav
     }
 }
 
+fn parse_group_by(raw: Option<String>) -> laravel::Result<CatalogGroupBy> {
+    match raw.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(CatalogGroupBy::Warehouse),
+        Some(value) => CatalogGroupBy::parse(value).ok_or_else(|| {
+            crate::shared::infrastructure::i18n::http_error(
+                400,
+                ReportError::Validation(format!(
+                    "Invalid value '{value}' for parameter 'groupBy'. Expected 'warehouse' or 'product'."
+                )),
+            )
+        }),
+    }
+}
+
+fn uuid_list(
+    singular: Option<String>,
+    multiple: Option<Vec<String>>,
+    parameter: &str,
+) -> laravel::Result<Vec<Uuid>> {
+    let mut values = Vec::new();
+    if let Some(value) = parse_optional_uuid(singular, parameter)? {
+        values.push(value);
+    }
+    for raw in multiple.unwrap_or_default() {
+        if let Some(value) = parse_optional_uuid(Some(raw), parameter)? {
+            if !values.contains(&value) {
+                values.push(value);
+            }
+        }
+    }
+    Ok(values)
+}
+
 pub async fn get_catalog(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(params): Query<CatalogReportQueryParams>,
 ) -> laravel::Result<Json<PageResponse<CatalogReportResponse>>> {
-    let category_id = parse_optional_uuid(params.category_id, "categoryId")?;
-    let warehouse_id = parse_optional_uuid(params.warehouse_id, "warehouseId")?;
+    let category_ids = uuid_list(params.category_id, params.category_ids, "categoryId")?;
+    let warehouse_ids = uuid_list(params.warehouse_id, params.warehouse_ids, "warehouseId")?;
     let page = params.page.unwrap_or(0);
     let size = params.size.unwrap_or(20);
     if page < 0 {
@@ -67,8 +103,8 @@ pub async fn get_catalog(
     }
     let query = CatalogReportQuery {
         search: params.search,
-        category_id,
-        warehouse_id,
+        category_ids,
+        warehouse_ids,
         composite: params.composite,
         with_stock: params.with_stock,
         low_stock: params.low_stock,
@@ -85,12 +121,13 @@ pub async fn get_catalog_pdf(
     Query(params): Query<CatalogReportQueryParams>,
 ) -> laravel::Result<Download> {
     let query = CatalogPdfQuery {
-        search: params.search,
-        category_id: parse_optional_uuid(params.category_id, "categoryId")?,
-        warehouse_id: parse_optional_uuid(params.warehouse_id, "warehouseId")?,
+        search: params.search.clone(),
+        category_ids: uuid_list(params.category_id.clone(), params.category_ids.clone(), "categoryId")?,
+        warehouse_ids: uuid_list(params.warehouse_id.clone(), params.warehouse_ids.clone(), "warehouseId")?,
         composite: params.composite,
         with_stock: params.with_stock,
         low_stock: params.low_stock,
+        group_by: parse_group_by(params.group_by.clone())?,
     };
     let use_case = GenerateCatalogPdfUseCase::new(CatalogReportRepositoryAdapter::new(), CatalogPdfGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
@@ -103,11 +140,12 @@ pub async fn get_catalog_excel(
 ) -> laravel::Result<Download> {
     let query = CatalogPdfQuery {
         search: params.search,
-        category_id: parse_optional_uuid(params.category_id, "categoryId")?,
-        warehouse_id: parse_optional_uuid(params.warehouse_id, "warehouseId")?,
+        category_ids: uuid_list(params.category_id, params.category_ids, "categoryId")?,
+        warehouse_ids: uuid_list(params.warehouse_id, params.warehouse_ids, "warehouseId")?,
         composite: params.composite,
         with_stock: params.with_stock,
         low_stock: params.low_stock,
+        group_by: parse_group_by(params.group_by)?,
     };
     let use_case = GenerateCatalogExcelUseCase::new(CatalogReportRepositoryAdapter::new(), CatalogExcelGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;

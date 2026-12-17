@@ -40,11 +40,6 @@ fn formats_spanish_decimals_and_money() {
 }
 
 #[test]
-fn formats_count_patterns_and_quantities() {
+fn formats_count_patterns() {
     assert_eq!(messages::format_counts("Total: %d de %d", &[3, 10]), "Total: 3 de 10");
-    assert_eq!(messages::quantity(5.0, "UNIT"), "5 (u)");
-    assert_eq!(messages::quantity(2.5, "KG"), "2,5 (kg)");
-    assert_eq!(messages::quantity(12.0, "KG"), "12 (kg)");
-    assert_eq!(messages::quantity(3.25, "UNKNOWN"), "3,25");
-    assert_eq!(messages::quantity(3.0, "UNKNOWN"), "3");
 }

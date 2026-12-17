@@ -9,17 +9,15 @@ fn generates_valid_xlsx_workbook() {
             product_name: "Harina".into(),
             sku: "H-1".into(),
             category_name: "Alimentos".into(),
-            composite: false,
-            total_stock: 5.0,
-            active: true,
+            warehouse_name: "Almacén Central".into(),
+            stock: 5.0,
         },
         CatalogExcelRow {
             product_name: "Kit".into(),
             sku: "K-1".into(),
             category_name: "Alimentos".into(),
-            composite: true,
-            total_stock: 2.0,
-            active: false,
+            warehouse_name: "Sucursal".into(),
+            stock: 2.0,
         },
     ]);
     assert!(bytes.starts_with(b"PK\x03\x04"));

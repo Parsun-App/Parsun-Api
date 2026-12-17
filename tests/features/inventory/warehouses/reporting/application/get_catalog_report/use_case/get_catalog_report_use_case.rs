@@ -63,8 +63,8 @@ async fn delegates_catalog_query_to_repository() {
     });
     let query = CatalogReportQuery {
         search: Some("rice".into()),
-        category_id: None,
-        warehouse_id: None,
+        category_ids: vec![],
+        warehouse_ids: vec![],
         composite: None,
         with_stock: Some(true),
         low_stock: None,
@@ -87,8 +87,8 @@ async fn propagates_repository_errors() {
     let error = use_case
         .execute(CatalogReportQuery {
             search: None,
-            category_id: None,
-            warehouse_id: None,
+            category_ids: vec![],
+            warehouse_ids: vec![],
             composite: None,
             with_stock: None,
             low_stock: None,

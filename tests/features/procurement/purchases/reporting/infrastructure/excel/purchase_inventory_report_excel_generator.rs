@@ -1,6 +1,7 @@
 use app::features::procurement::purchases::reporting::application::{
     dto::model::{
         purchase_inventory_report_data::{PurchaseInventoryReportData, PurchaseInventoryReportTotals},
+        purchase_inventory_report_filter::PurchaseInventoryGroupBy,
         purchase_inventory_report_row::PurchaseInventoryReportRow,
     },
     ports::out::purchase_inventory_report_excel_port::PurchaseInventoryReportExcelPort,
@@ -39,7 +40,7 @@ fn generates_xlsx_workbook_with_inventory_rows() {
     };
 
     let bytes = PurchaseInventoryReportExcelGenerator::new()
-        .generate_excel(&data)
+        .generate_excel(&data, PurchaseInventoryGroupBy::Warehouse)
         .expect("excel");
     assert!(bytes.starts_with(b"PK\x03\x04"));
     assert!(bytes.len() > 500);

@@ -22,7 +22,7 @@ impl StockPdfPort for StockPdfGenerator {
             item.product_name.clone(),
             item.sku.clone(),
             item.category_name.clone(),
-            messages::quantity(item.quantity, &item.base_unit),
+            messages::decimal_es(item.quantity, 2),
             messages::code(&item.status),
         ]).collect::<Vec<_>>();
         let subtitle = format!("{}{}", messages::text("inventory.warehouses.reports.generatedOn"), messages::today_dd_mm_yyyy());

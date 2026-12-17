@@ -11,6 +11,8 @@ pub struct CommercialCatalogProjection {
     pub photo: Option<String>,
     pub category_id: Uuid,
     pub category_name: String,
+    pub base_unit: String,
     pub price: Option<Decimal>,
     pub price_type_name: Option<String>,
+    pub stock: f64,
 }

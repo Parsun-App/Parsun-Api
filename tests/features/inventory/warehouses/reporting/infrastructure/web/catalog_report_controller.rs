@@ -77,6 +77,10 @@ async fn catalog_report_rejects_invalid_parameters(app: Application) {
         .token(admin_token())
         .await
         .assert_bad_request();
+    app.get("/api/reports/inventory/catalog/pdf?groupBy=unknown")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
 }
 
 #[laravel::test]
@@ -115,4 +119,39 @@ async fn catalog_report_downloads_pdf_and_excel(app: Application) {
         .assert_download("reporte-productos.xlsx");
     assert!(excel.text().as_bytes().starts_with(b"PK\x03\x04"));
     let _ = Uuid::new_v4();
+}
+
+#[laravel::test]
+async fn filters_with_multi_value_query_params_and_includes_no_stock_products(app: Application) {
+    let category_id = create_category(&app, &unique_name("CatalogMultiCat")).await;
+    let warehouse_id = create_warehouse_fixture(
+        &app,
+        &unique_name("CMWH").replace(' ', "-"),
+        &unique_name("Catalog Multi Warehouse"),
+    )
+    .await;
+    let no_stock_code = unique_name("CNOSTK").replace(' ', "-").to_uppercase();
+    let no_stock_name = unique_name("Catalog No Stock");
+    let no_stock_id = create_product_fixture(&app, category_id, &no_stock_code, &no_stock_name).await;
+    let stocked_code = unique_name("CSTK").replace(' ', "-").to_uppercase();
+    let stocked_name = unique_name("Catalog Stocked");
+    let stocked_id = create_product_fixture(&app, category_id, &stocked_code, &stocked_name).await;
+    app.post(&format!("/api/warehouses/{warehouse_id}/stock/entry"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": stocked_id.to_string(), "quantity": 3 }] }))
+        .await
+        .assert_created();
+
+    let response = app
+        .get(&format!(
+            "/api/reports/inventory/catalog?categoryIds[]={category_id}&warehouseIds[]={warehouse_id}&withStock=false"
+        ))
+        .token(admin_token())
+        .await;
+    response
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.productId", no_stock_id.to_string())
+        .assert_json_path("content.0.quantity", 0.0);
+    let _ = no_stock_name;
 }
