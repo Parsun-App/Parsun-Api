@@ -12,6 +12,7 @@ use crate::features::sales::invoices::domain::{
     },
     exceptions::ReturnError,
     repository::return_repository::ReturnRepository,
+    services::invoice_operation_policy,
 };
 
 pub struct CreateReturnUseCase<R: ReturnRepository> {
@@ -52,7 +53,7 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
         let Some((invoice_status, customer_id)) = invoice else {
             return Err(ReturnError::NotFound(invoice_id));
         };
-        if invoice_status == "CANCELLED" || invoice_status == "FULLY_RETURNED" {
+        if !invoice_operation_policy::allows_returns(&invoice_status) {
             return Err(ReturnError::InvalidState(format!(
                 "La factura {invoice_id} no acepta devoluciones. Estado actual: {invoice_status}"
             )));

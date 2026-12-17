@@ -9,6 +9,7 @@ use crate::features::sales::invoices::domain::{
     entity::credit_note::CreditNote,
     exceptions::{status_label, CreditNoteError},
     repository::credit_note_repository::CreditNoteRepository,
+    services::invoice_operation_policy,
 };
 
 pub struct CreateCreditNoteUseCase<R: CreditNoteRepository> {
@@ -52,7 +53,7 @@ impl<R: CreditNoteRepository> CreateCreditNoteUseCase<R> {
         let Some((invoice_number, invoice_status, customer_id)) = invoice else {
             return Err(CreditNoteError::NotFound(invoice_id));
         };
-        if invoice_status == "CANCELLED" || invoice_status == "FULLY_RETURNED" {
+        if !invoice_operation_policy::allows_notes(&invoice_status) {
             return Err(CreditNoteError::InvalidState(format!(
                 "Cannot create credit note for invoice {invoice_number}. Current status: {}",
                 status_label(&invoice_status)

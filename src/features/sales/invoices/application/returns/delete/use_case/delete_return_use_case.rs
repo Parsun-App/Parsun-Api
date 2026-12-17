@@ -2,7 +2,9 @@ use laravel::db;
 use uuid::Uuid;
 
 use crate::features::sales::invoices::domain::{
-    exceptions::ReturnError, repository::return_repository::ReturnRepository,
+    exceptions::ReturnError,
+    repository::return_repository::ReturnRepository,
+    services::invoice_operation_policy,
 };
 
 pub struct DeleteReturnUseCase<R: ReturnRepository> {
@@ -28,6 +30,19 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
             .ok_or(ReturnError::NotFound(id))?;
         if returned.invoice_id() != invoice_id {
             return Err(ReturnError::NotFound(id));
+        }
+        let invoice_status: Option<String> = db::query!(
+            "SELECT status FROM invoices WHERE id = {invoice_id}"
+        )
+        .scalar::<String>()
+        .await?;
+        let Some(invoice_status) = invoice_status else {
+            return Err(ReturnError::NotFound(invoice_id));
+        };
+        if !invoice_operation_policy::allows_returns(&invoice_status) {
+            return Err(ReturnError::InvalidState(format!(
+                "La factura {invoice_id} no acepta devoluciones. Estado actual: {invoice_status}"
+            )));
         }
         let total = returned.total();
         for line in returned.lines() {

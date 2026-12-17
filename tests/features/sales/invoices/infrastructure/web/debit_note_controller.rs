@@ -142,7 +142,7 @@ async fn lists_and_gets_debit_notes(app: Application) {
         "/api/invoices/{invoice_id}/debit-notes?customerId={}",
         fixture.customer_id
     ))
-    .token(operator_token())
+    .token(admin_token())
     .await
     .assert_ok()
     .assert_json_path("totalElements", 1);
@@ -185,7 +185,7 @@ async fn deletes_debit_note_and_recalculates_invoice(app: Application) {
     let note_id = note["id"].as_str().expect("note id");
 
     app.delete(&format!("/api/invoices/{invoice_id}/debit-notes/{note_id}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_no_content();
     app.assert_database_missing("debit_notes", json!({ "id": note_id }))
@@ -226,4 +226,51 @@ async fn old_top_level_debit_note_routes_are_removed(app: Application) {
         .token(admin_token())
         .await
         .assert_not_found();
+}
+
+async fn set_invoice_status(invoice_id: &str, status: &str) {
+    let id = Uuid::parse_str(invoice_id).expect("invoice uuid");
+    laravel::db::query!("UPDATE invoices SET status = {status} WHERE id = {id}")
+        .update()
+        .await
+        .expect("update invoice status");
+}
+
+#[laravel::test]
+async fn debit_notes_follow_invoice_state_rules(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+
+    let draft = create_draft_invoice(&app, &fixture, "CREDIT").await;
+    let draft_id = draft["id"].as_str().expect("draft id");
+    app.post(&format!("/api/invoices/{draft_id}/debit-notes"))
+        .token(admin_token())
+        .json(json!({ "amount": 5.0, "reason": "Draft charge" }))
+        .await
+        .assert_created();
+
+    let pending = create_confirmed_credit_invoice(&app, &fixture).await;
+    let pending_id = pending["id"].as_str().expect("pending id");
+    set_invoice_status(pending_id, "PARTIALLY_PAID").await;
+    app.post(&format!("/api/invoices/{pending_id}/debit-notes"))
+        .token(admin_token())
+        .json(json!({ "amount": 5.0, "reason": "Partial charge" }))
+        .await
+        .assert_created();
+
+    let blocked = create_confirmed_credit_invoice(&app, &fixture).await;
+    let blocked_id = blocked["id"].as_str().expect("blocked id");
+    let note = create_debit_note(&app, &fixture, &blocked, 5.0).await;
+    let note_id = note["id"].as_str().expect("note id");
+    for status in ["PAID", "CANCELLED", "FULLY_RETURNED"] {
+        set_invoice_status(blocked_id, status).await;
+        app.post(&format!("/api/invoices/{blocked_id}/debit-notes"))
+            .token(admin_token())
+            .json(json!({ "amount": 5.0, "reason": "Blocked charge" }))
+            .await
+            .assert_status(409);
+        app.delete(&format!("/api/invoices/{blocked_id}/debit-notes/{note_id}"))
+            .token(admin_token())
+            .await
+            .assert_status(409);
+    }
 }

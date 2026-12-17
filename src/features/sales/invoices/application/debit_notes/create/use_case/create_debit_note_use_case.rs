@@ -9,6 +9,7 @@ use crate::features::sales::invoices::domain::{
     entity::debit_note::DebitNote,
     exceptions::{status_label, DebitNoteError},
     repository::debit_note_repository::DebitNoteRepository,
+    services::invoice_operation_policy,
 };
 
 pub struct CreateDebitNoteUseCase<R: DebitNoteRepository> {
@@ -52,7 +53,7 @@ impl<R: DebitNoteRepository> CreateDebitNoteUseCase<R> {
         let Some((invoice_number, invoice_status, customer_id)) = invoice else {
             return Err(DebitNoteError::NotFound(invoice_id));
         };
-        if invoice_status == "CANCELLED" || invoice_status == "FULLY_RETURNED" {
+        if !invoice_operation_policy::allows_notes(&invoice_status) {
             return Err(DebitNoteError::InvalidState(format!(
                 "Cannot create debit note for invoice {invoice_number}. Current status: {}",
                 status_label(&invoice_status)

@@ -228,7 +228,7 @@ async fn lists_returns_with_filters(app: Application) {
         .assert_json_path("content.0.lineCount", 1);
 
     app.get(&format!("/api/invoices/{invoice_id}/returns?returnType=MANUAL"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok()
         .assert_json_path("totalElements", 1);
@@ -276,7 +276,7 @@ async fn gets_return_detail_and_handles_missing_or_invalid_id(app: Application) 
         .await
         .assert_bad_request();
     app.get(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok();
 }
@@ -290,7 +290,7 @@ async fn deletes_return_and_reverts_invoice_totals(app: Application) {
     let return_id = returned["id"].as_str().expect("return id");
 
     app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_no_content();
     app.assert_database_missing("returns", json!({ "id": return_id })).await;
@@ -338,4 +338,71 @@ async fn old_top_level_return_routes_are_removed(app: Application) {
         .token(admin_token())
         .await
         .assert_not_found();
+}
+
+async fn set_invoice_status(invoice_id: &str, status: &str) {
+    let id = Uuid::parse_str(invoice_id).expect("invoice uuid");
+    laravel::db::query!("UPDATE invoices SET status = {status} WHERE id = {id}")
+        .update()
+        .await
+        .expect("update invoice status");
+}
+
+#[laravel::test]
+async fn returns_follow_invoice_state_rules(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+
+    let draft = create_draft_invoice(&app, &fixture, "CREDIT").await;
+    let draft_id = draft["id"].as_str().expect("draft id");
+    app.post(&format!("/api/invoices/{draft_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &draft, 1.0, "MANUAL"))
+        .await
+        .assert_status(409);
+
+    let partial = create_confirmed_credit_invoice(&app, &fixture).await;
+    let partial_id = partial["id"].as_str().expect("partial id");
+    set_invoice_status(partial_id, "PARTIALLY_PAID").await;
+    app.post(&format!("/api/invoices/{partial_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &partial, 1.0, "MANUAL"))
+        .await
+        .assert_created();
+
+    let paid = create_confirmed_credit_invoice(&app, &fixture).await;
+    let paid_id = paid["id"].as_str().expect("paid id");
+    app.post(&format!("/api/invoices/{paid_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &paid, 1.0, "MANUAL"))
+        .await
+        .assert_created();
+    set_invoice_status(paid_id, "PAID").await;
+    app.post(&format!("/api/invoices/{paid_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &paid, 1.0, "MANUAL"))
+        .await
+        .assert_status(409);
+}
+
+#[laravel::test]
+async fn deleting_returns_respects_invoice_state_rules(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+    let returned = create_manual_return(&app, &fixture, &invoice).await;
+    let return_id = returned["id"].as_str().expect("return id");
+
+    for status in ["DRAFT", "PAID", "CANCELLED", "FULLY_RETURNED"] {
+        set_invoice_status(invoice_id, status).await;
+        app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
+            .token(admin_token())
+            .await
+            .assert_status(409);
+    }
+
+    set_invoice_status(invoice_id, "PENDING_PAYMENT").await;
+    app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
+        .token(admin_token())
+        .await
+        .assert_no_content();
 }
