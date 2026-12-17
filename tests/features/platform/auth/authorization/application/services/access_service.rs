@@ -36,19 +36,25 @@ async fn resolves_system_administrator_with_all_permissions(_app: Application) {
 }
 
 #[laravel::test]
-async fn resolves_operator_without_assigned_permissions(_app: Application) {
+async fn resolves_operator_with_seeded_permissions(_app: Application) {
     let context = access_service::resolve(operator_id()).await.expect("resolved");
 
     assert_eq!(context.role_id, uuid(OPERATOR_ROLE_ID));
     assert_eq!(context.role_name, "Operator");
     assert_eq!(context.department_id, uuid(SALES_DEPARTMENT_ID));
     assert!(!context.system_administrator);
-    assert!(context.permissions.is_empty());
-    assert!(
+    assert_eq!(context.permissions.len(), 24);
+    assert!(context.permissions.contains("SALES_QUOTES_VIEW_LIST"));
+    assert!(context.permissions.contains("SALES_ORDERS_VIEW_DETAIL"));
+    assert!(context.permissions.contains("CONTACTS_CUSTOMERS_VIEW_LIST"));
+    assert!(context.permissions.contains("FINANCE_TREASURY_RECEIVABLES_PAY_ALL"));
+    assert!(!context.permissions.contains("SALES_INVOICES_INVOICES_VIEW_LIST"));
+    assert_eq!(
         access_service::role_codes(uuid(OPERATOR_ROLE_ID), false)
             .await
             .expect("codes")
-            .is_empty()
+            .len(),
+        24
     );
 }
 

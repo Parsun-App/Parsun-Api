@@ -36,7 +36,7 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
         .assert_download("ventas-por-cliente.pdf")
         .assert_header("content-type", "application/pdf");
     app.get(&format!("/api/reports/sales/excel?{query}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok()
         .assert_download("ventas-por-cliente.xlsx")
@@ -111,7 +111,7 @@ async fn top_products_reports_return_downloads_and_content(app: Application) {
         .assert_download("productos-mas-vendidos.pdf")
         .assert_header("content-type", "application/pdf");
     app.get(&format!("/api/reports/sales/top-products/excel?{query}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok()
         .assert_download("productos-mas-vendidos.xlsx")

@@ -13,6 +13,7 @@ pub const SECOND_ADMIN_EMAIL: &str = "admin@gmail.com";
 pub const OPERATOR_EMAIL: &str = "operator@parsun.local";
 
 const SQL: &str = r##"
+
 INSERT INTO companies (id, singleton_key, legal_name, trade_name, tax_id, email, phone, website, street, city, region, country, postal_code)
 VALUES ('92000000-0000-0000-0000-000000000001', 1, 'Parsun Demo, C.A.', 'Parsun Demo', 'J-00000000-0', 'hello@parsun.local', '+58-212-0000000', 'https://parsun.local', 'Avenida Principal', 'Caracas', 'Distrito Capital', 'Venezuela', '1010')
 ON CONFLICT (id) DO NOTHING;
@@ -22,6 +23,32 @@ INSERT INTO auth_roles (id, name, description, active, version, system_key) VALU
 ('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'Operator', 'Daily sales operations', true, 0, 'OPERATOR')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO auth_role_permissions (role_id, module, action) VALUES
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'SALES_QUOTES', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'SALES_QUOTES', 'VIEW_DETAIL'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'SALES_ORDERS', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'SALES_ORDERS', 'VIEW_DETAIL'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'CONTACTS_CUSTOMERS', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'CONTACTS_CUSTOMERS', 'VIEW_DETAIL'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'VIEW_DEBT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'PAY_ALL'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'PARTIAL_PAYMENT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'PAY_DIRECT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_RECEIVABLES', 'PAY_WITH_VALIDATION'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'VIEW_DEBT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'PAY_ALL'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'PARTIAL_PAYMENT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'PAY_DIRECT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'PAY_WITH_VALIDATION'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'APPROVE_PAYMENT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'REJECT_PAYMENT'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'ADVANCE'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYABLES', 'REFUND'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYMENT_METHODS', 'VIEW_LIST'),
+('19d7455a-2972-3fa1-9e65-bb41a3c313af', 'FINANCE_TREASURY_PAYMENT_METHODS', 'VIEW_DETAIL')
+ON CONFLICT (role_id, module, action) DO NOTHING;
 INSERT INTO auth_departments (id, name, description, active, version) VALUES
 ('039202ac-5005-397d-9d7f-3738bf175d13', 'Administration', 'Back office', true, 0),
 ('8da2543a-f781-3c76-a02d-eb5ee12fe7cd', 'Sales', 'Commercial operations', true, 0)

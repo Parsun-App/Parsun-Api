@@ -17,11 +17,11 @@ fn resolves_module_actions_and_single_word_permission_codes() {
 }
 
 #[test]
-fn current_registry_rejects_multi_word_action_codes() {
-    // Production currently splits permission codes at the last underscore, so
-    // multi-word actions such as VIEW_LIST are reported as unsupported.
-    assert!(!is_valid_code("USERS_VIEW_LIST"));
-    assert!(!is_valid_code("SALES_QUOTES_VIEW_LIST"));
+fn registry_validates_multi_word_action_codes() {
+    assert!(is_valid_code("USERS_VIEW_LIST"));
+    assert!(is_valid_code("SALES_QUOTES_VIEW_LIST"));
+    assert!(is_valid_code("FINANCE_TREASURY_PAYABLES_PAY_ALL"));
+    assert!(!is_valid_code("SALES_QUOTES_TELEPORT"));
 }
 
 #[test]

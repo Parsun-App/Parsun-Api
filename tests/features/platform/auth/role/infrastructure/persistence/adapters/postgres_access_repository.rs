@@ -31,7 +31,8 @@ async fn loads_roles_and_excludes_system_role_from_editable_list(_app: Applicati
         .expect("query")
         .expect("role");
     assert!(!operator.system_administrator());
-    assert!(operator.codes().is_empty());
+    assert_eq!(operator.codes().len(), 24);
+    assert!(operator.codes().contains(&"SALES_QUOTES_VIEW_LIST".to_owned()));
 
     assert!(
         repository

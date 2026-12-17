@@ -33,13 +33,13 @@ pub async fn current(
     )
     .select_one_as()
     .await?;
-    let row = row.ok_or(AccessError::UserNotFound)?;
+    let row = row.ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, &AccessError::UserNotFound))?;
     let system_administrator = row.system_key.as_deref().is_some_and(|key| key == "SYSTEM_ADMIN");
     let permissions = if system_administrator {
         all_permissions()
     } else {
         let role_id = row.role_id;
-        db::query!("SELECT module || '_' || action AS code FROM auth_role_permissions WHERE role_id = {role_id}")
+        db::query!("SELECT module || '_' || action AS code FROM auth_role_permissions WHERE role_id = {role_id} ORDER BY module, action")
             .select_as::<String>()
             .await?
     };

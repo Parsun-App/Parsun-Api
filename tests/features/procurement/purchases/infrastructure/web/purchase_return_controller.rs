@@ -136,7 +136,7 @@ async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
 
     let response = app
         .post(&format!("/api/purchases/{purchase_id}/returns"))
-        .token(operator_token())
+        .token(admin_token())
         .json(return_payload(&purchase, 4.0, 40.0))
         .await;
     response

@@ -31,7 +31,7 @@ async fn generates_payment_and_payment_history_pdfs(app: Application) {
 
     let payment_pdf = app
         .get(&format!("/api/reports/finance/payments/{payment_id}/pdf"))
-        .token(operator_token())
+        .token(admin_token())
         .await;
     payment_pdf
         .assert_ok()
@@ -39,11 +39,11 @@ async fn generates_payment_and_payment_history_pdfs(app: Application) {
     assert!(payment_pdf.text().starts_with("%PDF-"));
 
     app.get(&format!("/api/reports/finance/payments/{}/pdf", Uuid::new_v4()))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_not_found();
     app.get("/api/reports/finance/payments/not-a-uuid/pdf")
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_bad_request();
 

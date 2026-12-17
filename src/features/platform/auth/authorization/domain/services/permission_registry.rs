@@ -45,11 +45,19 @@ pub fn modules_map() -> HashMap<&'static str, &'static [&'static str]> {
     MODULES.iter().copied().collect()
 }
 
+pub fn parse_code(code: &str) -> Option<(&'static str, &'static str)> {
+    for (module, actions) in MODULES {
+        if let Some(action) = code.strip_prefix(module).and_then(|rest| rest.strip_prefix('_')) {
+            if let Some(found) = actions.iter().find(|candidate| **candidate == action) {
+                return Some((module, found));
+            }
+        }
+    }
+    None
+}
+
 pub fn is_valid_code(code: &str) -> bool {
-    let Some((module, action)) = code.rsplit_once('_') else {
-        return false;
-    };
-    actions_for(module).is_some_and(|actions| actions.contains(&action))
+    parse_code(code).is_some()
 }
 
 pub fn is_valid_permission(module: &str, action: &str) -> bool {
@@ -59,12 +67,9 @@ pub fn is_valid_permission(module: &str, action: &str) -> bool {
 pub fn require_module_roots(codes: &[String]) -> Result<(), String> {
     let mut grouped: HashMap<&str, HashSet<&str>> = HashMap::new();
     for code in codes {
-        let Some((module, action)) = code.rsplit_once('_') else {
+        let Some((module, action)) = parse_code(code) else {
             return Err(format!("Unsupported permission: {code}"));
         };
-        if !is_valid_permission(module, action) {
-            return Err(format!("Unsupported permission: {code}"));
-        }
         grouped.entry(module).or_default().insert(action);
     }
     for (module, actions) in grouped {

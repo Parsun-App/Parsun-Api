@@ -161,24 +161,24 @@ async fn approves_pending_payment_and_marks_invoice_paid(app: Application) {
     let id = payment["id"].as_str().unwrap();
 
     app.post(&format!("/api/payments/{id}/approve"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({}))
         .await
         .assert_bad_request();
     app.post(&format!("/api/payments/{id}/reject"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": " " }))
         .await
         .assert_bad_request();
 
     app.post(&format!("/api/payments/{id}/approve"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Verified transfer" }))
         .await
         .assert_ok()
         .assert_json_path("status", "APPLIED")
         .assert_json_path("appliedAmount", 100.0)
-        .assert_json_path("verifiedByName", "operator@parsun.local");
+        .assert_json_path("verifiedByName", "gabriel@gmail.com");
 
     app.assert_database_has("payments", json!({ "id": id, "status": "APPLIED" }))
         .await;
@@ -186,12 +186,12 @@ async fn approves_pending_payment_and_marks_invoice_paid(app: Application) {
         .await;
 
     app.post(&format!("/api/payments/{id}/approve"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Again" }))
         .await
         .assert_status(409);
     app.post(&format!("/api/payments/{}/approve", Uuid::new_v4()))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Missing" }))
         .await
         .assert_bad_request();
@@ -204,7 +204,7 @@ async fn rejects_pending_payment_and_records_reason(app: Application) {
     let id = payment["id"].as_str().unwrap();
 
     app.post(&format!("/api/payments/{id}/reject"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Invalid receipt" }))
         .await
         .assert_ok()
@@ -214,7 +214,7 @@ async fn rejects_pending_payment_and_records_reason(app: Application) {
     app.assert_database_has("payments", json!({ "id": id, "status": "REJECTED" }))
         .await;
     app.post(&format!("/api/payments/{id}/reject"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Again" }))
         .await
         .assert_status(409);

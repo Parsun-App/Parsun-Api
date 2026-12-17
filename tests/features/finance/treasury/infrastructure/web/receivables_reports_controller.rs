@@ -20,7 +20,7 @@ async fn generates_accounts_receivable_and_collections_pdfs(app: Application) {
     add_stock(&app, warehouse, product, 5.0).await;
     let (customer, _) = create_customer(&app, "RptRecCustomer", false, warehouse).await;
 
-    for token in [operator_token(), admin_token()] {
+    for token in [admin_token()] {
         let receivable = app
             .get(&format!(
                 "/api/reports/finance/accounts-receivable/pdf?customerId={customer}&dateFrom=2026-01-01&dateTo=2026-12-31"

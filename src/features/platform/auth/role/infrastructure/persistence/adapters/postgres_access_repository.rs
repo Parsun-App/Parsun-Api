@@ -4,6 +4,7 @@ use laravel::db;
 use uuid::Uuid;
 
 use crate::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
+use crate::features::platform::auth::authorization::domain::services::permission_registry::parse_code;
 use crate::features::platform::auth::role::domain::entity::role::Role;
 use crate::features::platform::auth::role::domain::repository::access_repository::RoleRepository;
 
@@ -109,7 +110,7 @@ impl RoleRepository for PostgresAccessRepository {
             .await
             .map_err(|error| error.to_string())?;
         for code in role.codes() {
-            if let Some((module, action)) = code.rsplit_once('_') {
+            if let Some((module, action)) = parse_code(code) {
                 let module = module.to_owned();
                 let action = action.to_owned();
                 db::query!(

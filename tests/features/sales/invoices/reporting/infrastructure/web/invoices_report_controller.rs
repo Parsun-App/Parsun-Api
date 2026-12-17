@@ -57,7 +57,7 @@ async fn handles_invalid_or_missing_invoice_pdf(app: Application) {
         .await
         .assert_not_found();
     app.get("/api/reports/invoices/not-a-uuid/pdf")
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_bad_request();
     assert!(

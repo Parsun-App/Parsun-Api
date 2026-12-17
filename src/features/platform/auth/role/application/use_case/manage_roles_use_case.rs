@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::features::platform::auth::authorization::application::exceptions::AccessError;
 use crate::features::platform::auth::authorization::application::services::access_service;
-use crate::features::platform::auth::authorization::domain::services::permission_registry::require_module_roots;
+use crate::features::platform::auth::authorization::domain::services::permission_registry::{parse_code, require_module_roots};
 use crate::features::platform::auth::role::domain::entity::role::Role;
 use crate::features::platform::auth::role::domain::repository::access_repository::RoleRepository;
 
@@ -56,7 +56,7 @@ fn parse_permissions(codes: Option<Vec<String>>) -> Result<Vec<String>, String> 
     let Some(codes) = codes else { return Ok(result); };
     for code in codes {
         let trimmed = code.trim().to_owned();
-        let Some((module, action)) = trimmed.rsplit_once('_') else {
+        let Some((module, action)) = parse_code(&trimmed) else {
             return Err(format!("Unsupported permission: {trimmed}"));
         };
         if !access_service::permission_exists(module, action) {

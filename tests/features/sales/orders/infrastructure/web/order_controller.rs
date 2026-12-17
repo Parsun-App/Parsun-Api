@@ -167,13 +167,13 @@ async fn creates_order_and_persists_lines_and_allocations(app: Application) {
 }
 
 #[laravel::test]
-async fn operator_can_create_and_list_orders(app: Application) {
+async fn admin_creates_and_operator_lists_orders(app: Application) {
     let warehouse_id = create_warehouse(&app).await;
     let customer_id = create_customer(&app, warehouse_id).await;
     let (product_id, _) = create_product(&app).await;
 
     app.post("/api/orders")
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({
             "customerId": customer_id,
             "notes": "Operator order",

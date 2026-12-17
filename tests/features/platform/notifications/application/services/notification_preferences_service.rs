@@ -31,14 +31,15 @@ async fn admin_preferences_include_all_mutating_modules_by_default(_app: Applica
 }
 
 #[laravel::test]
-async fn operator_without_permissions_has_no_eligible_modules(_app: Application) -> laravel::Result<()> {
+async fn operator_with_seeded_permissions_has_payables_module(_app: Application) -> laravel::Result<()> {
     let repository = PostgresNotificationPreferencesRepository::new();
 
     let view = notification_preferences_service::get(&repository, operator_id())
         .await
         .expect("preferences");
     assert!(view.enabled);
-    assert!(view.modules.is_empty());
+    let modules: Vec<&str> = view.modules.iter().map(|module| module.module.as_str()).collect();
+    assert_eq!(modules, vec!["FINANCE_TREASURY_PAYABLES"]);
 
     let error = notification_preferences_service::update(
         &repository,

@@ -87,7 +87,7 @@ pub async fn resolve(user_id: Uuid) -> Result<AccessContext, AccessError> {
         let role_id = row.role_id;
         let stored: Vec<String> = db::query!(
             "SELECT module || '_' || action AS code
-             FROM auth_role_permissions WHERE role_id = {role_id}"
+             FROM auth_role_permissions WHERE role_id = {role_id} ORDER BY module, action"
         )
         .select_as::<String>()
         .await?;
@@ -151,7 +151,7 @@ pub async fn role_codes(role_id: Uuid, system_administrator: bool) -> Result<Vec
     }
     let codes: Vec<String> = db::query!(
         "SELECT module || '_' || action AS code
-         FROM auth_role_permissions WHERE role_id = {role_id}"
+         FROM auth_role_permissions WHERE role_id = {role_id} ORDER BY module, action"
     )
     .select_as::<String>()
     .await?;

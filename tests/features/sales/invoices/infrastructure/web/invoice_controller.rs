@@ -266,7 +266,7 @@ async fn lists_invoices_with_filters_and_actions(app: Application) {
     app.get(&format!(
         "/api/invoices?search={search}&paymentType=CREDIT&page=0&size=5"
     ))
-    .token(operator_token())
+    .token(admin_token())
     .await
     .assert_ok();
 }
@@ -296,7 +296,7 @@ async fn gets_invoice_detail_and_rejects_missing_or_invalid_ids(app: Application
         .await
         .assert_bad_request();
     app.get(&format!("/api/invoices/{id}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok();
 }
@@ -486,7 +486,7 @@ async fn cancels_invoice_and_validates_reason_and_state(app: Application) {
 
     let cancelled = app
         .put(&format!("/api/invoices/{id}/cancel"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({ "reason": "Customer requested" }))
         .await;
     cancelled
@@ -552,19 +552,19 @@ async fn deletes_only_draft_invoices(app: Application) {
 }
 
 #[laravel::test]
-async fn operator_can_create_and_read_invoices(app: Application) {
+async fn admin_can_create_and_read_invoices(app: Application) {
     let fixture = create_sales_fixture(&app).await;
     let response = app
         .post("/api/invoices")
-        .token(operator_token())
+        .token(admin_token())
         .json(create_invoice_payload(&fixture, "CASH", 1.0, 8.0))
         .await;
     response
         .assert_created()
-        .assert_json_path("createdBy", crate::support::auth::operator_id().to_string());
+        .assert_json_path("createdBy", crate::support::auth::admin_id().to_string());
     let id = response.json()["id"].as_str().expect("invoice id").to_owned();
     app.get(&format!("/api/invoices/{id}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok();
 }

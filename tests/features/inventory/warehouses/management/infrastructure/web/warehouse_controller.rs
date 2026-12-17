@@ -24,8 +24,8 @@ async fn warehouse_endpoints_require_authentication(app: Application) {
 }
 
 #[laravel::test]
-async fn operator_token_can_list_warehouses(app: Application) {
-    app.get("/api/warehouses").token(operator_token()).await.assert_ok();
+async fn operator_token_is_forbidden_from_listing_warehouses(app: Application) {
+    app.get("/api/warehouses").token(operator_token()).await.assert_forbidden();
 }
 
 #[laravel::test]

@@ -403,7 +403,7 @@ async fn confirms_cash_purchase_and_adds_stock(app: Application) {
     let id = parse_id(&purchase["id"]);
 
     app.put(&format!("/api/purchases/{id}/confirm"))
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({}))
         .await
         .assert_ok()

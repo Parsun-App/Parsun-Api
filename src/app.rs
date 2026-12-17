@@ -15,6 +15,7 @@ use crate::features::partners::suppliers::infrastructure::web::routes as supplie
 use crate::features::platform::audit::infrastructure::web::routes as audit_routes;
 use crate::features::platform::auth::authentication::infrastructure::security::JwtGuard;
 use crate::features::platform::auth::authentication::infrastructure::web::routes as auth_routes;
+use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::RequireRoutePermission;
 use crate::features::platform::auth::authorization::infrastructure::web::routes as authorization_routes;
 use crate::features::platform::auth::department::infrastructure::web::routes as department_routes;
 use crate::features::platform::auth::mfa::infrastructure::web::routes as mfa_routes;
@@ -85,6 +86,7 @@ fn api_routes(route: &mut Router) {
 
         route
             .middleware(Authenticate::via::<JwtGuard>())
+            .middleware(RequireRoutePermission)
             .group(|route| {
                 auth_routes::protected_routes(route);
                 auth_user_routes::protected_routes(route);

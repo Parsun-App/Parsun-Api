@@ -11,7 +11,7 @@ async fn requires_authentication_for_accounts_payable_pdf(app: Application) {
 
 #[laravel::test]
 async fn generates_accounts_payable_pdf(app: Application) {
-    for token in [operator_token(), admin_token()] {
+    for token in [admin_token()] {
         let response = app
             .get("/api/reports/finance/accounts-payable/pdf?overdueOnly=true")
             .token(token)

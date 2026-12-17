@@ -164,11 +164,16 @@ async fn lists_suppliers_with_filters_pagination_and_delete_action(app: Applicat
     let second_id = create_supplier(&app, &format!("{prefix} Two"), "NATURAL", &unique_rif()).await;
 
     app.get(&format!("/api/suppliers?search={prefix}"))
-        .token(operator_token())
+        .token(admin_token())
         .await
         .assert_ok()
         .assert_json_path("totalElements", 2)
         .assert_json_count_at("content", 2);
+
+    app.get(&format!("/api/suppliers?search={prefix}"))
+        .token(operator_token())
+        .await
+        .assert_forbidden();
 
     app.get(&format!("/api/suppliers?search={prefix}&type=NATURAL"))
         .token(admin_token())

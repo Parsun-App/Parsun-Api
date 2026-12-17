@@ -182,14 +182,14 @@ async fn creates_quote_and_persists_lines_allocations_and_sequence(app: Applicat
 }
 
 #[laravel::test]
-async fn operator_can_create_and_list_quotes(app: Application) {
+async fn admin_creates_and_operator_lists_quotes(app: Application) {
     let warehouse_id = create_warehouse(&app).await;
     let customer_id = create_customer(&app, warehouse_id).await;
     let (product_id, _) = create_product(&app).await;
 
     let response = app
         .post("/api/quotes")
-        .token(operator_token())
+        .token(admin_token())
         .json(json!({
             "customerId": customer_id,
             "notes": "Operator quote",
