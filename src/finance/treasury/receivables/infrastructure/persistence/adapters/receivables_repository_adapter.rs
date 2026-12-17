@@ -279,12 +279,19 @@ impl ReceivablesRepositoryAdapter {
             invoice_count: i64,
         }
         let debt: DebtRow = connection
-            .query(AssertSqlSafe(format!(
-                "SELECT COALESCE(SUM({BALANCE_EXPR}), 0) AS total_debt, COUNT(*) AS invoice_count
-                 FROM invoices i {INVOICE_SUMS}
-                 WHERE i.customer_id = $1 AND i.status NOT IN ('CANCELLED', 'DRAFT')
-                   AND i.status <> 'FULLY_RETURNED' AND {BALANCE_EXPR} > 0"
-            )))
+            .query(AssertSqlSafe(
+                "WITH customer_debt AS (
+                    SELECT (i.subtotal - COALESCE(i.returned_total, 0)
+                        - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)
+                        - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                        + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)) AS balance
+                    FROM invoices i
+                    WHERE i.customer_id = $1 AND i.status NOT IN ('CANCELLED', 'DRAFT')
+                      AND i.status <> 'FULLY_RETURNED'
+                 )
+                 SELECT COALESCE(SUM(balance), 0) AS total_debt, COUNT(*) AS invoice_count
+                 FROM customer_debt WHERE balance > 0".to_string(),
+            ))
             .bind(customer_id)
             .select_one_as()
             .await?
@@ -335,63 +342,88 @@ impl ReceivablesRepositoryAdapter {
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
         let status_value = status.filter(|value| !value.trim().is_empty());
-        let mut where_cond = String::from("i.customer_id = $1");
+        let mut where_cond = String::from("b.status NOT IN ('CANCELLED', 'DRAFT') AND b.status <> 'FULLY_RETURNED'");
         match status_value.as_deref() {
-            Some("RETURNED") => where_cond.push_str(" AND i.status = 'FULLY_RETURNED'"),
-            Some("CANCELLED") => where_cond.push_str(" AND i.status = 'CANCELLED'"),
-            Some("PARTIAL_RETURN") => where_cond.push_str(
-                " AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED' AND i.return_status = 'PARTIAL'",
-            ),
+            Some("RETURNED") => {
+                where_cond = String::from("b.status = 'FULLY_RETURNED'");
+            }
+            Some("CANCELLED") => {
+                where_cond = String::from("b.status = 'CANCELLED'");
+            }
+            Some("PARTIAL_RETURN") => {
+                where_cond.push_str(" AND b.return_status = 'PARTIAL'");
+            }
             Some(value) => {
-                where_cond.push_str(" AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED'");
                 match value {
-                    "PENDING" => where_cond.push_str(&format!(" AND i.status IN ('PENDING_PAYMENT') AND {BALANCE_EXPR} > 0")),
-                    "PARTIAL" => where_cond.push_str(&format!(
-                        " AND i.status IN ('PARTIALLY_PAID', 'PENDING_PAYMENT') AND {BALANCE_EXPR} > 0 AND {BALANCE_EXPR} < i.subtotal"
-                    )),
-                    "PAID" => where_cond.push_str(" AND i.status = 'PAID'"),
-                    "OVERDUE" => where_cond.push_str(&format!(" AND i.due_date < CURRENT_DATE AND {BALANCE_EXPR} > 0")),
-                    "CURRENT" => where_cond.push_str(&format!(" AND i.due_date >= CURRENT_DATE AND {BALANCE_EXPR} > 0")),
-                    _ => where_cond.push_str(&format!(" AND {BALANCE_EXPR} > 0")),
+                    "PENDING" => where_cond.push_str(" AND b.status = 'PENDING_PAYMENT' AND b.balance > 0"),
+                    "PARTIAL" => where_cond.push_str(
+                        " AND b.status IN ('PARTIALLY_PAID', 'PENDING_PAYMENT') AND b.balance > 0 AND b.balance < b.subtotal",
+                    ),
+                    "PAID" => where_cond = String::from("b.status = 'PAID'"),
+                    "OVERDUE" => where_cond.push_str(" AND b.due_date < CURRENT_DATE AND b.balance > 0"),
+                    "CURRENT" => where_cond.push_str(" AND b.due_date >= CURRENT_DATE AND b.balance > 0"),
+                    _ => where_cond.push_str(" AND b.balance > 0"),
                 }
             }
-            None => where_cond.push_str(&format!(" AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.status <> 'FULLY_RETURNED' AND {BALANCE_EXPR} > 0")),
+            None => where_cond.push_str(" AND b.balance > 0"),
         }
-        where_cond.push_str(" AND ($2::text IS NULL OR i.invoice_number ILIKE $2)");
+        where_cond.push_str(" AND ($2::text IS NULL OR b.invoice_number ILIKE $2)");
         let connection = db::default_connection()?;
-        let count_sql = format!(
-            "SELECT COUNT(DISTINCT i.id) FROM invoices i {INVOICE_SUMS} WHERE {where_cond}"
+        let base_cte = format!(
+            "WITH customer_invoices AS (
+                SELECT i.id, i.invoice_number, i.status, i.return_status, i.due_date, i.created_at,
+                    i.subtotal, COALESCE(i.returned_total, 0) AS returned_total,
+                    COALESCE(pa_sum.total_paid, 0) AS total_paid,
+                    COALESCE(cn_sum.credit_applied, 0) AS credit_applied,
+                    COALESCE(dn_sum.debit_applied, 0) AS debit_applied
+                FROM invoices i
+                LEFT JOIN LATERAL (
+                    SELECT SUM(pa.allocated_amount) AS total_paid
+                    FROM payment_allocations pa WHERE pa.invoice_id = i.id
+                ) pa_sum ON true
+                LEFT JOIN LATERAL (
+                    SELECT SUM(cn.amount) AS credit_applied
+                    FROM credit_notes cn WHERE cn.invoice_id = i.id
+                ) cn_sum ON true
+                LEFT JOIN LATERAL (
+                    SELECT SUM(dn.amount) AS debit_applied
+                    FROM debit_notes dn WHERE dn.invoice_id = i.id
+                ) dn_sum ON true
+                WHERE i.customer_id = $1
+             ),
+             base AS (
+                SELECT ci.*,
+                    (ci.subtotal - ci.returned_total - ci.total_paid - ci.credit_applied + ci.debit_applied) AS balance,
+                    (ci.subtotal - ci.returned_total - ci.credit_applied + ci.debit_applied) AS total
+                FROM customer_invoices ci
+             )"
         );
-        let total: i64 = connection
-            .query(AssertSqlSafe(count_sql))
-            .bind(customer_id)
-            .bind(pattern.clone())
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0);
         let data_sql = format!(
-            "SELECT i.id, i.invoice_number, i.status,
-                to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
-                to_char(i.created_at, 'YYYY-MM-DD') AS invoice_date,
-                i.subtotal,
-                COALESCE(i.returned_total, 0) AS returned_total,
-                COALESCE(pa.total_paid, 0) AS total_paid,
-                COALESCE(cn.total_credit, 0) AS credit_applied,
-                COALESCE(dn.total_debit, 0) AS debit_applied,
-                (i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0)) AS total,
-                {BALANCE_EXPR} AS balance,
+            "{base_cte},
+             page AS (
+                SELECT b.*, COUNT(*) OVER() AS total_count
+                FROM base b
+                WHERE {where_cond}
+                ORDER BY b.created_at DESC
+                LIMIT $3 OFFSET $4
+             )
+             SELECT p.id, p.invoice_number, p.status,
+                to_char(p.due_date, 'YYYY-MM-DD') AS due_date,
+                to_char(p.created_at, 'YYYY-MM-DD') AS invoice_date,
+                p.subtotal, p.returned_total, p.total_paid, p.credit_applied, p.debit_applied,
+                p.total, p.balance,
                 p_all.payment_id AS pending_payment_id,
-                p_all.payment_status AS pending_payment_status
-             FROM invoices i {INVOICE_SUMS}
+                p_all.payment_status AS pending_payment_status,
+                p.total_count
+             FROM page p
              LEFT JOIN (
                 SELECT DISTINCT ON (pa2.invoice_id) pa2.invoice_id, pa2.payment_id, 'APPLIED' AS payment_status
                 FROM payment_allocations pa2
                 JOIN payments p2 ON p2.id = pa2.payment_id
-                WHERE p2.status = 'APPLIED'
+                WHERE p2.status = 'APPLIED' AND pa2.invoice_id IN (SELECT id FROM page)
                 ORDER BY pa2.invoice_id
-             ) p_all ON p_all.invoice_id = i.id
-             WHERE {where_cond}
-             ORDER BY i.created_at DESC LIMIT $3 OFFSET $4"
+             ) p_all ON p_all.invoice_id = p.id
+             ORDER BY p.created_at DESC"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -409,16 +441,31 @@ impl ReceivablesRepositoryAdapter {
             balance: Decimal,
             pending_payment_id: Option<Uuid>,
             pending_payment_status: Option<String>,
+            total_count: i64,
         }
         let offset = page * size;
         let rows: Vec<Row> = connection
             .query(AssertSqlSafe(data_sql))
             .bind(customer_id)
-            .bind(pattern)
+            .bind(pattern.clone())
             .bind(size)
             .bind(offset)
             .select_as()
             .await?;
+        let total = match rows.first() {
+            Some(row) => row.total_count,
+            None if offset == 0 => 0,
+            None => {
+                let count_sql = format!("{base_cte} SELECT COUNT(*) FROM base b WHERE {where_cond}");
+                connection
+                    .query(AssertSqlSafe(count_sql))
+                    .bind(customer_id)
+                    .bind(pattern)
+                    .scalar::<i64>()
+                    .await?
+                    .unwrap_or(0)
+            }
+        };
         let content = rows
             .into_iter()
             .map(|row| CustomerInvoiceDebtResponse {

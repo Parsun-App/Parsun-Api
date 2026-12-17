@@ -476,6 +476,9 @@ impl ProductRepository for FakePortalRepository {
             .find(|p| p.id == product_id)
             .cloned())
     }
+    async fn list_catalog_products(&self, _customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+        Ok(self.state.borrow().products.iter().filter(|p| p.active).cloned().collect())
+    }
 }
 
 impl NotificationRepository for FakePortalRepository {

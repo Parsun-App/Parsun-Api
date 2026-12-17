@@ -1,40 +1,39 @@
 use uuid::Uuid;
 
-use super::list_products_use_case::ListProductsUseCase;
+use crate::catalog::products::reporting::application::dto::response::CommercialCatalogResponse;
+use crate::catalog::products::reporting::application::ports::r#out::commercial_catalog_pdf_port::CommercialCatalogPdfPort;
 use crate::portal::application::exceptions::portal_exception::PortalError;
 use crate::portal::application::domain::repository::*;
-use crate::shared::infrastructure::report::messages;
 
-pub struct GeneratePortalCatalogPdfUseCase<R: PortalRepository> {
+pub struct GeneratePortalCatalogPdfUseCase<R: PortalRepository, P: CommercialCatalogPdfPort> {
     repository: R,
+    pdf_port: P,
 }
 
-impl<R: PortalRepository> GeneratePortalCatalogPdfUseCase<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
+impl<R: PortalRepository, P: CommercialCatalogPdfPort> GeneratePortalCatalogPdfUseCase<R, P> {
+    pub fn new(repository: R, pdf_port: P) -> Self {
+        Self { repository, pdf_port }
     }
 
     pub async fn execute(&self, customer_id: Uuid) -> Result<Vec<u8>, PortalError> {
-        let list_products = ListProductsUseCase::new(&self.repository);
-        let page = list_products
-            .execute(customer_id, None, None, 0, 10_000)
-            .await?;
-        let rows: Vec<Vec<String>> = page
-            .content
-            .iter()
-            .map(|product| {
-                vec![
-                    product.code.clone(),
-                    product.name.clone(),
-                    format!("{}", messages::decimal_es(product.price, 2)),
-                ]
+        let products = self.repository.list_catalog_products(customer_id).await?;
+        let items: Vec<CommercialCatalogResponse> = products
+            .into_iter()
+            .map(|product| CommercialCatalogResponse {
+                product_id: product.id,
+                product_name: product.name,
+                sku: product.code,
+                description: product.description,
+                photo: product.photo,
+                category_id: product.category_id.unwrap_or_default(),
+                category_name: product.category_name,
+                price: Some(product.price),
+                price_type_name: None,
             })
             .collect();
-        let content = crate::shared::infrastructure::report::pdf::render(
-            "Catalogo Comercial",
-            &["Codigo", "Producto", "Precio"],
-            &rows,
-        );
-        Ok(content)
+        self.pdf_port
+            .generate_pdf(&items)
+            .await
+            .map_err(|error| PortalError::Infrastructure(error.to_string()))
     }
 }

@@ -93,6 +93,7 @@ struct ListRow {
     credit_applied: f64,
     debit_applied: f64,
     overdue: bool,
+    total_count: i64,
 }
 
 #[derive(Clone, Default)]
@@ -471,11 +472,60 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             _ => "i.created_at",
         };
         let order_fragment = format!("{column} {direction}, i.id {direction}");
+        let outer_column = column.replacen("i.", "p.", 1);
+        let outer_order = format!("{outer_column} {direction}, p.id {direction}");
 
         let connection = db::default_connection()?;
-        let count_sql = format!("SELECT COUNT(*) FROM invoices i {where_sql}");
-        let total: i64 = connection
-            .query(AssertSqlSafe(count_sql))
+        let offset = filters.page * filters.size;
+        let rows_sql = format!(
+            "WITH page AS (
+                SELECT i.*, COUNT(*) OVER() AS total_count
+                FROM invoices i {where_sql}
+                ORDER BY {order_fragment}
+                LIMIT $11 OFFSET $12
+             )
+             SELECT p.id, p.invoice_number, p.customer_id, p.customer_name, p.status,
+                    p.payment_type, p.subtotal::float8 AS subtotal,
+                    p.returned_total::float8 AS returned_total, p.return_status,
+                    p.order_id, p.order_number,
+                    to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
+                    to_char(p.issue_date, 'YYYY-MM-DD') AS issue_date,
+                    to_char(p.due_date, 'YYYY-MM-DD') AS due_date,
+                    COALESCE(il.line_count, 0)::bigint AS line_count,
+                    COALESCE(pa.paid_amount, 0)::float8 AS paid_amount,
+                    COALESCE(cn.credit_applied, 0)::float8 AS credit_applied,
+                    COALESCE(dn.debit_applied, 0)::float8 AS debit_applied,
+                    (p.due_date < CURRENT_DATE AND p.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')) AS overdue,
+                    p.total_count
+             FROM page p
+             LEFT JOIN (
+                 SELECT il.invoice_id, COUNT(*) AS line_count
+                 FROM invoice_lines il
+                 WHERE il.invoice_id IN (SELECT id FROM page)
+                 GROUP BY il.invoice_id
+             ) il ON il.invoice_id = p.id
+             LEFT JOIN (
+                 SELECT pa.invoice_id, SUM(pa.allocated_amount) AS paid_amount
+                 FROM payment_allocations pa
+                 WHERE pa.invoice_id IN (SELECT id FROM page)
+                 GROUP BY pa.invoice_id
+             ) pa ON pa.invoice_id = p.id
+             LEFT JOIN (
+                 SELECT cn.invoice_id, SUM(cn.amount) AS credit_applied
+                 FROM credit_notes cn
+                 WHERE cn.invoice_id IN (SELECT id FROM page)
+                 GROUP BY cn.invoice_id
+             ) cn ON cn.invoice_id = p.id
+             LEFT JOIN (
+                 SELECT dn.invoice_id, SUM(dn.amount) AS debit_applied
+                 FROM debit_notes dn
+                 WHERE dn.invoice_id IN (SELECT id FROM page)
+                 GROUP BY dn.invoice_id
+             ) dn ON dn.invoice_id = p.id
+             ORDER BY {outer_order}"
+        );
+        let rows: Vec<ListRow> = connection
+            .query(AssertSqlSafe(rows_sql))
             .bind(from_date.clone())
             .bind(to_date.clone())
             .bind(customer_id)
@@ -486,42 +536,32 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             .bind(payment_type.clone())
             .bind(product_id)
             .bind(category_id)
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0);
-
-        let offset = filters.page * filters.size;
-        let rows_sql = format!(
-            "SELECT i.id, i.invoice_number, i.customer_id, i.customer_name, i.status,
-                    i.payment_type, i.subtotal::float8 AS subtotal,
-                    i.returned_total::float8 AS returned_total, i.return_status,
-                    i.order_id, i.order_number,
-                    to_char(i.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
-                    to_char(i.issue_date, 'YYYY-MM-DD') AS issue_date,
-                    to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
-                    COALESCE((SELECT COUNT(*) FROM invoice_lines il WHERE il.invoice_id = i.id), 0)::bigint AS line_count,
-                    COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)::float8 AS paid_amount,
-                    COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)::float8 AS credit_applied,
-                    COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)::float8 AS debit_applied,
-                    (i.due_date < CURRENT_DATE AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')) AS overdue
-             FROM invoices i {where_sql} ORDER BY {order_fragment} LIMIT $11 OFFSET $12"
-        );
-        let rows: Vec<ListRow> = connection
-            .query(AssertSqlSafe(rows_sql))
-            .bind(from_date)
-            .bind(to_date)
-            .bind(customer_id)
-            .bind(statuses)
-            .bind(search_pattern)
-            .bind(return_status)
-            .bind(due_status)
-            .bind(payment_type)
-            .bind(product_id)
-            .bind(category_id)
             .bind(filters.size)
             .bind(offset)
             .select_as()
             .await?;
+        let total = match rows.first() {
+            Some(row) => row.total_count,
+            None if offset == 0 => 0,
+            None => {
+                let count_sql = format!("SELECT COUNT(*) FROM invoices i {where_sql}");
+                connection
+                    .query(AssertSqlSafe(count_sql))
+                    .bind(from_date)
+                    .bind(to_date)
+                    .bind(customer_id)
+                    .bind(statuses)
+                    .bind(search_pattern)
+                    .bind(return_status)
+                    .bind(due_status)
+                    .bind(payment_type)
+                    .bind(product_id)
+                    .bind(category_id)
+                    .scalar::<i64>()
+                    .await?
+                    .unwrap_or(0)
+            }
+        };
         let content = rows
             .into_iter()
             .map(|row| InvoiceListProjection {

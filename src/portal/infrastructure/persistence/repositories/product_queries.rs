@@ -112,3 +112,29 @@ pub async fn list_products(
         .await?;
     Ok((rows.into_iter().map(to_domain).collect(), total))
 }
+
+pub async fn list_catalog_products(customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+    let connection = db::default_connection()?;
+    let sql = "SELECT p.id, p.code, p.name, p.description, p.category_id, c.name AS category_name,
+                p.active, p.photo,
+                COALESCE(pp.price, p.purchase_price, 0) AS price,
+                0::numeric AS available_stock
+         FROM products p
+         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN customers cu ON cu.id = $1
+         LEFT JOIN product_prices pp ON pp.product_id = p.id AND pp.price_type_id = cu.price_type_id
+         WHERE p.active = true
+           AND EXISTS (
+               SELECT 1 FROM warehouse_stock ws
+               WHERE ws.product_id = p.id
+                 AND ws.warehouse_id IN (SELECT warehouse_id FROM customer_warehouse_access WHERE customer_id = $1)
+                 AND (ws.quantity - ws.reserved) > 0
+           )
+         ORDER BY p.name ASC";
+    let rows: Vec<ProductRow> = connection
+        .query(AssertSqlSafe(sql.to_owned()))
+        .bind(customer_id)
+        .select_as()
+        .await?;
+    Ok(rows.into_iter().map(to_domain).collect())
+}

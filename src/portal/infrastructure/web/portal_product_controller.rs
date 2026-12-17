@@ -4,6 +4,8 @@ use laravel::prelude::*;
 
 use crate::portal::application::dto::request::ListPortalProductsQuery;
 use crate::portal::application::dto::response::PortalProductResponse;
+use crate::catalog::products::reporting::infrastructure::integration::file_storage_media_adapter::FileStorageMediaAdapter;
+use crate::catalog::products::reporting::infrastructure::pdf::CommercialCatalogPdfGenerator;
 use crate::portal::application::operations::use_case::{
     GeneratePortalCatalogPdfUseCase, ListProductsUseCase,
 };
@@ -31,7 +33,10 @@ pub async fn download_catalog_pdf(
     Authenticated(user): Authenticated<JwtUser>,
 ) -> laravel::Result<Download> {
     let id = customer_id(&user)?;
-    let use_case = GeneratePortalCatalogPdfUseCase::new(repository());
+    let use_case = GeneratePortalCatalogPdfUseCase::new(
+        repository(),
+        CommercialCatalogPdfGenerator::new(FileStorageMediaAdapter::new()),
+    );
     let bytes = use_case.execute(id).await.map_err(to_http)?;
     Ok(Download::new("catalogo-comercial.pdf", bytes).content_type("application/pdf"))
 }

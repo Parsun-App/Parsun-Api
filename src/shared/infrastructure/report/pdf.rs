@@ -146,15 +146,56 @@ pub(crate) fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>, Vec<u8>)> {
 }
 
 static LOGO: OnceLock<Option<(u32, u32, Vec<u8>, Vec<u8>)>> = OnceLock::new();
+static LOGO_COMPRESSED: OnceLock<Option<(u32, u32, Vec<u8>, Vec<u8>)>> = OnceLock::new();
 
-pub(crate) fn decode_logo() -> Option<(u32, u32, Vec<u8>, Vec<u8>)> {
-    LOGO.get_or_init(|| decode_png(include_bytes!("parsun-logo.png"))).clone()
+fn decode_logo() -> Option<&'static (u32, u32, Vec<u8>, Vec<u8>)> {
+    LOGO.get_or_init(|| decode_png(include_bytes!("parsun-logo.png"))).as_ref()
+}
+
+pub(crate) fn compressed_logo() -> Option<&'static (u32, u32, Vec<u8>, Vec<u8>)> {
+    LOGO_COMPRESSED
+        .get_or_init(|| {
+            decode_logo().map(|(width, height, rgb, alpha)| {
+                (*width, *height, compress(rgb), compress(alpha))
+            })
+        })
+        .as_ref()
 }
 
 pub(crate) fn compress(bytes: &[u8]) -> Vec<u8> {
-    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
     let _ = encoder.write_all(bytes);
     encoder.finish().unwrap_or_default()
+}
+
+pub(crate) fn compress_many(inputs: &[&[u8]]) -> Vec<Vec<u8>> {
+    if inputs.len() < 2 {
+        return inputs.iter().map(|bytes| compress(bytes)).collect();
+    }
+    let workers = std::thread::available_parallelism()
+        .map(|value| value.get())
+        .unwrap_or(1)
+        .min(inputs.len());
+    if workers <= 1 {
+        return inputs.iter().map(|bytes| compress(bytes)).collect();
+    }
+    let chunk_size = inputs.len().div_ceil(workers);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = inputs
+            .chunks(chunk_size)
+            .map(|chunk| {
+                scope.spawn(move || chunk.iter().map(|bytes| compress(bytes)).collect::<Vec<_>>())
+            })
+            .collect();
+        let mut output = Vec::with_capacity(inputs.len());
+        for handle in handles {
+            match handle.join() {
+                Ok(chunk) => output.extend(chunk),
+                Err(_) => return inputs.iter().map(|bytes| compress(bytes)).collect(),
+            }
+        }
+        output
+    })
 }
 
 struct Content {
@@ -249,7 +290,7 @@ pub fn render_table(
     rows: &[Vec<String>],
     trailing: &[String],
 ) -> Vec<u8> {
-    let logo = decode_logo();
+    let logo = compressed_logo();
     let column_widths = widths(columns);
     let content_width = PAGE_WIDTH - 2.0 * MARGIN;
     let first_table_top = PAGE_HEIGHT - MARGIN - 120.0;
@@ -269,7 +310,7 @@ pub fn render_table(
         let first = page_index == 0;
         let table_top = if first { first_table_top } else { next_table_top };
         if first {
-            if let Some((image_width, image_height, _, _)) = &logo {
+            if let Some((image_width, image_height, _, _)) = logo {
                 let draw_height = 125.0 * (*image_height as f32) / (*image_width as f32);
                 let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
                 content.image("Logo", MARGIN, logo_y, 125.0, draw_height);
@@ -373,11 +414,11 @@ pub fn render_table(
         objects.push(body);
     }
 
-    if let Some((width, height, rgb, alpha)) = &logo {
+    if let Some((width, height, rgb, alpha)) = logo {
         if let (Some(rgb_id), Some(alpha_id)) = (logo_rgb_id, logo_alpha_id) {
             let _ = (rgb_id, alpha_id);
-            let rgb_compressed = compress(rgb);
-            let alpha_compressed = compress(alpha);
+            let rgb_compressed = rgb.to_vec();
+            let alpha_compressed = alpha.to_vec();
             objects.push(
                 format!(
                     "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /SMask {} 0 R /Length {} >>\nstream\n",
@@ -503,13 +544,13 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
     let portrait_height = 842.0f32;
     let margin = 40.0f32;
     let content_width = portrait_width - 2.0 * margin;
-    let logo = decode_logo();
+    let logo = compressed_logo();
 
     let mut pages: Vec<Content> = Vec::new();
     let mut current = Content::new();
     let mut y = portrait_height - margin - 45.0 - 20.0;
 
-    if let Some((image_width, image_height, _, _)) = &logo {
+    if let Some((image_width, image_height, _, _)) = logo {
         let draw_height = 125.0 * (*image_height as f32) / (*image_width as f32);
         let logo_y = portrait_height - margin - 45.0 + (45.0 - draw_height) / 2.0;
         current.image("Logo", margin, logo_y, 125.0, draw_height);
@@ -702,9 +743,9 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
         body.extend_from_slice(b"endstream");
         objects.push(body);
     }
-    if let Some((width, height, rgb, alpha)) = &logo {
-        let rgb_compressed = compress(rgb);
-        let alpha_compressed = compress(alpha);
+    if let Some((width, height, rgb, alpha)) = logo {
+        let rgb_compressed = rgb.to_vec();
+        let alpha_compressed = alpha.to_vec();
         let mut rgb_obj = format!(
             "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /SMask {} 0 R /Length {} >>\nstream\n",
             logo_rgb_id + 1, rgb_compressed.len()

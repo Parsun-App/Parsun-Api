@@ -15,4 +15,5 @@ pub trait ProductRepository {
         size: i64,
     ) -> Result<(Vec<Product>, i64), PortalError>;
     async fn find_product_for_order(&self, product_id: Uuid) -> Result<Option<OrderProductInfo>, PortalError>;
+    async fn list_catalog_products(&self, customer_id: Uuid) -> Result<Vec<Product>, PortalError>;
 }

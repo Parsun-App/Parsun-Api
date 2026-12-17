@@ -25,4 +25,8 @@ impl ProductRepository for PostgresPortalRepository {
     async fn find_product_for_order(&self, product_id: Uuid) -> Result<Option<OrderProductInfo>, PortalError> {
         product_queries::find_product_for_order(product_id).await
     }
+
+    async fn list_catalog_products(&self, customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+        product_queries::list_catalog_products(customer_id).await
+    }
 }
