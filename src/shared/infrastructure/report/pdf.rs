@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+use std::fmt::Write as FmtWrite;
 use std::io::Write;
 use std::sync::OnceLock;
 
@@ -99,26 +101,55 @@ pub(crate) fn text_width(value: &str, size: f32, bold: bool) -> f32 {
     value.chars().map(|ch| char_width(ch, bold)).sum::<f32>() * size
 }
 
-fn truncate(value: &str, size: f32, bold: bool, max_width: f32) -> String {
-    let text: String = value.chars().filter(|ch| !ch.is_control()).collect();
+fn truncate<'a>(value: &'a str, size: f32, bold: bool, max_width: f32) -> Cow<'a, str> {
+    let has_control = value.chars().any(|ch| ch.is_control());
+    if !has_control && text_width(value, size, bold) <= max_width {
+        return Cow::Borrowed(value);
+    }
+    let text: String = if has_control {
+        value.chars().filter(|ch| !ch.is_control()).collect()
+    } else {
+        value.to_owned()
+    };
     if text_width(&text, size, bold) <= max_width {
-        return text;
+        return Cow::Owned(text);
     }
     let ellipsis = "...";
-    let mut result = String::new();
-    let limit = max_width - text_width(ellipsis, size, bold);
+    let limit = (max_width - text_width(ellipsis, size, bold)).max(0.0);
+    let mut result = String::with_capacity(text.len());
+    let mut used = 0.0;
     for ch in text.chars() {
-        let candidate_width = text_width(&result, size, bold) + char_width(ch, bold) * size;
-        if candidate_width > limit {
+        let width = char_width(ch, bold) * size;
+        if used + width > limit {
             break;
         }
         result.push(ch);
+        used += width;
     }
     result.push_str(ellipsis);
-    result
+    Cow::Owned(result)
 }
 
-fn escape_stream_text(value: &str) -> String { escape(value) }
+fn push_escaped(stream: &mut String, value: &str) {
+    for ch in value.chars() {
+        match ch {
+            '\\' => stream.push_str("\\\\"),
+            '(' => stream.push_str("\\("),
+            ')' => stream.push_str("\\)"),
+            '\n' | '\r' | '\t' => stream.push(' '),
+            ch if ch.is_ascii() && !ch.is_ascii_control() => stream.push(ch),
+            ch if (ch as u32) >= 0xA0 && (ch as u32) <= 0xFF => {
+                let _ = write!(stream, "\\{:03o}", ch as u32);
+            }
+            '–' | '—' => stream.push('-'),
+            '“' | '”' => stream.push('"'),
+            '‘' | '’' => stream.push('\''),
+            '…' => stream.push_str("..."),
+            '€' => stream.push_str("EUR"),
+            _ => stream.push('?'),
+        }
+    }
+}
 
 pub(crate) fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>, Vec<u8>)> {
     let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -204,12 +235,17 @@ struct Content {
 
 impl Content {
     fn new() -> Self {
-        Self { stream: String::new() }
+        Self { stream: String::with_capacity(4096) }
+    }
+
+    fn with_capacity(capacity: usize) -> Self {
+        Self { stream: String::with_capacity(capacity) }
     }
 
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, rgb: (f32, f32, f32)) {
-        self.stream.push_str(&format!(
-            "{:.3} {:.3} {:.3} rg {:.2} {:.2} {:.2} {:.2} re f\n",
+        let _ = writeln!(
+            self.stream,
+            "{:.3} {:.3} {:.3} rg {:.2} {:.2} {:.2} {:.2} re f",
             rgb.0 / 255.0,
             rgb.1 / 255.0,
             rgb.2 / 255.0,
@@ -217,12 +253,13 @@ impl Content {
             y,
             w,
             h
-        ));
+        );
     }
 
     fn line(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, rgb: (f32, f32, f32)) {
-        self.stream.push_str(&format!(
-            "{:.3} {:.3} {:.3} RG 0.3 w {:.2} {:.2} m {:.2} {:.2} l S\n",
+        let _ = writeln!(
+            self.stream,
+            "{:.3} {:.3} {:.3} RG 0.3 w {:.2} {:.2} m {:.2} {:.2} l S",
             rgb.0 / 255.0,
             rgb.1 / 255.0,
             rgb.2 / 255.0,
@@ -230,34 +267,32 @@ impl Content {
             y1,
             x2,
             y2
-        ));
+        );
     }
 
     fn text(&mut self, value: &str, x: f32, y: f32, size: f32, bold: bool, rgb: (f32, f32, f32), max_width: f32, align: Align) {
         let font = if bold { "/F2" } else { "/F1" };
         let text = truncate(value, size, bold, max_width.max(4.0));
-        let width = text_width(&text, size, bold);
         let draw_x = match align {
             Align::Left => x,
-            Align::Center => x + (max_width - width) / 2.0,
-            Align::Right => x + max_width - width,
+            Align::Center => x + (max_width - text_width(&text, size, bold)) / 2.0,
+            Align::Right => x + max_width - text_width(&text, size, bold),
         };
-        self.stream.push_str(&format!(
-            "BT {font} {size:.2} Tf {:.3} {:.3} {:.3} rg {:.2} {:.2} Td ({}) Tj ET\n",
+        let _ = write!(
+            self.stream,
+            "BT {font} {size:.2} Tf {:.3} {:.3} {:.3} rg {:.2} {:.2} Td (",
             rgb.0 / 255.0,
             rgb.1 / 255.0,
             rgb.2 / 255.0,
             draw_x,
-            y,
-            escape_stream_text(&text)
-        ));
+            y
+        );
+        push_escaped(&mut self.stream, &text);
+        self.stream.push_str(") Tj ET\n");
     }
 
     fn image(&mut self, name: &str, x: f32, y: f32, w: f32, h: f32) {
-        self.stream.push_str(&format!(
-            "q {:.2} 0 0 {:.2} {:.2} {:.2} cm /{name} Do Q\n",
-            w, h, x, y
-        ));
+        let _ = writeln!(self.stream, "q {:.2} 0 0 {:.2} {:.2} {:.2} cm /{name} Do Q", w, h, x, y);
     }
 }
 
@@ -283,6 +318,80 @@ fn rows_that_fit(table_top: f32) -> usize {
     ((available / ROW_HEIGHT).floor() as usize).max(1)
 }
 
+#[allow(clippy::too_many_arguments)]
+fn build_table_page(
+    page_index: usize,
+    page_count: usize,
+    page_rows: &[Vec<String>],
+    is_last: bool,
+    logo: Option<&'static (u32, u32, Vec<u8>, Vec<u8>)>,
+    title: &str,
+    subtitle: Option<&str>,
+    columns: &[Column],
+    column_widths: &[f32],
+    trailing: &[String],
+    content_width: f32,
+    table_top: f32,
+) -> Content {
+    let mut content = Content::with_capacity(4096);
+    let first = page_index == 0;
+    if first {
+        if let Some((image_width, image_height, _, _)) = logo {
+            let draw_height = 125.0 * (*image_height as f32) / (*image_width as f32);
+            let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
+            content.image("Logo", MARGIN, logo_y, 125.0, draw_height);
+        }
+        content.text(title, MARGIN, PAGE_HEIGHT - MARGIN - 70.0, 18.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
+        if let Some(subtitle) = subtitle {
+            content.text(subtitle, MARGIN, PAGE_HEIGHT - MARGIN - 88.0, 9.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
+        }
+    }
+    content.rect(MARGIN, table_top - HEADER_HEIGHT, content_width, HEADER_HEIGHT, (30.0, 30.0, 30.0));
+    let mut x = MARGIN;
+    for (index, column) in columns.iter().enumerate() {
+        let width = column_widths[index];
+        content.text(&column.header, x + 4.0, table_top - HEADER_HEIGHT + 5.0, 9.0, true, (255.0, 255.0, 255.0), width - 8.0, Align::Center);
+        x += width;
+    }
+    let mut y = table_top - HEADER_HEIGHT - ROW_HEIGHT + 4.0;
+    for (row_in_page, row) in page_rows.iter().enumerate() {
+        if row_in_page % 2 != 0 {
+            content.rect(MARGIN, y - 4.0, content_width, ROW_HEIGHT, (245.0, 245.0, 245.0));
+        }
+        let mut column_x = MARGIN;
+        for (index, column) in columns.iter().enumerate() {
+            let width = column_widths[index];
+            let value = row.get(index).map(String::as_str).unwrap_or("");
+            content.text(value, column_x + 4.0, y, FONT_SIZE, false, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            column_x += width;
+        }
+        content.line(MARGIN, y - 4.0, MARGIN + content_width, y - 4.0, (220.0, 220.0, 220.0));
+        y -= ROW_HEIGHT;
+    }
+    if is_last && !trailing.is_empty() {
+        let mut line_y = y - 6.0;
+        for line in trailing {
+            if line.trim().is_empty() {
+                line_y -= ROW_HEIGHT;
+                continue;
+            }
+            content.text(line, MARGIN, line_y, 10.0, true, (0.0, 0.0, 0.0), content_width, Align::Right);
+            line_y -= ROW_HEIGHT;
+        }
+    }
+    content.text(
+        &format!("Página {} de {}", page_index + 1, page_count),
+        MARGIN,
+        MARGIN - 20.0,
+        8.0,
+        false,
+        (128.0, 128.0, 128.0),
+        content_width,
+        Align::Center,
+    );
+    content
+}
+
 pub fn render_table(
     title: &str,
     subtitle: Option<&str>,
@@ -303,75 +412,75 @@ pub fn render_table(
         1 + (rows.len() - first_rows + next_rows - 1) / next_rows
     };
 
-    let mut pages: Vec<Content> = Vec::new();
-    let mut row_index = 0usize;
-    for page_index in 0..page_count {
-        let mut content = Content::new();
-        let first = page_index == 0;
-        let table_top = if first { first_table_top } else { next_table_top };
-        if first {
-            if let Some((image_width, image_height, _, _)) = logo {
-                let draw_height = 125.0 * (*image_height as f32) / (*image_width as f32);
-                let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
-                content.image("Logo", MARGIN, logo_y, 125.0, draw_height);
-            }
-            content.text(title, MARGIN, PAGE_HEIGHT - MARGIN - 70.0, 18.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
-            if let Some(subtitle) = subtitle {
-                content.text(subtitle, MARGIN, PAGE_HEIGHT - MARGIN - 88.0, 9.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
-            }
-        }
-        // Header bar
-        content.rect(MARGIN, table_top - HEADER_HEIGHT, content_width, HEADER_HEIGHT, (30.0, 30.0, 30.0));
-        let mut x = MARGIN;
-        for (index, column) in columns.iter().enumerate() {
-            let width = column_widths[index];
-            content.text(&column.header, x + 4.0, table_top - HEADER_HEIGHT + 5.0, 9.0, true, (255.0, 255.0, 255.0), width - 8.0, Align::Center);
-            x += width;
-        }
-        let capacity = if first { first_rows } else { next_rows };
-        let mut y = table_top - HEADER_HEIGHT - ROW_HEIGHT + 4.0;
-        for row_in_page in 0..capacity {
-            if row_index >= rows.len() {
-                break;
-            }
-            if row_in_page % 2 != 0 {
-                content.rect(MARGIN, y - 4.0, content_width, ROW_HEIGHT, (245.0, 245.0, 245.0));
-            }
-            let row = &rows[row_index];
-            let mut column_x = MARGIN;
-            for (index, column) in columns.iter().enumerate() {
-                let width = column_widths[index];
-                let value = row.get(index).map(String::as_str).unwrap_or("");
-                content.text(value, column_x + 4.0, y, FONT_SIZE, false, (0.0, 0.0, 0.0), width - 8.0, column.align);
-                column_x += width;
-            }
-            content.line(MARGIN, y - 4.0, MARGIN + content_width, y - 4.0, (220.0, 220.0, 220.0));
-            y -= ROW_HEIGHT;
-            row_index += 1;
-        }
-        if row_index >= rows.len() && !trailing.is_empty() {
-            let mut line_y = y - 6.0;
-            for line in trailing {
-                if line.trim().is_empty() {
-                    line_y -= ROW_HEIGHT;
-                    continue;
-                }
-                content.text(line, MARGIN, line_y, 10.0, true, (0.0, 0.0, 0.0), content_width, Align::Right);
-                line_y -= ROW_HEIGHT;
-            }
-        }
-        content.text(
-            &format!("Página {} de {}", page_index + 1, page_count),
-            MARGIN,
-            MARGIN - 20.0,
-            8.0,
-            false,
-            (128.0, 128.0, 128.0),
+    let page_slices: Vec<(usize, &[Vec<String>], bool)> = (0..page_count)
+        .map(|page_index| {
+            let (start, capacity) = if page_index == 0 {
+                (0, first_rows)
+            } else {
+                (first_rows + (page_index - 1) * next_rows, next_rows)
+            };
+            let end = (start + capacity).min(rows.len());
+            let page_rows = if start < end { &rows[start..end] } else { &rows[0..0] };
+            let is_last = end >= rows.len();
+            (page_index, page_rows, is_last)
+        })
+        .collect();
+    let build = |page_index: usize, page_rows: &[Vec<String>], is_last: bool| {
+        let table_top = if page_index == 0 { first_table_top } else { next_table_top };
+        build_table_page(
+            page_index,
+            page_count,
+            page_rows,
+            is_last,
+            logo,
+            title,
+            subtitle,
+            columns,
+            &column_widths,
+            trailing,
             content_width,
-            Align::Center,
-        );
-        pages.push(content);
-    }
+            table_top,
+        )
+    };
+    let workers = std::thread::available_parallelism()
+        .map(|value| value.get())
+        .unwrap_or(1)
+        .min(page_count.max(1));
+    let pages: Vec<Content> = if page_count < 4 || workers <= 1 {
+        page_slices
+            .iter()
+            .map(|(page_index, page_rows, is_last)| build(*page_index, page_rows, *is_last))
+            .collect()
+    } else {
+        let chunk_size = page_count.div_ceil(workers);
+        let parallel = std::thread::scope(|scope| {
+            let handles: Vec<_> = page_slices
+                .chunks(chunk_size)
+                .map(|chunk| {
+                    scope.spawn(move || {
+                        chunk
+                            .iter()
+                            .map(|(page_index, page_rows, is_last)| build(*page_index, page_rows, *is_last))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            let mut output = Vec::with_capacity(page_count);
+            for handle in handles {
+                match handle.join() {
+                    Ok(chunk) => output.extend(chunk),
+                    Err(_) => return None,
+                }
+            }
+            Some(output)
+        });
+        parallel.unwrap_or_else(|| {
+            page_slices
+                .iter()
+                .map(|(page_index, page_rows, is_last)| build(*page_index, page_rows, *is_last))
+                .collect()
+        })
+    };
 
     let pages_count = pages.len();
     let font_regular_id = 3u32;
@@ -394,6 +503,11 @@ pub fn render_table(
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_vec());
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
+    let page_streams: Vec<&[u8]> = pages
+        .iter()
+        .map(|content| content.stream.as_bytes())
+        .collect();
+    let compressed_streams = compress_many(&page_streams);
     for (index, content) in pages.iter().enumerate() {
         let page_id = first_page_id + (index as u32) * 2;
         let content_id = page_id + 1;
@@ -407,9 +521,9 @@ pub fn render_table(
             )
             .into_bytes(),
         );
-        let stream = compress(content.stream.as_bytes());
+        let stream = &compressed_streams[index];
         let mut body = format!("<< /Filter /FlateDecode /Length {} >>\nstream\n", stream.len()).into_bytes();
-        body.extend_from_slice(&stream);
+        body.extend_from_slice(stream);
         body.extend_from_slice(b"endstream");
         objects.push(body);
     }
@@ -725,21 +839,29 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_vec());
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
-    for (index, page) in pages.iter().enumerate() {
-        let mut stream = page.stream.clone();
+    for (index, page) in pages.iter_mut().enumerate() {
         let footer_text = format!("Página {} de {}", index + 1, page_count);
-        stream.push_str(&format!(
-            "BT /F1 8 Tf 0.5 0.5 0.5 rg 1 0 0 1 {:.2} 20 Tm ({}) Tj ET\n",
-            margin + content_width / 2.0 - text_width(&footer_text, 8.0, false) / 2.0,
-            escape(&footer_text)
-        ));
+        let _ = write!(
+            page.stream,
+            "BT /F1 8 Tf 0.5 0.5 0.5 rg 1 0 0 1 {:.2} 20 Tm (",
+            margin + content_width / 2.0 - text_width(&footer_text, 8.0, false) / 2.0
+        );
+        push_escaped(&mut page.stream, &footer_text);
+        page.stream.push_str(") Tj ET\n");
+    }
+    let page_streams: Vec<&[u8]> = pages
+        .iter()
+        .map(|page| page.stream.as_bytes())
+        .collect();
+    let compressed_streams = compress_many(&page_streams);
+    for (index, _page) in pages.iter().enumerate() {
         let page_id = first_page_id + (index as u32) * 2;
         let content_id = page_id + 1;
         let xobjects = if has_logo { format!("/XObject << /Logo {logo_rgb_id} 0 R >>") } else { String::new() };
         objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {portrait_width} {portrait_height}] /Resources << /Font << /F1 {font_regular_id} 0 R /F2 {font_bold_id} 0 R >> {xobjects} >> /Contents {content_id} 0 R >>").into_bytes());
-        let compressed = compress(stream.as_bytes());
+        let compressed = &compressed_streams[index];
         let mut body = format!("<< /Filter /FlateDecode /Length {} >>\nstream\n", compressed.len()).into_bytes();
-        body.extend_from_slice(&compressed);
+        body.extend_from_slice(compressed);
         body.extend_from_slice(b"endstream");
         objects.push(body);
     }
