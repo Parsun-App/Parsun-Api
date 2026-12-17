@@ -62,11 +62,23 @@ pub async fn get_by_id(
 }
 
 pub async fn update(
-    Authenticated(_user): Authenticated<JwtUser>,
+    Authenticated(user): Authenticated<JwtUser>,
     Params(id): Params<String>,
     Json(request): Json<UpdateCategoryRequest>,
 ) -> laravel::Result<Json<CategoryDetailResponse>> {
     let id = parse_id(id)?;
+    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM categories WHERE id = {id}")
+        .scalar::<bool>()
+        .await?;
+    if let Some(current_active) = current_active {
+        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
+            user.id,
+            current_active,
+            request.active,
+        )
+        .await
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
+    }
     let use_case = UpdateCategoryUseCase::new(repository());
     Ok(Json(use_case.execute(id, request).await.map_err(to_http)?))
 }

@@ -135,8 +135,6 @@ async fn create_warehouse_http(app: &Application) -> Uuid {
             "code": unique_name("CatWH").replace(' ', "-"),
             "name": unique_name("Catalog Warehouse"),
             "address": "Calle Principal",
-            "state": "Distrito Capital",
-            "municipality": "Caracas",
             "postalCode": "1010"
         }))
         .await;

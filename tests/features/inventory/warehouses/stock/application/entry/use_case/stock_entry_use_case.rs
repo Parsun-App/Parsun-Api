@@ -25,8 +25,6 @@ fn active_warehouse() -> Warehouse {
         "Main".into(),
         None,
         None,
-        None,
-        None,
         true,
         String::new(),
         String::new(),

@@ -23,8 +23,6 @@ async fn create_warehouse(app: &Application) -> Uuid {
             "code": unique_code("W"),
             "name": unique_name("Warehouse"),
             "address": "Test address",
-            "state": "Test",
-            "municipality": "Test",
             "postalCode": "0000"
         }))
         .await;

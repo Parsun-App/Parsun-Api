@@ -7,7 +7,7 @@ use crate::warehouses::management::domain::repository::warehouse_repository::Fak
 
 #[tokio::test]
 async fn deactivates_warehouse() {
-    let warehouse = Warehouse::create("WH-DEL", "Delete", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-DEL", "Delete", None, None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     let use_case = DeleteWarehouseUseCase::new(repository.clone());
@@ -24,7 +24,7 @@ async fn rejects_missing_or_associated_warehouse() {
     let error = use_case.execute(missing).await.expect_err("missing");
     assert!(matches!(error, WarehouseError::NotFound(id) if id == missing));
 
-    let warehouse = Warehouse::create("WH-ASSOC", "Associated", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-ASSOC", "Associated", None, None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     repository.mark_associated(id);

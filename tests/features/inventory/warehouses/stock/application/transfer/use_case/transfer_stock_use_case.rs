@@ -31,8 +31,6 @@ fn warehouse(code: &str) -> Warehouse {
         code.to_owned(),
         None,
         None,
-        None,
-        None,
         true,
         String::new(),
         String::new(),

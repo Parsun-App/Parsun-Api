@@ -61,8 +61,6 @@ fn order_fragment(order_by: Option<&str>, order_dir: Option<&str>) -> &'static s
     match (order_by.unwrap_or("name"), descending) {
         ("code", false) => "w.code ASC",
         ("code", true) => "w.code DESC",
-        ("state", false) => "w.state ASC",
-        ("state", true) => "w.state DESC",
         ("createdAt", false) => "w.created_at ASC",
         ("createdAt", true) => "w.created_at DESC",
         (_, false) => "w.name ASC",

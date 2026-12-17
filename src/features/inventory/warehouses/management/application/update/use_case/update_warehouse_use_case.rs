@@ -20,8 +20,6 @@ impl<R: WarehouseRepository> UpdateWarehouseUseCase<R> {
         warehouse.update(
             request.name.as_deref().unwrap_or_default(),
             request.address,
-            request.state,
-            request.municipality,
             request.postal_code,
             request.active,
         )?;

@@ -8,8 +8,6 @@ pub struct WarehouseDetailResponse {
     pub code: String,
     pub name: String,
     pub address: Option<String>,
-    pub state: Option<String>,
-    pub municipality: Option<String>,
     pub postal_code: Option<String>,
     pub active: bool,
     pub deletable: bool,

@@ -51,11 +51,23 @@ pub async fn get_by_id(
 }
 
 pub async fn update(
-    Authenticated(_user): Authenticated<JwtUser>,
+    Authenticated(user): Authenticated<JwtUser>,
     Params(id): Params<String>,
     Json(request): Json<UpdatePaymentMethodRequest>,
 ) -> laravel::Result<Json<PaymentMethodResponse>> {
     let id = parse_uuid(&id).map_err(FinanceError::into_http)?;
+    let current_active: Option<bool> = laravel::db::query!("SELECT is_active FROM payment_methods WHERE id = {id}")
+        .scalar::<bool>()
+        .await?;
+    if let Some(current_active) = current_active {
+        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
+            user.id,
+            current_active,
+            request.is_active,
+        )
+        .await
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
+    }
     let response = UpdatePaymentMethodUseCase::new()
         .execute(id, request)
         .await
@@ -64,10 +76,13 @@ pub async fn update(
 }
 
 pub async fn toggle(
-    Authenticated(_user): Authenticated<JwtUser>,
+    Authenticated(user): Authenticated<JwtUser>,
     Params(id): Params<String>,
 ) -> laravel::Result<Json<PaymentMethodResponse>> {
     let id = parse_uuid(&id).map_err(FinanceError::into_http)?;
+    crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle(user.id)
+        .await
+        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
     let response = TogglePaymentMethodUseCase::new()
         .execute(id)
         .await

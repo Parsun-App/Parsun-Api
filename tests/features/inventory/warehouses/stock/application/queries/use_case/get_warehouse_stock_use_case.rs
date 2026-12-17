@@ -14,7 +14,7 @@ fn dec(value: &str) -> Decimal {
 
 #[tokio::test]
 async fn returns_paginated_warehouse_stock_with_product_info() {
-    let warehouse = Warehouse::create("WH-1", "Main", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-1", "Main", None, None).expect("warehouse");
     let warehouse_id = warehouse.id();
     let product_a = Uuid::new_v4();
     let product_b = Uuid::new_v4();

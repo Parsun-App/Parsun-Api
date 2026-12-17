@@ -58,14 +58,12 @@ async fn insert_entry_movement(
 }
 
 pub async fn seed() -> laravel::Result<()> {
-    for (warehouse_id, code, name, address, state, municipality, postal_code) in [
+    for (warehouse_id, code, name, address, postal_code) in [
         (
             warehouse_main(),
             "WH-MAIN",
             "Almacen Principal",
             "Av. Principal, Galpon 1, Caracas",
-            "Distrito Capital",
-            "Libertador",
             "1010",
         ),
         (
@@ -73,17 +71,15 @@ pub async fn seed() -> laravel::Result<()> {
             "WH-SEC",
             "Almacen Secundario",
             "Zona Industrial, Galpon 2, Valencia",
-            "Carabobo",
-            "Valencia",
             "2001",
         ),
     ] {
         let created_at = ts(TS);
         let updated_at = ts(TS);
         db::query!(
-            "INSERT INTO warehouses (id, code, name, address, state, municipality, postal_code, active,
+            "INSERT INTO warehouses (id, code, name, address, postal_code, active,
                                     created_at, updated_at)
-             VALUES ({warehouse_id}, {code}, {name}, {address}, {state}, {municipality}, {postal_code}, true,
+             VALUES ({warehouse_id}, {code}, {name}, {address}, {postal_code}, true,
                      {created_at}, {updated_at})
              ON CONFLICT DO NOTHING"
         )

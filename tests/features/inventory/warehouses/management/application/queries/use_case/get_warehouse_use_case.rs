@@ -7,7 +7,7 @@ use crate::warehouses::management::domain::repository::warehouse_repository::Fak
 
 #[tokio::test]
 async fn returns_warehouse_detail_with_deletable_flag() {
-    let warehouse = Warehouse::create("WH-GET", "Get", Some("Address".into()), None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-GET", "Get", Some("Address".into()), None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     let use_case = GetWarehouseUseCase::new(repository.clone());

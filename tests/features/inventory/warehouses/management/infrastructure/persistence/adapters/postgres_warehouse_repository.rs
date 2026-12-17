@@ -16,8 +16,6 @@ async fn saves_finds_updates_and_checks_code(_app: Application) {
         &code,
         "Initial Warehouse",
         Some("Calle 1".into()),
-        Some("Distrito Capital".into()),
-        Some("Caracas".into()),
         Some("1010".into()),
     )
     .expect("warehouse");
@@ -41,8 +39,6 @@ async fn saves_finds_updates_and_checks_code(_app: Application) {
             "Updated Warehouse",
             Some("Calle 2".into()),
             None,
-            None,
-            None,
             Some(false),
         )
         .expect("update");
@@ -63,8 +59,6 @@ async fn lists_filters_orders_and_exposes_options(app: Application) {
                 &format!("{prefix} Alpha"),
                 Some("Calle 1".into()),
                 None,
-                None,
-                None,
             )
             .expect("a"),
         )
@@ -77,8 +71,6 @@ async fn lists_filters_orders_and_exposes_options(app: Application) {
                 &format!("{prefix} Beta"),
                 Some("Calle 1".into()),
                 None,
-                None,
-                None,
             )
             .expect("b"),
         )
@@ -90,8 +82,6 @@ async fn lists_filters_orders_and_exposes_options(app: Application) {
                 &format!("{prefix}-C"),
                 &format!("{prefix} Gamma"),
                 Some("Calle 1".into()),
-                None,
-                None,
                 None,
             )
             .expect("c");

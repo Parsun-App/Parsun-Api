@@ -10,8 +10,6 @@ fn request(name: Option<&str>, active: Option<bool>) -> UpdateWarehouseRequest {
     UpdateWarehouseRequest {
         name: name.map(str::to_owned),
         address: Some("Updated address".into()),
-        state: Some("Miranda".into()),
-        municipality: Some("Petare".into()),
         postal_code: Some("1070".into()),
         active,
     }
@@ -19,7 +17,7 @@ fn request(name: Option<&str>, active: Option<bool>) -> UpdateWarehouseRequest {
 
 #[tokio::test]
 async fn updates_warehouse_and_persists_changes() {
-    let warehouse = Warehouse::create("WH-1", "Original", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-1", "Original", None, None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     let use_case = UpdateWarehouseUseCase::new(repository.clone());
@@ -31,8 +29,6 @@ async fn updates_warehouse_and_persists_changes() {
 
     assert_eq!(response.name, "Updated");
     assert_eq!(response.address.as_deref(), Some("Updated address"));
-    assert_eq!(response.state.as_deref(), Some("Miranda"));
-    assert_eq!(response.municipality.as_deref(), Some("Petare"));
     assert_eq!(response.postal_code.as_deref(), Some("1070"));
     assert!(!response.active);
     assert!(!repository.stored()[0].is_active());
@@ -40,7 +36,7 @@ async fn updates_warehouse_and_persists_changes() {
 
 #[tokio::test]
 async fn keeps_active_when_not_provided() {
-    let warehouse = Warehouse::create("WH-1", "Original", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-1", "Original", None, None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     let use_case = UpdateWarehouseUseCase::new(repository.clone());
@@ -62,7 +58,7 @@ async fn rejects_missing_warehouse_or_invalid_name() {
         .expect_err("missing");
     assert!(matches!(error, WarehouseError::NotFound(id) if id == missing));
 
-    let warehouse = Warehouse::create("WH-2", "Original", None, None, None, None).expect("warehouse");
+    let warehouse = Warehouse::create("WH-2", "Original", None, None).expect("warehouse");
     let id = warehouse.id();
     let repository = FakeWarehouseRepository::with(vec![warehouse]);
     let use_case = UpdateWarehouseUseCase::new(repository.clone());

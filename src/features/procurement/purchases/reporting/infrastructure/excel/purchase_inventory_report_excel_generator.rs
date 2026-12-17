@@ -46,42 +46,42 @@ impl PurchaseInventoryReportExcelPort for PurchaseInventoryReportExcelGenerator 
             messages::text("procurement.purchases.reports.invConfirmed"),
             messages::text("procurement.purchases.reports.invReturned"),
         ];
-        let mut rows: Vec<(String, String, String, Vec<String>)> = data
-            .rows
-            .iter()
-            .map(|row| {
+        let mut rows: Vec<&crate::features::procurement::purchases::reporting::application::dto::model::purchase_inventory_report_row::PurchaseInventoryReportRow> =
+            data.rows.iter().collect();
+        match group_by {
+            PurchaseInventoryGroupBy::Warehouse => rows.sort_by_cached_key(|row| {
                 (
                     row.warehouse_name.to_lowercase(),
                     row.category_name.to_lowercase(),
                     row.product_name.to_lowercase(),
-                    vec![
-                        product_label(&row.product_code, &row.product_name, &row.category_name),
-                        row.warehouse_name.clone(),
-                        format!("{}", messages::decimal_es(row.stock, 2)),
-                        format!("{}", messages::decimal_es(row.minimum_stock, 2)),
-                        format!("{}", messages::decimal_es(row.manufacturing, 2)),
-                        format!("{}", messages::decimal_es(row.sent, 2)),
-                        format!("{}", messages::decimal_es(row.receiving, 2)),
-                        format!("{}", messages::decimal_es(row.confirmed, 2)),
-                        format!("{}", messages::decimal_es(row.returned, 2)),
-                    ],
+                    row.product_code.to_lowercase(),
                 )
-            })
-            .collect();
-        match group_by {
-            PurchaseInventoryGroupBy::Warehouse => rows.sort_by(|left, right| {
-                left.0
-                    .cmp(&right.0)
-                    .then_with(|| left.1.cmp(&right.1))
-                    .then_with(|| left.2.cmp(&right.2))
             }),
-            PurchaseInventoryGroupBy::Product => rows.sort_by(|left, right| {
-                left.2
-                    .cmp(&right.2)
-                    .then_with(|| left.0.cmp(&right.0))
+            PurchaseInventoryGroupBy::Product => rows.sort_by_cached_key(|row| {
+                (
+                    row.category_name.to_lowercase(),
+                    row.product_name.to_lowercase(),
+                    row.product_code.to_lowercase(),
+                    row.warehouse_name.to_lowercase(),
+                )
             }),
         }
-        let body = rows.into_iter().map(|(_, _, _, cells)| cells).collect::<Vec<_>>();
+        let body = rows
+            .into_iter()
+            .map(|row| {
+                vec![
+                    product_label(&row.product_code, &row.product_name, &row.category_name),
+                    row.warehouse_name.clone(),
+                    messages::decimal_es(row.stock, 2),
+                    messages::decimal_es(row.minimum_stock, 2),
+                    messages::decimal_es(row.manufacturing, 2),
+                    messages::decimal_es(row.sent, 2),
+                    messages::decimal_es(row.receiving, 2),
+                    messages::decimal_es(row.confirmed, 2),
+                    messages::decimal_es(row.returned, 2),
+                ]
+            })
+            .collect::<Vec<_>>();
         Ok(xlsx::render_aligned(&headers, &body, &[FormatAlign::Left, FormatAlign::Left, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right]))
     }
 }

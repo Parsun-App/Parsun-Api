@@ -35,8 +35,6 @@ struct WarehouseRow {
     code: String,
     name: String,
     address: String,
-    state: Option<String>,
-    municipality: Option<String>,
     postal_code: Option<String>,
     active: bool,
     created_at: Timestamp,
@@ -193,8 +191,6 @@ pub async fn valery_catalog() -> laravel::Result<()> {
                 code: code.clone(),
                 name: trim(&or_default(text(row, 1), &format!("ALMACEN {code}")), 100),
                 address: "Sector Centro, Municipio Tubores".into(),
-                state: Some("Nueva Esparta".into()),
-                municipality: Some("Tubores".into()),
                 postal_code: Some("6301".into()),
                 active: true,
                 created_at: created.clone(),
@@ -204,8 +200,8 @@ pub async fn valery_catalog() -> laravel::Result<()> {
         .collect();
     for chunk in warehouses.chunks(500) {
         db::query!(
-            "INSERT INTO warehouses (id, code, name, address, state, municipality, postal_code, active, created_at, updated_at)
-             VALUES {...chunk(id, code, name, address, state, municipality, postal_code, active, created_at, updated_at)}
+            "INSERT INTO warehouses (id, code, name, address, postal_code, active, created_at, updated_at)
+             VALUES {...chunk(id, code, name, address, postal_code, active, created_at, updated_at)}
              ON CONFLICT DO NOTHING"
         )
         .insert()

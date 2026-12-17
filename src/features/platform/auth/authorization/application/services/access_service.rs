@@ -121,6 +121,17 @@ pub async fn require_active_toggle(user_id: Uuid) -> Result<(), AccessError> {
     Ok(())
 }
 
+pub async fn require_active_toggle_if_changed(
+    actor_id: Uuid,
+    current: bool,
+    next: Option<bool>,
+) -> Result<(), AccessError> {
+    if next.is_some_and(|value| value != current) {
+        require_active_toggle(actor_id).await?;
+    }
+    Ok(())
+}
+
 pub async fn lock_administration() -> Result<(), AccessError> {
     db::query!("INSERT INTO auth_administration_lock (id) VALUES (1) ON CONFLICT (id) DO NOTHING")
         .insert()

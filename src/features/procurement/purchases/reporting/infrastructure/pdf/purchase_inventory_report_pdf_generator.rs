@@ -117,15 +117,7 @@ fn warehouse_sections(data: &PurchaseInventoryReportData) -> Vec<TableSection> {
 }
 
 fn product_sections(data: &PurchaseInventoryReportData) -> Vec<TableSection> {
-    let mut groups = data.groups();
-    groups.sort_by_cached_key(|group| {
-        (
-            group.category_name.to_lowercase(),
-            group.product_name.to_lowercase(),
-            group.product_code.to_lowercase(),
-        )
-    });
-    groups
+    data.groups()
         .into_iter()
         .map(|group| {
             let mut warehouses = group.warehouses;

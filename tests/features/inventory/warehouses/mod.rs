@@ -18,8 +18,6 @@ pub(crate) async fn create_warehouse_fixture(app: &Application, code: &str, name
             "code": code,
             "name": name,
             "address": "Calle Principal",
-            "state": "Distrito Capital",
-            "municipality": "Caracas",
             "postalCode": "1010"
         }))
         .await;

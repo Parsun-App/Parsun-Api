@@ -8,8 +8,6 @@ pub struct Warehouse {
     code: String,
     name: String,
     address: Option<String>,
-    state: Option<String>,
-    municipality: Option<String>,
     postal_code: Option<String>,
     active: bool,
     created_at: String,
@@ -21,8 +19,6 @@ impl Warehouse {
         code: &str,
         name: &str,
         address: Option<String>,
-        state: Option<String>,
-        municipality: Option<String>,
         postal_code: Option<String>,
     ) -> Result<Self, WarehouseError> {
         let code = Self::validate_code(code)?;
@@ -32,8 +28,6 @@ impl Warehouse {
             code,
             name,
             address,
-            state,
-            municipality,
             postal_code,
             active: true,
             created_at: String::new(),
@@ -46,8 +40,6 @@ impl Warehouse {
         code: String,
         name: String,
         address: Option<String>,
-        state: Option<String>,
-        municipality: Option<String>,
         postal_code: Option<String>,
         active: bool,
         created_at: String,
@@ -58,8 +50,6 @@ impl Warehouse {
             code: code.trim().to_uppercase(),
             name: name.trim().to_owned(),
             address,
-            state,
-            municipality,
             postal_code,
             active,
             created_at,
@@ -71,15 +61,11 @@ impl Warehouse {
         &mut self,
         name: &str,
         address: Option<String>,
-        state: Option<String>,
-        municipality: Option<String>,
         postal_code: Option<String>,
         active: Option<bool>,
     ) -> Result<(), WarehouseError> {
         self.name = Self::validate_name(name)?;
         self.address = address;
-        self.state = state;
-        self.municipality = municipality;
         self.postal_code = postal_code;
         if let Some(active) = active {
             self.active = active;
@@ -127,8 +113,6 @@ impl Warehouse {
     pub fn code(&self) -> &str { &self.code }
     pub fn name(&self) -> &str { &self.name }
     pub fn address(&self) -> Option<&str> { self.address.as_deref() }
-    pub fn state(&self) -> Option<&str> { self.state.as_deref() }
-    pub fn municipality(&self) -> Option<&str> { self.municipality.as_deref() }
     pub fn postal_code(&self) -> Option<&str> { self.postal_code.as_deref() }
     pub fn is_active(&self) -> bool { self.active }
     pub fn created_at(&self) -> &str { &self.created_at }

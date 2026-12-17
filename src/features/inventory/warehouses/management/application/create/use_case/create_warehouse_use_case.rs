@@ -23,8 +23,6 @@ impl<R: WarehouseRepository> CreateWarehouseUseCase<R> {
             &code,
             request.name.as_deref().unwrap_or_default(),
             request.address,
-            request.state,
-            request.municipality,
             request.postal_code,
         )?;
         let saved = self.repository.save(&warehouse).await?;

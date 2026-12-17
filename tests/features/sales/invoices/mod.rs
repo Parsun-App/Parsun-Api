@@ -51,8 +51,6 @@ pub(crate) async fn create_warehouse(app: &Application) -> Uuid {
             "code": code,
             "name": unique_name("Warehouse"),
             "address": "Calle Almacen 1",
-            "state": "Miranda",
-            "municipality": "Chacao",
             "postalCode": "1060"
         }))
         .await;

@@ -23,18 +23,15 @@ impl WarehouseRepository for PostgresWarehouseRepository {
         let code = warehouse.code();
         let name = warehouse.name();
         let address = warehouse.address();
-        let state = warehouse.state();
-        let municipality = warehouse.municipality();
         let postal_code = warehouse.postal_code();
         let active = warehouse.is_active();
 
         let row: Option<WarehouseEntity> = db::query!(
             "UPDATE warehouses
-             SET name = {name}, address = {address}, state = {state},
-                 municipality = {municipality}, postal_code = {postal_code},
+             SET name = {name}, address = {address}, postal_code = {postal_code},
                  active = {active}, updated_at = CURRENT_TIMESTAMP
              WHERE id = {id}
-             RETURNING id, code, name, address, state, municipality, postal_code, active,
+             RETURNING id, code, name, address, postal_code, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
         )
@@ -46,9 +43,9 @@ impl WarehouseRepository for PostgresWarehouseRepository {
         }
 
         let row: Option<WarehouseEntity> = db::query!(
-            "INSERT INTO warehouses (id, code, name, address, state, municipality, postal_code, active)
-             VALUES ({id}, {code}, {name}, {address}, {state}, {municipality}, {postal_code}, {active})
-             RETURNING id, code, name, address, state, municipality, postal_code, active,
+            "INSERT INTO warehouses (id, code, name, address, postal_code, active)
+             VALUES ({id}, {code}, {name}, {address}, {postal_code}, {active})
+             RETURNING id, code, name, address, postal_code, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
         )
@@ -61,7 +58,7 @@ impl WarehouseRepository for PostgresWarehouseRepository {
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Warehouse>, WarehouseError> {
         let row: Option<WarehouseEntity> = db::query!(
-            "SELECT id, code, name, address, state, municipality, postal_code, active,
+            "SELECT id, code, name, address, postal_code, active,
                     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM warehouses WHERE id = {id}"
@@ -134,8 +131,6 @@ impl WarehouseRepository for PostgresWarehouseRepository {
             code: String,
             name: String,
             address: Option<String>,
-            state: Option<String>,
-            municipality: Option<String>,
             postal_code: Option<String>,
             active: bool,
             deletable: bool,
@@ -144,7 +139,7 @@ impl WarehouseRepository for PostgresWarehouseRepository {
         }
 
         let rows_sql = format!(
-            "SELECT w.id, w.code, w.name, w.address, w.state, w.municipality, w.postal_code, w.active,
+            "SELECT w.id, w.code, w.name, w.address, w.postal_code, w.active,
                     ({ASSOCIATED_EXPR}) AS deletable,
                     to_char(w.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(w.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
@@ -163,8 +158,8 @@ impl WarehouseRepository for PostgresWarehouseRepository {
             .into_iter()
             .map(|row| {
                 let warehouse = Warehouse::reconstitute(
-                    row.id, row.code, row.name, row.address, row.state,
-                    row.municipality, row.postal_code, row.active,
+                    row.id, row.code, row.name, row.address,
+                    row.postal_code, row.active,
                     row.created_at, row.updated_at,
                 );
                 (warehouse, row.deletable)

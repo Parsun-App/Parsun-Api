@@ -60,8 +60,6 @@ pub async fn create_warehouse(app: &Application, label: &str) -> Uuid {
             "code": code,
             "name": unique_name(label),
             "address": "Warehouse address 1",
-            "state": "Distrito Capital",
-            "municipality": "Caracas",
             "postalCode": "1010"
         }))
         .await;

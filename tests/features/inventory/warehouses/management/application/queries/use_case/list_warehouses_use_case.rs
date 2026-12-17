@@ -19,7 +19,7 @@ fn query() -> ListWarehousesQuery {
 }
 
 fn warehouse(code: &str, name: &str) -> Warehouse {
-    Warehouse::create(code, name, None, None, None, None).expect("warehouse")
+    Warehouse::create(code, name, None, None).expect("warehouse")
 }
 
 #[tokio::test]
@@ -65,14 +65,6 @@ async fn applies_delete_action_and_order_fragments() {
     assert_eq!(call.order, "w.code DESC");
     assert_eq!(call.page, 0);
     assert_eq!(call.size, 1);
-
-    let mut list_query = query();
-    list_query.order_by = Some("state".into());
-    list_query.order_dir = Some("asc".into());
-    list_query.size = Some(5000);
-    let response = use_case.execute(list_query).await.expect("state order");
-    assert_eq!(response.size, 1000);
-    assert_eq!(repository.calls().last().expect("call").order, "w.state ASC");
 
     let mut list_query = query();
     list_query.order_by = Some("createdAt".into());

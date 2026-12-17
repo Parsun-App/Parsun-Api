@@ -10,8 +10,6 @@ fn request(code: Option<&str>, name: Option<&str>) -> CreateWarehouseRequest {
         code: code.map(str::to_owned),
         name: name.map(str::to_owned),
         address: Some("Calle 1".into()),
-        state: Some("Distrito Capital".into()),
-        municipality: Some("Caracas".into()),
         postal_code: Some("1010".into()),
     }
 }
@@ -29,8 +27,6 @@ async fn creates_warehouse_with_normalized_code() {
     assert_eq!(response.code, "WH-01");
     assert_eq!(response.name, "Main");
     assert_eq!(response.address.as_deref(), Some("Calle 1"));
-    assert_eq!(response.state.as_deref(), Some("Distrito Capital"));
-    assert_eq!(response.municipality.as_deref(), Some("Caracas"));
     assert_eq!(response.postal_code.as_deref(), Some("1010"));
     assert!(response.active);
     assert!(response.deletable);
@@ -39,7 +35,7 @@ async fn creates_warehouse_with_normalized_code() {
 
 #[tokio::test]
 async fn rejects_duplicate_code_case_insensitively() {
-    let existing = Warehouse::create("WH-01", "Existing", None, None, None, None).expect("warehouse");
+    let existing = Warehouse::create("WH-01", "Existing", None, None).expect("warehouse");
     let repository = FakeWarehouseRepository::with(vec![existing]);
     let use_case = CreateWarehouseUseCase::new(repository);
 

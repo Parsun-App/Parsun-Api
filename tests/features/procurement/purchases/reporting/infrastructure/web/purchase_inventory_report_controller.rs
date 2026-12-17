@@ -64,6 +64,17 @@ async fn generates_purchase_inventory_report_pdf_and_excel(app: Application) {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
     assert!(excel.text().starts_with("PK"));
+
+    let filtered = app
+        .get(&format!(
+            "/api/reports/purchases/inventory/pdf?warehouseId={warehouse_id}&categoryId={category_id}&search=InventoryReport&groupBy=product"
+        ))
+        .token(admin_token())
+        .await;
+    filtered
+        .assert_ok()
+        .assert_header_contains("content-type", "application/pdf");
+    assert!(filtered.text().starts_with("%PDF-"));
 }
 
 #[laravel::test]

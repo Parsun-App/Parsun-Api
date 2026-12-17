@@ -10,8 +10,6 @@ fn create_normalizes_code_and_name_and_starts_active() {
         "  wh-01  ",
         "  Main Warehouse  ",
         Some("Calle 1".into()),
-        Some("Distrito Capital".into()),
-        Some("Caracas".into()),
         Some("1010".into()),
     )
     .expect("warehouse");
@@ -19,8 +17,6 @@ fn create_normalizes_code_and_name_and_starts_active() {
     assert_eq!(warehouse.code(), "WH-01");
     assert_eq!(warehouse.name(), "Main Warehouse");
     assert_eq!(warehouse.address(), Some("Calle 1"));
-    assert_eq!(warehouse.state(), Some("Distrito Capital"));
-    assert_eq!(warehouse.municipality(), Some("Caracas"));
     assert_eq!(warehouse.postal_code(), Some("1010"));
     assert!(warehouse.is_active());
     assert!(!warehouse.id().is_nil());
@@ -29,44 +25,40 @@ fn create_normalizes_code_and_name_and_starts_active() {
 #[test]
 fn create_rejects_blank_and_too_long_fields() {
     for code in ["", "   "] {
-        let error = Warehouse::create(code, "Name", None, None, None, None).expect_err("blank code");
+        let error = Warehouse::create(code, "Name", None, None).expect_err("blank code");
         assert!(matches!(error, WarehouseError::Validation(_)));
     }
     let long_code = "x".repeat(51);
-    let error = Warehouse::create(&long_code, "Name", None, None, None, None).expect_err("long code");
+    let error = Warehouse::create(&long_code, "Name", None, None).expect_err("long code");
     assert!(matches!(error, WarehouseError::Validation(_)));
 
     for name in ["", "   "] {
-        let error = Warehouse::create("CODE", name, None, None, None, None).expect_err("blank name");
+        let error = Warehouse::create("CODE", name, None, None).expect_err("blank name");
         assert!(matches!(error, WarehouseError::Validation(_)));
     }
     let long_name = "n".repeat(101);
-    let error = Warehouse::create("CODE", &long_name, None, None, None, None).expect_err("long name");
+    let error = Warehouse::create("CODE", &long_name, None, None).expect_err("long name");
     assert!(matches!(error, WarehouseError::Validation(_)));
 }
 
 #[test]
 fn update_replaces_fields_and_optional_active_flag() {
-    let mut warehouse = Warehouse::create("WH-1", "Original", None, None, None, None).expect("warehouse");
+    let mut warehouse = Warehouse::create("WH-1", "Original", None, None).expect("warehouse");
     warehouse
         .update(
             "Updated",
             Some("New address".into()),
-            Some("Miranda".into()),
-            None,
             Some("2000".into()),
             Some(false),
         )
         .expect("update");
     assert_eq!(warehouse.name(), "Updated");
     assert_eq!(warehouse.address(), Some("New address"));
-    assert_eq!(warehouse.state(), Some("Miranda"));
-    assert_eq!(warehouse.municipality(), None);
     assert_eq!(warehouse.postal_code(), Some("2000"));
     assert!(!warehouse.is_active());
 
     warehouse
-        .update("Still Updated", None, None, None, None, None)
+        .update("Still Updated", None, None, None)
         .expect("update without active");
     assert_eq!(warehouse.name(), "Still Updated");
     assert!(!warehouse.is_active());
@@ -75,9 +67,9 @@ fn update_replaces_fields_and_optional_active_flag() {
 #[test]
 fn update_rejects_invalid_name_without_mutating() {
     let mut warehouse =
-        Warehouse::create("WH-2", "Original", Some("Address".into()), None, None, None).expect("warehouse");
+        Warehouse::create("WH-2", "Original", Some("Address".into()), None).expect("warehouse");
     let error = warehouse
-        .update("   ", None, None, None, None, Some(false))
+        .update("   ", None, None, Some(false))
         .expect_err("blank name");
     assert!(matches!(error, WarehouseError::Validation(_)));
     assert_eq!(warehouse.name(), "Original");
@@ -87,7 +79,7 @@ fn update_rejects_invalid_name_without_mutating() {
 
 #[test]
 fn deactivate_sets_active_false() {
-    let mut warehouse = Warehouse::create("WH-3", "Warehouse", None, None, None, None).expect("warehouse");
+    let mut warehouse = Warehouse::create("WH-3", "Warehouse", None, None).expect("warehouse");
     warehouse.deactivate();
     assert!(!warehouse.is_active());
 }
@@ -99,8 +91,6 @@ fn reconstitute_normalizes_code_and_name() {
         id,
         " wh-9 ".into(),
         " Name ".into(),
-        None,
-        None,
         None,
         None,
         false,

@@ -40,8 +40,6 @@ async fn creates_warehouse_and_persists_it(app: Application) {
             "code": format!("  {code}  "),
             "name": name,
             "address": "Calle 1",
-            "state": "Distrito Capital",
-            "municipality": "Caracas",
             "postalCode": "1010"
         }))
         .await;
@@ -50,8 +48,6 @@ async fn creates_warehouse_and_persists_it(app: Application) {
         "code": code.to_uppercase(),
         "name": name,
         "address": "Calle 1",
-        "state": "Distrito Capital",
-        "municipality": "Caracas",
         "postalCode": "1010",
         "active": true,
         "deletable": true
@@ -236,8 +232,6 @@ async fn updates_warehouse_and_persists_changes(app: Application) {
         .json(json!({
             "name": updated_name,
             "address": "Calle 2",
-            "state": "Miranda",
-            "municipality": "Petare",
             "postalCode": "1070",
             "active": false
         }))
