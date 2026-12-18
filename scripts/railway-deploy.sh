@@ -5,6 +5,10 @@ set -eu
 
 RAILWAY_ENVIRONMENT="${RAILWAY_ENVIRONMENT:-production}"
 
+if [ -z "${RAILWAY_TOKEN:-}" ]; then
+  unset RAILWAY_TOKEN
+fi
+
 rm -rf target/ .git/ node_modules/ 2>/dev/null || true
 echo "Deploying ${RAILWAY_SERVICE} (context: $(du -sh . | cut -f1))"
 
