@@ -8,6 +8,7 @@ use crate::features::partners::suppliers::application::mappers::supplier_mapper:
 use crate::features::partners::suppliers::application::update::request::update_supplier_request::UpdateSupplierRequest;
 use crate::features::partners::suppliers::domain::entity::supplier::{Supplier, SupplierError};
 use crate::features::partners::suppliers::domain::repository::supplier_repository::SupplierRepository;
+use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdateSupplierUseCase<R: SupplierRepository> {
     repository: R,
@@ -23,11 +24,25 @@ impl<R: SupplierRepository> UpdateSupplierUseCase<R> {
         id: Uuid,
         request: UpdateSupplierRequest,
     ) -> Result<SupplierDetailResponse, SupplierError> {
+        self.execute_with_actor(id, request, None).await
+    }
+
+    pub async fn execute_with_actor(
+        &self,
+        id: Uuid,
+        request: UpdateSupplierRequest,
+        actor_id: Option<Uuid>,
+    ) -> Result<SupplierDetailResponse, SupplierError> {
         let mut supplier = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| SupplierError::NotFound(format!("Supplier not found with id: {id}")))?;
+        if let Some(actor_id) = actor_id {
+            access_service::require_active_toggle_if_changed(actor_id, supplier.active, request.active)
+                .await
+                .map_err(|error| SupplierError::Forbidden(error.to_string()))?;
+        }
         let legal_name = required_text(request.legal_name, "Legal name is required")?;
         let kind = required_text(request.kind, "Supplier type is required")?;
         let rif = required_text(request.rif, "RIF is required")?;

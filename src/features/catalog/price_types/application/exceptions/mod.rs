@@ -8,6 +8,8 @@ pub enum PriceTypeError {
     InUse(uuid::Uuid),
     #[error("{0}")]
     Validation(String),
+    #[error("{0}")]
+    Forbidden(String),
     #[error("Infrastructure error: {0}")]
     Infrastructure(String),
 }

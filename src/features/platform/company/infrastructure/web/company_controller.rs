@@ -2,8 +2,6 @@ use laravel::auth::Authenticated;
 use laravel::http::{Json, Response, UploadedFile};
 use laravel::prelude::*;
 
-use crate::features::platform::auth::authorization::application::exceptions::AccessError;
-use crate::features::platform::auth::authorization::application::services::access_service;
 use crate::features::platform::company::application::dto::request::company_request::CompanyRequest;
 use crate::features::platform::company::application::exceptions::CompanyError;
 use crate::features::platform::company::application::services::company_service;
@@ -36,19 +34,8 @@ fn to_http(error: CompanyError) -> laravel::Error {
     crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
-fn access_to_http(error: AccessError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
 fn repository() -> PostgresCompanyRepository { PostgresCompanyRepository::new() }
 fn storage() -> FilesystemCompanyMediaStorage { FilesystemCompanyMediaStorage::new() }
-
-async fn require(user_id: uuid::Uuid, action: &str) -> laravel::Result<()> {
-    access_service::require_permission(user_id, "COMPANY", action)
-        .await
-        .map_err(access_to_http)?;
-    Ok(())
-}
 
 async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
     let file = file.ok_or_else(|| {
@@ -66,18 +53,16 @@ async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
 }
 
 pub async fn find(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "VIEW").await?;
     let company = company_service::find(&repository()).await.map_err(to_http)?;
     Ok(Json(company))
 }
 
 pub async fn update(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
     Json(request): Json<CompanyRequest>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "EDIT").await?;
     let company = company_service::update(&repository(), request)
         .await
         .map_err(to_http)?;
@@ -85,10 +70,9 @@ pub async fn update(
 }
 
 pub async fn upload_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
     Valid(form): Valid<CompanyLogoUpload>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "EDIT").await?;
     let bytes = read_upload(form.file).await?;
     let company = company_service::upload_logo(&repository(), &storage(), &bytes)
         .await
@@ -97,9 +81,8 @@ pub async fn upload_logo(
 }
 
 pub async fn delete_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "EDIT").await?;
     let company = company_service::delete_logo(&repository(), &storage())
         .await
         .map_err(to_http)?;
@@ -107,9 +90,8 @@ pub async fn delete_logo(
 }
 
 pub async fn logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
 ) -> laravel::Result<Response> {
-    require(user.id, "VIEW").await?;
     let bytes = company_service::logo(&repository(), &storage())
         .await
         .map_err(to_http)?
@@ -121,10 +103,9 @@ pub async fn logo(
 }
 
 pub async fn upload_pdf_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
     Valid(form): Valid<CompanyLogoUpload>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "EDIT").await?;
     let bytes = read_upload(form.file).await?;
     let company = company_service::upload_pdf_logo(&repository(), &storage(), &bytes)
         .await
@@ -133,9 +114,8 @@ pub async fn upload_pdf_logo(
 }
 
 pub async fn delete_pdf_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Company>> {
-    require(user.id, "EDIT").await?;
     let company = company_service::delete_pdf_logo(&repository(), &storage())
         .await
         .map_err(to_http)?;
@@ -143,9 +123,8 @@ pub async fn delete_pdf_logo(
 }
 
 pub async fn pdf_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
 ) -> laravel::Result<Response> {
-    require(user.id, "VIEW").await?;
     let bytes = company_service::pdf_logo(&repository(), &storage())
         .await
         .map_err(to_http)?
@@ -157,10 +136,9 @@ pub async fn pdf_logo(
 }
 
 pub async fn preview_pdf_logo(
-    Authenticated(user): Authenticated<JwtUser>,
+    Authenticated(_user): Authenticated<JwtUser>,
     Valid(form): Valid<CompanyPreviewForm>,
 ) -> laravel::Result<Response> {
-    require(user.id, "EDIT").await?;
     if let Some(file) = form.file {
         if file.size() == 0 {
             return Err(crate::shared::infrastructure::i18n::http_error(
@@ -177,7 +155,7 @@ pub async fn preview_pdf_logo(
             ));
         }
     }
-    let pdf = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".to_vec();
+    let pdf = company_service::pdf_logo_preview();
     Ok(Response::new(pdf)
         .with_header("content-type", "application/pdf")
         .with_header("cache-control", "no-store")

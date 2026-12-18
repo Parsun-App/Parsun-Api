@@ -13,6 +13,7 @@ use crate::features::catalog::products::domain::entity::product_component::Produ
 use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::domain::repository::ProductRepository;
 use crate::features::catalog::products::domain::valueobjects::product_price::ProductPrice;
+use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdateProductUseCase<R: ProductRepository> {
     repository: R,
@@ -28,11 +29,25 @@ impl<R: ProductRepository> UpdateProductUseCase<R> {
         id: Uuid,
         request: UpdateProductRequest,
     ) -> Result<ProductDetailResponse, ProductError> {
+        self.execute_with_actor(id, request, None).await
+    }
+
+    pub async fn execute_with_actor(
+        &self,
+        id: Uuid,
+        request: UpdateProductRequest,
+        actor_id: Option<Uuid>,
+    ) -> Result<ProductDetailResponse, ProductError> {
         let mut product = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or(ProductError::NotFound(id))?;
+        if let Some(actor_id) = actor_id {
+            access_service::require_active_toggle_if_changed(actor_id, product.active(), request.active)
+                .await
+                .map_err(|error| ProductError::Forbidden(error.to_string()))?;
+        }
 
         let category_id = request
             .category_id

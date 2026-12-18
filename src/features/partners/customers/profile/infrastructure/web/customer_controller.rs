@@ -54,6 +54,7 @@ fn to_http(error: CustomerError) -> laravel::Error {
         CustomerError::HasAssociatedRecords(_) => 409,
         CustomerError::WarehouseNotFound(_) => 404,
         CustomerError::Validation(_) => 400,
+        CustomerError::Forbidden(_) => 403,
         CustomerError::Infrastructure(_) => 500,
     };
     crate::shared::infrastructure::i18n::http_error(status, &error)
@@ -140,20 +141,11 @@ pub async fn update(
     Json(request): Json<UpdateCustomerRequest>,
 ) -> laravel::Result<Json<CustomerDetailResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM customers WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdateCustomerUseCase::new(PostgresCustomerRepository::new());
-    let response = use_case.execute(id, request).await.map_err(to_http)?;
+    let response = use_case
+        .execute_with_actor(id, request, Some(user.id))
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 

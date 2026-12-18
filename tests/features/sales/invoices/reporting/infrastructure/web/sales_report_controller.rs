@@ -4,7 +4,7 @@ use app::features::sales::invoices::reporting::infrastructure::web::sales_report
 use laravel::auth::Authenticated;
 use laravel::testing::prelude::*;
 
-use crate::invoices::{admin_jwt, create_draft_invoice, create_sales_fixture, download_bytes};
+use crate::invoices::{admin_jwt, create_confirmed_credit_invoice, create_sales_fixture, download_bytes};
 use crate::support::auth::{admin_token, operator_token};
 use crate::support::pdf::pdf_text;
 
@@ -23,10 +23,10 @@ async fn requires_authentication_for_sales_reports(app: Application) {
 #[laravel::test]
 async fn sales_reports_return_downloads_and_content(app: Application) {
     let fixture = create_sales_fixture(&app).await;
-    create_draft_invoice(&app, &fixture, "CREDIT").await;
+    create_confirmed_credit_invoice(&app, &fixture).await;
 
     let query = format!(
-        "dateFrom=2020-01-01&dateTo=2099-12-31&customerIds[]={}&limit=10&groupBy=customer",
+        "dateFrom=2020-01-01&dateTo=2099-12-31&customerIds[]={}&limit=5&groupBy=customer",
         fixture.customer_id
     );
     app.get(&format!("/api/reports/sales/pdf?{query}"))
@@ -51,7 +51,7 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
             date_from: Some("2020-01-01".into()),
             date_to: Some("2099-12-31".into()),
             customer_ids: Some(vec![fixture.customer_id]),
-            limit: Some(10),
+            limit: Some(5),
             group_by: Some("customer".into()),
         }),
     )
@@ -69,7 +69,7 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
             date_from: Some("2020-01-01".into()),
             date_to: Some("2099-12-31".into()),
             customer_ids: Some(vec![fixture.customer_id]),
-            limit: Some(10),
+            limit: Some(5),
             group_by: Some("customer".into()),
         }),
     )
@@ -85,7 +85,7 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
             date_from: Some("2020-01-01".into()),
             date_to: Some("2099-12-31".into()),
             customer_ids: None,
-            limit: Some(10),
+            limit: Some(5),
             group_by: Some("product".into()),
         }),
     )
@@ -98,10 +98,10 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
 #[laravel::test]
 async fn top_products_reports_return_downloads_and_content(app: Application) {
     let fixture = create_sales_fixture(&app).await;
-    create_draft_invoice(&app, &fixture, "CREDIT").await;
+    create_confirmed_credit_invoice(&app, &fixture).await;
 
     let query = format!(
-        "dateFrom=2020-01-01&dateTo=2099-12-31&categoryIds[]={}&limit=10",
+        "dateFrom=2020-01-01&dateTo=2099-12-31&categoryIds[]={}&limit=5",
         fixture.category_id
     );
     app.get(&format!("/api/reports/sales/top-products/pdf?{query}"))
@@ -126,7 +126,7 @@ async fn top_products_reports_return_downloads_and_content(app: Application) {
             date_from: Some("2020-01-01".into()),
             date_to: Some("2099-12-31".into()),
             category_ids: Some(vec![fixture.category_id]),
-            limit: Some(10),
+            limit: Some(5),
         }),
     )
     .await
@@ -143,7 +143,7 @@ async fn top_products_reports_return_downloads_and_content(app: Application) {
             date_from: Some("2020-01-01".into()),
             date_to: Some("2099-12-31".into()),
             category_ids: Some(vec![fixture.category_id]),
-            limit: Some(10),
+            limit: Some(5),
         }),
     )
     .await

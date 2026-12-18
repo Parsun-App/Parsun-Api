@@ -1,1 +1,1 @@
-
+pub mod postgres_sales_report_query_adapter;

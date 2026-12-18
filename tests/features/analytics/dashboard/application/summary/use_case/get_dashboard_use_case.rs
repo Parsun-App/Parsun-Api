@@ -80,22 +80,16 @@ impl DashboardQueryGateway for FakeGateway {
     async fn get_invoice_due_schedule(&self, scope: &str) -> laravel::Result<Vec<InvoiceDueResponse>> {
         *self.last_scope.borrow_mut() = scope.to_owned();
         Ok(vec![InvoiceDueResponse {
-            invoice_id: Uuid::new_v4(),
-            invoice_number: "INV-1".into(),
             customer_id: Uuid::new_v4(),
             customer_name: "Customer".into(),
-            due_date: "2026-12-31".into(),
             amount: 100.0,
         }])
     }
     async fn get_purchase_due_schedule(&self, scope: &str) -> laravel::Result<Vec<PurchaseDueResponse>> {
         *self.last_scope.borrow_mut() = scope.to_owned();
         Ok(vec![PurchaseDueResponse {
-            purchase_id: Uuid::new_v4(),
-            purchase_number: "PUR-1".into(),
             supplier_id: Uuid::new_v4(),
             supplier_name: "Supplier".into(),
-            due_date: "2026-12-31".into(),
             amount: 80.0,
         }])
     }

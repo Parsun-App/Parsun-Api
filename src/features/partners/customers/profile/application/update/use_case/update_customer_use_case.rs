@@ -10,6 +10,7 @@ use crate::features::partners::customers::profile::domain::entity::customer::{Cu
 use crate::features::partners::customers::profile::domain::repository::customer_repository::CustomerRepository;
 use crate::features::partners::customers::profile::domain::valueobjects::rif::Rif;
 use crate::features::partners::customers::profile::infrastructure::integration::local_portal_password_encoder::LocalPortalPasswordEncoder;
+use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdateCustomerUseCase<R: CustomerRepository> {
     repository: R,
@@ -25,11 +26,25 @@ impl<R: CustomerRepository> UpdateCustomerUseCase<R> {
         id: Uuid,
         request: UpdateCustomerRequest,
     ) -> Result<CustomerDetailResponse, CustomerError> {
+        self.execute_with_actor(id, request, None).await
+    }
+
+    pub async fn execute_with_actor(
+        &self,
+        id: Uuid,
+        request: UpdateCustomerRequest,
+        actor_id: Option<Uuid>,
+    ) -> Result<CustomerDetailResponse, CustomerError> {
         let mut customer = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| CustomerError::NotFound(format!("Customer not found with id: {id}")))?;
+        if let Some(actor_id) = actor_id {
+            access_service::require_active_toggle_if_changed(actor_id, customer.active, request.active)
+                .await
+                .map_err(|error| CustomerError::Forbidden(error.to_string()))?;
+        }
 
         let legal_name = required_text(request.legal_name, "Legal name is required")?;
         let kind = required_text(request.kind, "Customer type is required")?;

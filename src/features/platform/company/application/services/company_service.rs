@@ -128,3 +128,7 @@ pub async fn pdf_logo<R: CompanyRepository, S: CompanyMediaStorage>(repository: 
         None => Ok(None),
     }
 }
+
+pub fn pdf_logo_preview() -> Vec<u8> {
+    b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".to_vec()
+}

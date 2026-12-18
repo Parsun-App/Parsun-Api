@@ -6,6 +6,7 @@ use uuid::Uuid;
 use crate::features::platform::auth::authorization::application::exceptions::AccessError;
 use crate::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use crate::features::platform::auth::authorization::domain::services::permission_registry::actions_for;
+use crate::features::platform::auth::authorization::application::dto::response::CurrentAccess;
 
 #[derive(Debug, Clone)]
 pub struct AccessContext {
@@ -291,4 +292,38 @@ pub async fn protect_administrator(
 
 pub fn permission_exists(module: &str, action: &str) -> bool {
     actions_for(module).is_some_and(|actions| actions.contains(&action))
+}
+
+#[derive(Debug, db::FromRow)]
+struct CurrentAccessRow {
+    role_id: Uuid,
+    role_name: String,
+    department_id: Uuid,
+    system_key: Option<String>,
+}
+
+pub async fn current_access(user_id: Uuid) -> Result<CurrentAccess, AccessError> {
+    let row: Option<CurrentAccessRow> = db::query!(
+        "SELECT r.id AS role_id, r.name AS role_name, u.department_id, r.system_key
+         FROM users u JOIN auth_roles r ON r.id = u.role_id WHERE u.id = {user_id}"
+    )
+    .select_one_as()
+    .await?;
+    let row = row.ok_or_else(|| AccessError::NotFound("User not found".into()))?;
+    let system_administrator = row.system_key.as_deref().is_some_and(|key| key == "SYSTEM_ADMIN");
+    let permissions = if system_administrator {
+        all_permissions()
+    } else {
+        let role_id = row.role_id;
+        db::query!("SELECT module || '_' || action AS code FROM auth_role_permissions WHERE role_id = {role_id} ORDER BY module, action")
+            .select_as::<String>()
+            .await?
+    };
+    Ok(CurrentAccess {
+        role_id: row.role_id,
+        role_name: row.role_name,
+        department_id: row.department_id,
+        system_administrator,
+        permissions,
+    })
 }

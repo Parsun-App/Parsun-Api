@@ -110,17 +110,14 @@ async fn generates_quote_pdf_document(app: Application) {
 }
 
 #[laravel::test]
-async fn generates_quotes_report_pdf_simple_and_detailed(app: Application) {
+async fn generates_quotes_report_pdf(app: Application) {
     let _ = setup_quote(&app).await;
-
-    for mode in ["simple", "detailed"] {
-        let response = app
-            .get(&format!("/api/reports/quotes/pdf?mode={mode}"))
-            .token(admin_token())
-            .await;
-        response
-            .assert_ok()
-            .assert_header_contains("content-type", "application/pdf");
-        assert!(response.text().starts_with("%PDF-"));
-    }
+    let response = app
+        .get("/api/reports/quotes/pdf")
+        .token(admin_token())
+        .await;
+    response
+        .assert_ok()
+        .assert_header_contains("content-type", "application/pdf");
+    assert!(response.text().starts_with("%PDF-"));
 }

@@ -21,7 +21,6 @@ pub struct PurchasesReportQuery {
     pub status: Option<String>,
     pub product_id: Option<Uuid>,
     pub category_id: Option<Uuid>,
-    pub mode: Option<String>,
 }
 
 fn to_http(error: PurchaseError) -> laravel::Error {
@@ -61,12 +60,11 @@ pub async fn report_pdf(
         product_id: query.product_id,
         category_id: query.category_id,
     };
-    let mode = query.mode.unwrap_or_else(|| "SIMPLE".to_owned());
     let use_case = GeneratePurchasesReportPdfUseCaseImpl::new(
         purchases_report_config::query_gateway(),
         purchases_report_config::purchases_report_pdf_generator(),
     );
-    let bytes = use_case.execute(filter, mode).await.map_err(to_http)?;
+    let bytes = use_case.execute(filter).await.map_err(to_http)?;
     let today = laravel::time::today().to_string();
     let filename = crate::shared::infrastructure::report::messages::file_name("shared.reports.files.purchasesReport", Some(&today), "pdf");
     Ok(Download::new(filename, bytes).content_type("application/pdf"))

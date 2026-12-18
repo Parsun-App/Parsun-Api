@@ -249,3 +249,14 @@ pub async fn verify<S: MfaStore>(
         challenge_token: None,
     })
 }
+
+pub fn validate_input(value: Option<&str>, max: usize, message: &str) -> Result<String, MfaError> {
+    let value = value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| MfaError::Validation(message.into()))?;
+    if value.chars().count() > max {
+        return Err(MfaError::Validation(message.into()));
+    }
+    Ok(value.to_owned())
+}

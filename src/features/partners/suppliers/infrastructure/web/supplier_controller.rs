@@ -37,6 +37,7 @@ fn to_http(error: SupplierError) -> laravel::Error {
         SupplierError::NotFound(_) => 404,
         SupplierError::HasAssociatedRecords(_) => 409,
         SupplierError::Validation(_) => 400,
+        SupplierError::Forbidden(_) => 403,
         SupplierError::Infrastructure(_) => 500,
     };
     crate::shared::infrastructure::i18n::http_error(status, &error)
@@ -95,20 +96,11 @@ pub async fn update(
     Json(request): Json<UpdateSupplierRequest>,
 ) -> laravel::Result<Json<SupplierDetailResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM suppliers WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdateSupplierUseCase::new(PostgresSupplierRepository::new());
-    let response = use_case.execute(id, request).await.map_err(to_http)?;
+    let response = use_case
+        .execute_with_actor(id, request, Some(user.id))
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 

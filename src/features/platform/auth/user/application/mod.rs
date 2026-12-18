@@ -7,3 +7,4 @@ pub mod password;
 pub mod queries;
 pub mod register;
 pub mod update;
+pub mod services;

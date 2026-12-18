@@ -315,13 +315,15 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             total: f64,
         }
         let rows: Vec<TopRow> = db::query!(
-            "SELECT p.id::text AS id, p.name AS name,
+            "SELECT p.id::text AS id,
+                    CASE WHEN COALESCE(p.code, '') = '' THEN p.name
+                         ELSE p.code || ' · ' || p.name END AS name,
                     COALESCE(SUM(il.quantity * il.unit_price), 0)::float8 AS total
              FROM invoice_lines il
              JOIN invoices i ON i.id = il.invoice_id
              JOIN products p ON p.id = il.product_id
              WHERE i.status NOT IN ('CANCELLED', 'DRAFT')
-             GROUP BY p.id, p.name
+             GROUP BY p.id, p.code, p.name
              ORDER BY total DESC, p.name ASC
              LIMIT {limit}"
         )
@@ -411,10 +413,8 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         };
         let balance = "(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0))";
         let sql = format!(
-            "SELECT i.id AS invoice_id, i.invoice_number AS invoice_number,
-                    c.id AS customer_id, c.legal_name AS customer_name,
-                    to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
-                    ({balance})::float8 AS amount
+            "SELECT c.id AS customer_id, c.legal_name AS customer_name,
+                    SUM({balance})::float8 AS amount
              FROM invoices i
              JOIN customers c ON c.id = i.customer_id
              LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON pa.invoice_id = i.id
@@ -423,16 +423,14 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
              WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
                AND {balance} > 0
                {due_filter}
-             ORDER BY i.due_date ASC, c.legal_name ASC, i.invoice_number ASC
+             GROUP BY c.id, c.legal_name
+             ORDER BY amount DESC, c.legal_name ASC
              LIMIT 10"
         );
         #[derive(Debug, db::FromRow)]
         struct DueRow {
-            invoice_id: Uuid,
-            invoice_number: String,
             customer_id: Uuid,
             customer_name: String,
-            due_date: String,
             amount: f64,
         }
         let rows: Vec<DueRow> = db::default_connection()?
@@ -442,11 +440,8 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         Ok(rows
             .into_iter()
             .map(|row| InvoiceDueResponse {
-                invoice_id: row.invoice_id,
-                invoice_number: row.invoice_number,
                 customer_id: row.customer_id,
                 customer_name: row.customer_name,
-                due_date: row.due_date,
                 amount: row.amount,
             })
             .collect())
@@ -461,26 +456,22 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         };
         let balance = "(p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0))";
         let sql = format!(
-            "SELECT p.id AS purchase_id, p.purchase_number AS purchase_number,
-                    s.id AS supplier_id, s.legal_name AS supplier_name,
-                    to_char(p.due_date, 'YYYY-MM-DD') AS due_date,
-                    ({balance})::float8 AS amount
+            "SELECT s.id AS supplier_id, s.legal_name AS supplier_name,
+                    SUM({balance})::float8 AS amount
              FROM purchases p
              JOIN suppliers s ON s.id = p.supplier_id
              LEFT JOIN (SELECT purchase_id, SUM(allocated_amount) AS paid FROM supplier_payment_allocations GROUP BY purchase_id) pa ON pa.purchase_id = p.id
              WHERE p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')
                AND {balance} > 0
                {due_filter}
-             ORDER BY p.due_date ASC, s.legal_name ASC, p.purchase_number ASC
+             GROUP BY s.id, s.legal_name
+             ORDER BY amount DESC, s.legal_name ASC
              LIMIT 10"
         );
         #[derive(Debug, db::FromRow)]
         struct DueRow {
-            purchase_id: Uuid,
-            purchase_number: String,
             supplier_id: Uuid,
             supplier_name: String,
-            due_date: String,
             amount: f64,
         }
         let rows: Vec<DueRow> = db::default_connection()?
@@ -490,13 +481,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         Ok(rows
             .into_iter()
             .map(|row| PurchaseDueResponse {
-                purchase_id: row.purchase_id,
-                purchase_number: row.purchase_number,
                 supplier_id: row.supplier_id,
                 supplier_name: row.supplier_name,
-                due_date: row.due_date,
                 amount: row.amount,
             })
             .collect())
     }
+
 }

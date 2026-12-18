@@ -1,5 +1,4 @@
 use laravel::auth::Authenticated;
-use laravel::numeric::Decimal;
 use laravel::http::{Created, Json};
 use laravel::prelude::*;
 use uuid::Uuid;
@@ -11,6 +10,7 @@ use crate::features::partners::customers::balance::application::dto::response::c
 use crate::features::partners::customers::balance::application::get::use_case::get_customer_balance_use_case::GetCustomerBalanceUseCase;
 use crate::features::partners::customers::balance::application::refund::request::create_refund_request::CreateRefundRequest;
 use crate::features::partners::customers::balance::application::refund::use_case::refund_customer_balance_use_case::RefundCustomerBalanceUseCase;
+use crate::features::partners::customers::balance::application::services::balance_input;
 use crate::features::partners::customers::balance::domain::entity::customer_balance::BalanceError;
 use crate::features::partners::customers::balance::infrastructure::persistence::adapters::customer_balance_repository_adapter::CustomerBalanceRepositoryAdapter;
 use crate::shared::dto::PageResponse;
@@ -37,28 +37,6 @@ fn parse_uuid(raw: String) -> laravel::Result<Uuid> {
         crate::shared::infrastructure::i18n::http_error(
             400,
             BalanceError::Validation(format!("Invalid UUID: {raw}")),
-        )
-    })
-}
-
-fn validate_amount(amount: Option<Decimal>) -> laravel::Result<Decimal> {
-    let amount = amount.ok_or_else(|| {
-        crate::shared::infrastructure::i18n::http_error(400, BalanceError::Validation("Amount is required".into()))
-    })?;
-    if amount <= Decimal::from(0i64) {
-        return Err(crate::shared::infrastructure::i18n::http_error(
-            400,
-            BalanceError::Validation("Amount must be greater than zero".into()),
-        ));
-    }
-    Ok(amount)
-}
-
-fn require_payment_method(payment_method_id: Option<Uuid>) -> laravel::Result<Uuid> {
-    payment_method_id.ok_or_else(|| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            BalanceError::Validation("Payment method is required".into()),
         )
     })
 }
@@ -93,8 +71,8 @@ pub async fn create_advance(
     Json(request): Json<CreateAdvanceRequest>,
 ) -> laravel::Result<Created<CustomerBalanceResponse>> {
     let customer_id = parse_uuid(customer_id)?;
-    let amount = validate_amount(request.amount)?;
-    let payment_method_id = require_payment_method(request.payment_method_id)?;
+    let amount = balance_input::validate_amount(request.amount).map_err(to_http)?;
+    let payment_method_id = balance_input::require_payment_method(request.payment_method_id).map_err(to_http)?;
     let use_case = CreateCustomerAdvanceUseCase::new(CustomerBalanceRepositoryAdapter::new());
     let response = use_case
         .execute(customer_id, amount, Some(payment_method_id), request.notes, user.id)
@@ -109,8 +87,8 @@ pub async fn create_refund(
     Json(request): Json<CreateRefundRequest>,
 ) -> laravel::Result<Created<CustomerBalanceResponse>> {
     let customer_id = parse_uuid(customer_id)?;
-    let amount = validate_amount(request.amount)?;
-    let payment_method_id = require_payment_method(request.payment_method_id)?;
+    let amount = balance_input::validate_amount(request.amount).map_err(to_http)?;
+    let payment_method_id = balance_input::require_payment_method(request.payment_method_id).map_err(to_http)?;
     let use_case = RefundCustomerBalanceUseCase::new(CustomerBalanceRepositoryAdapter::new());
     let response = use_case
         .execute(customer_id, amount, Some(payment_method_id), request.notes, user.id)

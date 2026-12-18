@@ -7,6 +7,10 @@ use crate::features::platform::auth::authorization::domain::services::permission
 };
 use crate::features::platform::auth::authorization::domain::services::permission_registry::actions_for;
 use crate::features::platform::notifications::application::activity::services::activity_action_policy;
+use crate::features::platform::notifications::application::dto::request::notification_queries::UpdatePreferencesRequest;
+use crate::features::platform::notifications::application::dto::response::notification_responses::{
+    ModulePreferenceResponse, PreferencesResponse,
+};
 use crate::features::platform::notifications::application::exceptions::NotificationError;
 use crate::features::platform::notifications::domain::entity::notification_preferences::NotificationPreferences;
 use crate::features::platform::notifications::domain::repository::notification_preferences_repository::NotificationPreferencesRepository;
@@ -90,4 +94,45 @@ pub async fn update<R: NotificationPreferencesRepository>(
         .save(user_id, &existing.with(enabled, modules))
         .await?;
     get(repository, user_id).await
+}
+
+fn to_response(view: PreferencesView) -> PreferencesResponse {
+    PreferencesResponse {
+        enabled: view.enabled,
+        modules: view
+            .modules
+            .into_iter()
+            .map(|module| ModulePreferenceResponse {
+                module: module.module,
+                label_key: module.label_key,
+                enabled: module.enabled,
+            })
+            .collect(),
+    }
+}
+
+pub async fn get_response<R: NotificationPreferencesRepository>(
+    repository: &R,
+    user_id: Uuid,
+) -> Result<PreferencesResponse, NotificationError> {
+    Ok(to_response(get(repository, user_id).await?))
+}
+
+pub async fn update_from_request<R: NotificationPreferencesRepository>(
+    repository: &R,
+    user_id: Uuid,
+    request: UpdatePreferencesRequest,
+) -> Result<PreferencesResponse, NotificationError> {
+    let mut modules = Vec::new();
+    if let Some(requested) = request.modules {
+        for item in requested {
+            let module = item
+                .module
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| NotificationError::Validation("Module is required".into()))?;
+            modules.push((module, item.enabled));
+        }
+    }
+    Ok(to_response(update(repository, user_id, request.enabled, modules).await?))
 }

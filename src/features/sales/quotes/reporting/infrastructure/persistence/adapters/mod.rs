@@ -1,0 +1,1 @@
+pub mod postgres_quote_report_query_adapter;

@@ -23,17 +23,8 @@ where
     Q: PurchaseReportQueryGateway,
     P: PurchasesReportPdfPort,
 {
-    async fn execute(
-        &self,
-        filter: PurchaseReportFilter,
-        mode: String,
-    ) -> Result<Vec<u8>, PurchaseError> {
+    async fn execute(&self, filter: PurchaseReportFilter) -> Result<Vec<u8>, PurchaseError> {
         let rows = self.query.find_all(&filter).await?;
-        let mode = if mode.trim().is_empty() {
-            "simple".to_owned()
-        } else {
-            mode
-        };
-        self.purchases_report_pdf.generate_pdf(&rows, &mode)
+        self.purchases_report_pdf.generate_pdf(&rows)
     }
 }
