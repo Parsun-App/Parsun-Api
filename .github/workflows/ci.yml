@@ -2,8 +2,9 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main, develop]
     pull_request:
+        branches: [main, develop]
 
 permissions:
     contents: read
@@ -57,4 +58,4 @@ jobs:
                   cache-on-failure: true
 
             - name: Test
-              run: cargo test
+              run: cargo test --jobs 1
