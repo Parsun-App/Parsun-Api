@@ -1,6 +1,8 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+
+
     tx.schema()
         .create("payment_methods", |table| {
             table.uuid("id");
@@ -14,13 +16,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.unique(["code"]).name("payment_methods_code");
             table.primary(["id"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_payment_methods_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("payment_methods", |table| {
             table.index(["company_id"]).name("fk_payment_methods_company");
         })
         .await?;
+
     tx.schema()
         .create("payments", |table| {
             table.uuid("id");
@@ -52,58 +51,20 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["customer_id"]).references("customers", ["id"]).name("fk_payments_customer");
             table.foreign(["payment_method_id"]).references("payment_methods", ["id"]).name("fk_payments_payment_method").null_on_delete();
             table.foreign(["target_invoice_id"]).references("invoices", ["id"]).name("fk_payments_target_invoice");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["payment_number"]).name("idx_payments_payment_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["customer_id"]).name("idx_payments_customer_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["status"]).name("idx_payments_status");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["payment_date"]).name("idx_payments_payment_date");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["created_at"]).name("idx_payments_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["verified_by"]).name("idx_payments_verified_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["target_invoice_id"]).name("idx_payments_target_invoice_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["payment_method_id"]).name("fk_payments_payment_method");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["created_by"]).name("fk_payments_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("payments", |table| {
             table.index(["company_id"]).name("fk_payments_company");
+            table.index(["customer_id", "payment_date"]).name("idx_payments_customer_date");
         })
         .await?;
+
     tx.schema()
         .create("payment_allocations", |table| {
             table.uuid("id");
@@ -116,23 +77,12 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_payment_allocations_company");
             table.foreign(["invoice_id"]).references("invoices", ["id"]).name("fk_payment_allocations_invoice");
             table.foreign(["payment_id"]).references("payments", ["id"]).name("fk_payment_allocations_payment").cascade_on_delete();
-        })
-        .await?;
-    tx.schema()
-        .alter("payment_allocations", |table| {
             table.index(["payment_id"]).name("idx_payment_allocations_payment_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("payment_allocations", |table| {
             table.index(["invoice_id"]).name("idx_payment_allocations_invoice_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("payment_allocations", |table| {
             table.index(["company_id"]).name("fk_payment_allocations_company");
         })
         .await?;
+
     tx.schema()
         .create("payment_number_sequence", |table| {
             table.integer("year");
@@ -140,12 +90,11 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_payment_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("payment_number_sequence", |table| {
             table.index(["company_id"]).name("fk_payment_number_sequence_company");
         })
         .await?;
+
+    tx.query("CREATE INDEX IF NOT EXISTS idx_payments_number_trgm ON payments USING gin (payment_number gin_trgm_ops)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_payments_customer_created ON payments (customer_id, created_at DESC)").statement().await?;
     Ok(())
 }

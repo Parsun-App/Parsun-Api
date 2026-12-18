@@ -7,9 +7,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use uuid::Uuid;
 
-use super::csv::{
-    admin_user_id, decimal, load, money, or_default, seed_id, text, timestamp, trim,
-};
+use super::csv::{admin_user_id, decimal, load, money, or_default, seed_id, text, timestamp, trim};
 
 const TS_PAYMENT_METHODS: &str = "2026-01-01T11:00:00Z";
 const TS_PLACEHOLDER: &str = "2026-01-01T00:00:00Z";
@@ -123,11 +121,26 @@ pub async fn valery_payment_methods() -> laravel::Result<()> {
     let created = timestamp(TS_PAYMENT_METHODS);
     let methods = [
         ("cash", "CASH", "Efectivo", "Pago en efectivo (Valery)"),
-        ("transfer", "TRANSFER", "Transferencia", "Transferencia bancaria (Valery)"),
-        ("card", "CARD", "Tarjeta credito/debito", "Tarjeta de credito o debito (Valery)"),
+        (
+            "transfer",
+            "TRANSFER",
+            "Transferencia",
+            "Transferencia bancaria (Valery)",
+        ),
+        (
+            "card",
+            "CARD",
+            "Tarjeta credito/debito",
+            "Tarjeta de credito o debito (Valery)",
+        ),
         ("mobile", "MOBILE_PAYMENT", "Pago movil", "Pago movil bancario (Valery)"),
         ("check", "CHECK", "Cheque", "Cheque bancario (Valery)"),
-        ("deposit", "BANK_DEPOSIT", "Deposito bancario", "Deposito bancario (Valery)"),
+        (
+            "deposit",
+            "BANK_DEPOSIT",
+            "Deposito bancario",
+            "Deposito bancario (Valery)",
+        ),
         ("foreign", "FOREIGN_CURRENCY", "Divisas", "Pago en divisas (Valery)"),
         ("ticket", "FOOD_TICKET", "Cesta ticket", "Cesta ticket (Valery)"),
         ("coupons", "COUPONS", "Cupones", "Cupones de descuento (Valery)"),
@@ -148,8 +161,52 @@ pub async fn valery_payment_methods() -> laravel::Result<()> {
         "INSERT INTO payment_methods (id, code, name, description, is_active, created_at, updated_at)
          VALUES {...rows(id, code, name, description, is_active, created_at, updated_at)}
          ON CONFLICT DO NOTHING"
-    ).insert().await?;
+    )
+    .insert()
+    .await?;
     Ok(())
+}
+
+fn sorted_invoice_rows() -> Vec<super::csv::Row> {
+    let mut rows = load(include_bytes!("invoices.csv.gz"));
+    rows.sort_by(|left, right| {
+        text(left, 4)
+            .cmp(text(right, 4))
+            .then_with(|| text(left, 0).cmp(text(right, 0)))
+            .then_with(|| text(left, 12).cmp(text(right, 12)))
+    });
+    rows
+}
+
+fn assigned_invoice_numbers(
+    rows: &[super::csv::Row],
+    customer_codes: &HashSet<String>,
+) -> (HashMap<String, String>, HashMap<String, String>, HashMap<i32, i32>) {
+    let mut by_key = HashMap::new();
+    let mut by_document = HashMap::new();
+    let mut next_by_year: HashMap<i32, i32> = HashMap::new();
+    for row in rows {
+        let customer_code = text(row, 1);
+        if !customer_codes.contains(customer_code) && !customer_codes.contains("00") {
+            continue;
+        }
+        let issue_raw = text(row, 4);
+        let issue_text = if issue_raw.len() >= 10 {
+            &issue_raw[..10]
+        } else {
+            "2026-01-01"
+        };
+        let year: i32 = issue_text[..4].parse().unwrap_or(2026);
+        let next = next_by_year.entry(year).or_insert(0);
+        *next += 1;
+        let number = format!("INV-{year}-{:05}", *next);
+        by_key.insert(text(row, 12).to_owned(), number.clone());
+        let document = text(row, 0).trim();
+        if !document.is_empty() {
+            by_document.insert(document.to_owned(), number);
+        }
+    }
+    (by_key, by_document, next_by_year)
 }
 
 #[seeder]
@@ -217,12 +274,8 @@ pub async fn valery_invoices() -> laravel::Result<()> {
         ).insert().await?;
     }
 
-    let existing_numbers: Vec<String> = db::query!("SELECT invoice_number FROM invoices")
-        .select_as::<String>()
-        .await?;
-    let mut used_numbers: HashSet<String> = existing_numbers.into_iter().collect();
-
-    let invoice_rows = load(include_bytes!("invoices.csv.gz"));
+    let invoice_rows = sorted_invoice_rows();
+    let (number_by_key, _, next_by_year) = assigned_invoice_numbers(&invoice_rows, &customer_codes);
     let mut invoices = Vec::new();
     let mut lines: Vec<InvoiceLineRow> = Vec::new();
     for row in &invoice_rows {
@@ -242,13 +295,16 @@ pub async fn valery_invoices() -> laravel::Result<()> {
             continue;
         };
         let id = seed_id(&format!("valery.invoice.{document}#{key}"));
-        let mut invoice_number = trim(&document, 50);
-        if !used_numbers.insert(invoice_number.clone()) {
-            invoice_number = trim(&format!("{document}-{key}"), 50);
-            used_numbers.insert(invoice_number.clone());
-        }
+        let invoice_number = number_by_key
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| trim(&format!("INV-2026-{:05}", 1), 50));
         let issue_raw = text(row, 4);
-        let issue_text = if issue_raw.len() >= 10 { &issue_raw[..10] } else { "2026-01-01" };
+        let issue_text = if issue_raw.len() >= 10 {
+            &issue_raw[..10]
+        } else {
+            "2026-01-01"
+        };
         let issue_date: Date = issue_text.parse().unwrap_or_else(|_| "2026-01-01".parse().unwrap());
         let due_date: Date = {
             let due_raw = text(row, 5);
@@ -314,10 +370,15 @@ pub async fn valery_invoices() -> laravel::Result<()> {
              ON CONFLICT DO NOTHING"
         ).insert().await?;
     }
-    db::query!(
-        "INSERT INTO invoice_number_sequence (year, next_value) VALUES (2026, 1)
-         ON CONFLICT (year) DO UPDATE SET next_value = EXCLUDED.next_value"
-    ).insert().await?;
+    for (year, count) in next_by_year {
+        let next_value = count + 1;
+        db::query!(
+            "INSERT INTO invoice_number_sequence (year, next_value) VALUES ({year}, {next_value})
+             ON CONFLICT (year) DO UPDATE SET next_value = EXCLUDED.next_value"
+        )
+        .insert()
+        .await?;
+    }
     Ok(())
 }
 
@@ -329,6 +390,8 @@ pub async fn valery_receivables() -> laravel::Result<()> {
         .map(|row| text(row, 0).to_owned())
         .filter(|code| !code.is_empty())
         .collect();
+    let invoice_rows = sorted_invoice_rows();
+    let (_, number_by_document, _) = assigned_invoice_numbers(&invoice_rows, &customer_codes);
     let rows = load(include_bytes!("receivables.csv.gz"));
     let mut transactions = Vec::new();
     let mut totals: HashMap<Uuid, (String, Decimal, Timestamp)> = HashMap::new();
@@ -347,16 +410,24 @@ pub async fn valery_receivables() -> laravel::Result<()> {
             continue;
         };
         let issue_raw = text(row, 5);
-        let issue_text = if issue_raw.len() >= 10 { &issue_raw[..10] } else { "2026-01-01" };
+        let issue_text = if issue_raw.len() >= 10 {
+            &issue_raw[..10]
+        } else {
+            "2026-01-01"
+        };
         let created = timestamp(&format!("{issue_text}T09:00:00Z"));
+        let reference_number = number_by_document
+            .get(document.trim())
+            .cloned()
+            .unwrap_or_else(|| trim(document, 100));
         transactions.push(BalanceTxRow {
             id: seed_id(&format!("valery.balance-transaction.{document}")),
             customer_id,
             kind: "INVOICES".into(),
             amount: balance.clone(),
             reference_type: "INVOICES".into(),
-            number: Some(trim(document, 100)),
-            reference_number: Some(trim(document, 100)),
+            number: Some(reference_number.clone()),
+            reference_number: Some(reference_number),
             created_by: admin,
             created_at: created.clone(),
         });
@@ -387,11 +458,16 @@ pub async fn valery_receivables() -> laravel::Result<()> {
              ON CONFLICT (customer_id) DO UPDATE SET total_balance = customer_balances.total_balance + EXCLUDED.total_balance, updated_at = EXCLUDED.updated_at"
         ).insert().await?;
     }
-    let count: i64 = db::query!("SELECT COUNT(*) FROM balance_transactions").scalar::<i64>().await?.unwrap_or(0);
+    let count: i64 = db::query!("SELECT COUNT(*) FROM balance_transactions")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
     let next = (count + 1).max(1) as i32;
     db::query!(
         "INSERT INTO balance_tx_sequence (year, next_value) VALUES (2026, {next})
          ON CONFLICT (year) DO UPDATE SET next_value = EXCLUDED.next_value"
-    ).insert().await?;
+    )
+    .insert()
+    .await?;
     Ok(())
 }

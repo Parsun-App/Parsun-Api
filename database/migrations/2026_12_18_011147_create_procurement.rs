@@ -1,6 +1,8 @@
-use laravel::db::Transaction;
+use laravel::db::{Transaction, col};
 
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+
+
     tx.schema()
         .create("purchases", |table| {
             table.uuid("id");
@@ -28,38 +30,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.unique(["purchase_number"]).name("purchases_purchase_number");
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchases_company");
             table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_purchases_supplier");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["purchase_number"]).name("idx_purchases_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["supplier_id"]).name("idx_purchases_supplier");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["created_by"]).name("idx_purchases_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["status"]).name("idx_purchases_status");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["created_at"]).name("idx_purchases_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchases", |table| {
             table.index(["company_id"]).name("fk_purchases_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_lines", |table| {
             table.uuid("id");
@@ -79,23 +58,12 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_lines_company");
             table.foreign(["product_id"]).references("products", ["id"]).name("fk_purchase_lines_product");
             table.foreign(["purchase_id"]).references("purchases", ["id"]).name("fk_purchase_lines_purchase").cascade_on_delete();
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_lines", |table| {
             table.index(["purchase_id"]).name("idx_purchase_lines_purchase");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_lines", |table| {
             table.index(["product_id"]).name("idx_purchase_lines_product");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_lines", |table| {
             table.index(["company_id"]).name("fk_purchase_lines_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_line_allocations", |table| {
             table.uuid("id");
@@ -107,23 +75,12 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["purchase_line_id"]).references("purchase_lines", ["id"]).name("fk_pla_line").cascade_on_delete();
             table.foreign(["warehouse_id"]).references("warehouses", ["id"]).name("fk_pla_warehouse");
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_line_allocations_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_line_allocations", |table| {
             table.index(["purchase_line_id"]).name("idx_pla_line");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_line_allocations", |table| {
             table.index(["warehouse_id"]).name("idx_pla_warehouse");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_line_allocations", |table| {
             table.index(["company_id"]).name("fk_purchase_line_allocations_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_number_sequence", |table| {
             table.integer("year");
@@ -131,13 +88,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_number_sequence", |table| {
             table.index(["company_id"]).name("fk_purchase_number_sequence_company");
         })
         .await?;
+
     tx.schema()
         .create("supplier_payments", |table| {
             table.uuid("id");
@@ -166,48 +120,17 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["created_by"]).references("users", ["id"]).name("fk_supplier_payments_created_by");
             table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_supplier_payments_supplier");
             table.foreign(["payment_method_id"]).references("payment_methods", ["id"]).name("fk_supplier_payments_payment_method").null_on_delete();
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["payment_number"]).name("idx_supplier_payments_payment_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["supplier_id"]).name("idx_supplier_payments_supplier_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["status"]).name("idx_supplier_payments_status");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["payment_date"]).name("idx_supplier_payments_payment_date");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["created_at"]).name("idx_supplier_payments_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["payment_method_id"]).name("fk_supplier_payments_payment_method");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["created_by"]).name("fk_supplier_payments_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payments", |table| {
             table.index(["company_id"]).name("fk_supplier_payments_company");
         })
         .await?;
+
     tx.schema()
         .create("supplier_payment_allocations", |table| {
             table.uuid("id");
@@ -220,23 +143,12 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_supplier_payment_allocations_company");
             table.foreign(["purchase_id"]).references("purchases", ["id"]).name("fk_supplier_payment_allocations_purchase");
             table.foreign(["payment_id"]).references("supplier_payments", ["id"]).name("fk_supplier_payment_allocations_payment").cascade_on_delete();
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payment_allocations", |table| {
             table.index(["payment_id"]).name("idx_supplier_payment_allocations_payment_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payment_allocations", |table| {
             table.index(["purchase_id"]).name("idx_supplier_payment_allocations_purchase_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payment_allocations", |table| {
             table.index(["company_id"]).name("fk_supplier_payment_allocations_company");
         })
         .await?;
+
     tx.schema()
         .create("supplier_payment_number_sequence", |table| {
             table.integer("year");
@@ -244,13 +156,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_supplier_payment_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("supplier_payment_number_sequence", |table| {
             table.index(["company_id"]).name("fk_supplier_payment_number_sequence_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_returns", |table| {
             table.uuid("id");
@@ -271,43 +180,16 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["created_by"]).references("users", ["id"]).name("fk_purchase_returns_created_by");
             table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_purchase_returns_supplier");
             table.foreign(["purchase_id"]).references("purchases", ["id"]).name("fk_purchase_returns_purchase");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["return_number"]).name("idx_purchase_returns_return_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["purchase_id"]).name("idx_purchase_returns_purchase_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["supplier_id"]).name("idx_purchase_returns_supplier_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["return_type"]).name("idx_purchase_returns_return_type");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["created_at"]).name("idx_purchase_returns_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["created_by"]).name("fk_purchase_returns_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_returns", |table| {
             table.index(["company_id"]).name("fk_purchase_returns_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_return_lines", |table| {
             table.uuid("id");
@@ -323,28 +205,13 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["purchase_line_id"]).references("purchase_lines", ["id"]).name("fk_purchase_return_lines_purchase_line");
             table.foreign(["product_id"]).references("products", ["id"]).name("fk_purchase_return_lines_product");
             table.foreign(["return_id"]).references("purchase_returns", ["id"]).name("fk_purchase_return_lines_return").cascade_on_delete();
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_return_lines", |table| {
             table.index(["return_id"]).name("idx_purchase_return_lines_return_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_return_lines", |table| {
             table.index(["product_id"]).name("idx_purchase_return_lines_product_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_return_lines", |table| {
             table.index(["purchase_line_id"]).name("fk_purchase_return_lines_purchase_line");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_return_lines", |table| {
             table.index(["company_id"]).name("fk_purchase_return_lines_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_return_number_sequence", |table| {
             table.integer("year");
@@ -352,13 +219,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_return_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_return_number_sequence", |table| {
             table.index(["company_id"]).name("fk_purchase_return_number_sequence_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_credit_notes", |table| {
             table.uuid("id");
@@ -378,38 +242,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["created_by"]).references("users", ["id"]).name("fk_purchase_credit_notes_created_by");
             table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_purchase_credit_notes_supplier");
             table.foreign(["purchase_id"]).references("purchases", ["id"]).name("fk_purchase_credit_notes_purchase");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["note_number"]).name("idx_purchase_credit_notes_note_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["supplier_id"]).name("idx_purchase_credit_notes_supplier_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["purchase_id"]).name("idx_purchase_credit_notes_purchase_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["created_at"]).name("idx_purchase_credit_notes_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["created_by"]).name("fk_purchase_credit_notes_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_notes", |table| {
             table.index(["company_id"]).name("fk_purchase_credit_notes_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_credit_note_number_sequence", |table| {
             table.integer("year");
@@ -417,13 +258,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_credit_note_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_credit_note_number_sequence", |table| {
             table.index(["company_id"]).name("fk_purchase_credit_note_number_sequence_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_debit_notes", |table| {
             table.uuid("id");
@@ -443,38 +281,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.foreign(["created_by"]).references("users", ["id"]).name("fk_purchase_debit_notes_created_by");
             table.foreign(["supplier_id"]).references("suppliers", ["id"]).name("fk_purchase_debit_notes_supplier");
             table.foreign(["purchase_id"]).references("purchases", ["id"]).name("fk_purchase_debit_notes_purchase");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["note_number"]).name("idx_purchase_debit_notes_note_number");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["supplier_id"]).name("idx_purchase_debit_notes_supplier_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["purchase_id"]).name("idx_purchase_debit_notes_purchase_id");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["created_at"]).name("idx_purchase_debit_notes_created_at");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["created_by"]).name("fk_purchase_debit_notes_created_by");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_notes", |table| {
             table.index(["company_id"]).name("fk_purchase_debit_notes_company");
         })
         .await?;
+
     tx.schema()
         .create("purchase_debit_note_number_sequence", |table| {
             table.integer("year");
@@ -482,12 +297,38 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
             table.primary(["year"]);
             table.foreign(["company_id"]).references("companies", ["id"]).name("fk_purchase_debit_note_number_sequence_company");
-        })
-        .await?;
-    tx.schema()
-        .alter("purchase_debit_note_number_sequence", |table| {
             table.index(["company_id"]).name("fk_purchase_debit_note_number_sequence_company");
         })
         .await?;
+
+    tx.schema()
+        .create("purchase_return_line_allocations", |table| {
+            table.uuid("id");
+            table.uuid("purchase_return_line_id");
+            table.uuid("warehouse_id");
+            table.decimal("allocated", 15, 4);
+            table.uuid("company_id").default("92000000-0000-0000-0000-000000000001");
+            table.primary(["id"]);
+            table.foreign(["company_id"]).references("companies", ["id"]).name("fk_prla_company");
+            table
+            .foreign(["purchase_return_line_id"])
+            .references("purchase_return_lines", ["id"])
+            .name("fk_prla_line")
+            .cascade_on_delete();
+            table.foreign(["warehouse_id"]).references("warehouses", ["id"]).name("fk_prla_warehouse");
+            table.index(["purchase_return_line_id"]).name("idx_prla_line");
+            table.index(["warehouse_id"]).name("idx_prla_warehouse");
+            table.index(["company_id"]).name("fk_prla_company");
+        })
+        .await?;
+
+    tx.query("CREATE INDEX IF NOT EXISTS idx_purchases_number_trgm ON purchases USING gin (purchase_number gin_trgm_ops)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_supplier_payments_number_trgm ON supplier_payments USING gin (payment_number gin_trgm_ops)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_purchase_returns_number_trgm ON purchase_returns USING gin (return_number gin_trgm_ops)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_supplier_payments_supplier_created ON supplier_payments (supplier_id, created_at DESC)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_pla_warehouse_line ON purchase_line_allocations (warehouse_id, purchase_line_id)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_prla_warehouse_line ON purchase_return_line_allocations (warehouse_id, purchase_return_line_id)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_pl_product_purchase ON purchase_lines (product_id, purchase_id)").statement().await?;
+    tx.query("CREATE INDEX IF NOT EXISTS idx_prl_product_line ON purchase_return_lines (product_id, purchase_line_id)").statement().await?;
     Ok(())
 }
