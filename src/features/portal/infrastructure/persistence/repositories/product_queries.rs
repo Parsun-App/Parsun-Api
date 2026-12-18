@@ -116,7 +116,11 @@ pub async fn list_catalog_products(customer_id: Uuid) -> Result<Vec<Product>, Po
     let sql = "SELECT p.id, p.code, p.name, p.description, p.category_id, c.name AS category_name,
                 p.active, p.photo,
                 COALESCE(pp.price, p.purchase_price, 0) AS price,
-                0::numeric AS available_stock
+                COALESCE((
+                    SELECT SUM(ws.quantity - ws.reserved) FROM warehouse_stock ws
+                    WHERE ws.product_id = p.id
+                      AND ws.warehouse_id IN (SELECT warehouse_id FROM customer_warehouse_access WHERE customer_id = $1)
+                ), 0) AS available_stock
          FROM products p
          JOIN categories c ON c.id = p.category_id
          LEFT JOIN customers cu ON cu.id = $1
