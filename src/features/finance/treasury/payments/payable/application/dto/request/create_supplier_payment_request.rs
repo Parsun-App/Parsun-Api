@@ -1,3 +1,4 @@
+use laravel::http::UploadedFile;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
@@ -11,5 +12,6 @@ pub struct CreateSupplierPaymentRequest {
     pub reference_number: Option<String>,
     pub payment_date: Option<String>,
     pub notes: Option<String>,
+    pub justificante: Option<UploadedFile>,
     pub status: Option<String>,
 }

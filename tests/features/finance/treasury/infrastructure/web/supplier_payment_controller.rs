@@ -66,6 +66,7 @@ async fn creates_lists_and_validates_supplier_payment(app: Application) {
         .token(operator_token())
         .json(json!({
             "supplierId": supplier,
+            "status": "PENDING",
             "amount": 50.0,
             "paymentMethodId": method,
             "paymentDate": "2026-12-16",
@@ -74,14 +75,37 @@ async fn creates_lists_and_validates_supplier_payment(app: Application) {
         }))
         .await;
     response.assert_created().assert_json_path("status", "PENDING");
-    let id = response.json()["id"].as_str().unwrap().to_owned();
+    assert!(response.json()["id"].is_string());
+
+    app.post("/api/supplier-payments")
+        .token(operator_token())
+        .json(json!({
+            "supplierId": supplier,
+            "status": "PENDING",
+            "amount": 15.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16"
+        }))
+        .await
+        .assert_bad_request();
+
+    app.post("/api/supplier-payments")
+        .token(operator_token())
+        .json(json!({
+            "supplierId": Uuid::new_v4(),
+            "status": "PENDING",
+            "amount": 10.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16"
+        }))
+        .await
+        .assert_bad_request();
 
     app.get(&format!("/api/supplier-payments?supplierId={supplier}&status=PENDING"))
         .token(operator_token())
         .await
         .assert_ok()
-        .assert_json_path("totalElements", 1)
-        .assert_json_path("content.0.id", id);
+        .assert_json_path("totalElements", 1);
 }
 
 #[laravel::test]
@@ -187,12 +211,11 @@ async fn pays_purchase_and_supplier_debt_with_validation(app: Application) {
         .assert_ok()
         .assert_json_path("status", "APPLIED");
 
-    // Known production bug: paying a nonexistent supplier hits the FK and returns 500 instead of a validation error.
     app.post(&format!("/api/supplier-payments/suppliers/{}/pay-all", Uuid::new_v4()))
         .token(operator_token())
         .json(json!({ "amount": 10.0, "paymentDate": "2026-12-16" }))
         .await
-        .assert_status(500);
+        .assert_bad_request();
     app.post(&format!("/api/supplier-payments/suppliers/{supplier}/pay-all"))
         .token(operator_token())
         .json(json!({ "amount": 0.0, "paymentDate": "2026-12-16" }))

@@ -25,9 +25,13 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
             messages::text("sales.invoices.reports.quantitySold"),
             messages::text("sales.invoices.reports.totalLabel"),
         ];
+        let mut total_quantity = 0.0f64;
+        let mut total_amount = 0.0f64;
         let data: Vec<Vec<String>> = rows
             .iter()
             .map(|row| {
+                total_quantity += row.quantity.parse::<f64>().unwrap_or(0.0);
+                total_amount += row.total.parse::<f64>().unwrap_or(0.0);
                 vec![
                     row.group_label.clone(),
                     row.invoice_count.clone(),
@@ -36,7 +40,13 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
                 ]
             })
             .collect();
-        xlsx::render(&headers, &data)
+        let totals = vec![
+            messages::text("sales.invoices.reports.totalLabel").to_owned(),
+            rows.len().to_string(),
+            fmt_num(&total_quantity.to_string()),
+            fmt_num(&total_amount.to_string()),
+        ];
+        xlsx::render_with_totals(&headers, &data, &totals)
     }
 
     fn render_top_products(&self, rows: &[TopProductReportRow]) -> Vec<u8> {
@@ -51,10 +61,23 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
             messages::text("sales.invoices.reports.returns"),
             messages::text("sales.invoices.reports.netTotal"),
         ];
+        let mut total_quantity = 0.0f64;
+        let mut total_returned = 0.0f64;
+        let mut total_gross = 0.0f64;
+        let mut total_returns = 0.0f64;
+        let mut total_net = 0.0f64;
         let data: Vec<Vec<String>> = rows
             .iter()
             .enumerate()
             .map(|(index, row)| {
+                let gross = row.gross_total.parse::<f64>().unwrap_or(0.0);
+                let returns = row.returns.parse::<f64>().unwrap_or(0.0);
+                let net = gross - returns;
+                total_quantity += row.quantity.parse::<f64>().unwrap_or(0.0);
+                total_returned += row.returned_quantity.parse::<f64>().unwrap_or(0.0);
+                total_gross += gross;
+                total_returns += returns;
+                total_net += net;
                 vec![
                     (index + 1).to_string(),
                     match &row.code {
@@ -66,11 +89,22 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
                     messages::decimal_es(row.quantity.parse::<f64>().unwrap_or(0.0), 2),
                     messages::decimal_es(row.returned_quantity.parse::<f64>().unwrap_or(0.0), 2),
                     fmt_num(&row.gross_total),
-                    fmt_num("0"),
-                    fmt_num(&row.gross_total),
+                    fmt_num(&row.returns),
+                    fmt_num(&net.to_string()),
                 ]
             })
             .collect();
-        xlsx::render(&headers, &data)
+        let totals = vec![
+            String::new(),
+            messages::text("sales.invoices.reports.totalLabel").to_owned(),
+            rows.len().to_string(),
+            String::new(),
+            fmt_num(&total_quantity.to_string()),
+            fmt_num(&total_returned.to_string()),
+            fmt_num(&total_gross.to_string()),
+            fmt_num(&total_returns.to_string()),
+            fmt_num(&total_net.to_string()),
+        ];
+        xlsx::render_with_totals(&headers, &data, &totals)
     }
 }

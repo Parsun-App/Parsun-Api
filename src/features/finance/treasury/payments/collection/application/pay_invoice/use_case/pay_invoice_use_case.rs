@@ -11,6 +11,7 @@ use crate::features::finance::treasury::payments::collection::domain::valueobjec
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_allocation_repository_adapter::PaymentAllocationRepositoryAdapter;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_repository_adapter::PaymentRepositoryAdapter;
+use crate::features::finance::treasury::shared::payment_voucher::resolve_payment_voucher;
 use crate::features::finance::treasury::shared::utils::{current_timestamp, current_year};
 
 pub struct PayInvoiceUseCase;
@@ -52,7 +53,20 @@ impl PayInvoiceUseCase {
         }
         let payment_date = request
             .payment_date
+            .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let voucher_path = resolve_payment_voucher(
+            request.reference_number.as_deref(),
+            &request.justificante,
+            None,
+        )
+        .await?;
+        let custom_notes = request
+            .notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
         if balance_used > Decimal::from(0) {
             repository
                 .consume_customer_balance(
@@ -76,12 +90,16 @@ impl PayInvoiceUseCase {
                 PaymentSource::PaymentMethod,
                 request.reference_number.clone(),
                 payment_date.clone(),
-                Some(format!("Pago de factura {}", invoice.number)),
+                Some(
+                    custom_notes
+                        .clone()
+                        .unwrap_or_else(|| format!("Pago de factura {}", invoice.number)),
+                ),
                 Some(user_id),
                 Some(user_name.to_owned()),
                 PaymentStatus::Applied,
                 Some(invoice_id),
-                None,
+                voucher_path.clone(),
                 now.clone(),
             )?;
             let saved = repository.save(&payment).await?;
@@ -102,12 +120,15 @@ impl PayInvoiceUseCase {
                 PaymentSource::CustomerBalance,
                 None,
                 payment_date,
-                Some(format!("Pago con saldo a favor - Factura {}", invoice.number)),
+                Some(
+                    custom_notes
+                        .unwrap_or_else(|| format!("Pago con saldo a favor - Factura {}", invoice.number)),
+                ),
                 Some(user_id),
                 Some(user_name.to_owned()),
                 PaymentStatus::Applied,
                 Some(invoice_id),
-                None,
+                voucher_path,
                 now.clone(),
             )?;
             let saved = repository.save(&payment).await?;

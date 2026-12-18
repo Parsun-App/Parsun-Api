@@ -15,4 +15,5 @@ pub struct TopProductReportRow {
     pub quantity: String,
     pub returned_quantity: String,
     pub gross_total: String,
+    pub returns: String,
 }

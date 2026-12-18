@@ -19,6 +19,10 @@ pub fn protected_routes(route: &mut Router) {
             receivables_controller::get_customer_invoices,
         );
         route.get(
+            "/receivables/payments/pending",
+            receivables_controller::get_pending_payments,
+        );
+        route.get(
             "/receivables/payments/history",
             receivables_controller::get_payment_history,
         );

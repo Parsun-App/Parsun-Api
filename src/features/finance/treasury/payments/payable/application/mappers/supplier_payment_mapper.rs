@@ -17,6 +17,10 @@ impl SupplierPaymentMapper {
             payment_date: payment.payment_date.clone(),
             notes: payment.notes.clone(),
             status: payment.status.as_str().to_owned(),
+            voucher_url: payment
+                .voucher_path
+                .as_ref()
+                .map(|path| format!("/api/files/{path}")),
             created_at: payment.created_at.clone(),
         }
     }

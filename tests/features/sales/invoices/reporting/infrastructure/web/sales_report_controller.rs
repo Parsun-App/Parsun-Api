@@ -3,6 +3,7 @@ use app::features::sales::invoices::reporting::infrastructure::web::sales_report
 };
 use laravel::auth::Authenticated;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 use crate::invoices::{admin_jwt, create_confirmed_credit_invoice, create_sales_fixture, download_bytes};
 use crate::support::auth::{admin_token, operator_token};
@@ -98,7 +99,28 @@ async fn sales_reports_return_downloads_and_content(app: Application) {
 #[laravel::test]
 async fn top_products_reports_return_downloads_and_content(app: Application) {
     let fixture = create_sales_fixture(&app).await;
-    create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+    let invoice_line_id = invoice["lines"][0]["id"].as_str().expect("invoice line id");
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(json!({
+            "returnType": "MANUAL",
+            "reason": "Damaged goods",
+            "lines": [{
+                "invoiceLineId": invoice_line_id,
+                "productId": fixture.product_id,
+                "quantity": 1.0,
+                "unitPrice": 10.0,
+                "subtotal": 10.0,
+                "allocations": [{
+                    "warehouseId": fixture.warehouse_id,
+                    "allocated": 1.0
+                }]
+            }]
+        }))
+        .await
+        .assert_created();
 
     let query = format!(
         "dateFrom=2020-01-01&dateTo=2099-12-31&categoryIds[]={}&limit=5",
@@ -136,6 +158,8 @@ async fn top_products_reports_return_downloads_and_content(app: Application) {
     let text = pdf_text(&bytes);
     assert!(text.contains("Productos m"));
     assert!(text.contains(&fixture.product_code));
+    assert!(text.contains("Devoluciones: $10,00"));
+    assert!(text.contains("Neto: $10,00"));
 
     let excel = sales_report_controller::get_top_products_report_excel(
         Authenticated(admin_jwt()),

@@ -113,7 +113,7 @@ impl SalesReportPdfPort for SalesReportPdfGenerator {
             Column::new(messages::text("sales.invoices.reports.returns"), 1.3, Align::Right),
             Column::new(messages::text("sales.invoices.reports.netTotal"), 1.5, Align::Right),
         ];
-        let mut totals = (0.0f64, 0.0f64, 0.0f64);
+        let mut totals = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
         let data: Vec<Vec<String>> = rows
             .iter()
             .enumerate()
@@ -121,9 +121,13 @@ impl SalesReportPdfPort for SalesReportPdfGenerator {
                 let quantity = row.quantity.parse::<f64>().unwrap_or(0.0);
                 let returned = row.returned_quantity.parse::<f64>().unwrap_or(0.0);
                 let gross = row.gross_total.parse::<f64>().unwrap_or(0.0);
+                let returns = row.returns.parse::<f64>().unwrap_or(0.0);
+                let net = gross - returns;
                 totals.0 += quantity;
                 totals.1 += returned;
                 totals.2 += gross;
+                totals.3 += returns;
+                totals.4 += net;
                 let label = match &row.code {
                     Some(code) if !code.trim().is_empty() => format!("{} · {}", code.trim(), row.name),
                     _ => row.name.clone(),
@@ -136,8 +140,8 @@ impl SalesReportPdfPort for SalesReportPdfGenerator {
                     messages::decimal_es(quantity, 2),
                     messages::decimal_es(returned, 2),
                     fmt_num(&row.gross_total),
-                    fmt_num("0"),
-                    fmt_num(&row.gross_total),
+                    fmt_num(&row.returns),
+                    fmt_num(&net.to_string()),
                 ]
             })
             .collect();
@@ -162,11 +166,15 @@ impl SalesReportPdfPort for SalesReportPdfGenerator {
                 messages::text("sales.invoices.reports.totalLabel"),
                 fmt_num(&totals.2.to_string())
             ),
-            format!("{}: $0.00", messages::text("sales.invoices.reports.returns")),
+            format!(
+                "{}: ${}",
+                messages::text("sales.invoices.reports.returns"),
+                fmt_num(&totals.3.to_string())
+            ),
             format!(
                 "{}: ${}",
                 messages::text("sales.invoices.reports.netTotal"),
-                fmt_num(&totals.2.to_string())
+                fmt_num(&totals.4.to_string())
             ),
         ];
         let sub = subtitle(&filter.date_from, &filter.date_to, &filter.limit);

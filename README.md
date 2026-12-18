@@ -46,9 +46,10 @@ Project rules:
 | Build | Cargo |
 | Database | PostgreSQL 16 |
 | Security | JWT HS256 (`jsonwebtoken`), custom guards and permissions |
+| File storage | `laravel::storage` disk `uploads` (local or S3-compatible MinIO) |
 | Reporting | Custom PDF/XLSX (`src/shared/infrastructure/report`) |
 | Testing | `#[laravel::test]` + PostgreSQL |
-| Local runtime | Docker Compose (`parsun-api-rust` + `parsun-rust-postgres`) |
+| Local runtime | Docker Compose (`parsun-api-rust` + `parsun-rust-postgres` + `parsun-rust-minio`) |
 
 ## Local runtime
 
@@ -70,6 +71,23 @@ Services:
 
 - `api` / container `parsun-api-rust`: `Dockerfile.dev`, hot reload with `cargo watch -x run`, host port `8082`.
 - `postgres` / container `parsun-rust-postgres`: PostgreSQL 16, database `parsun`, host port `5433`.
+- `minio` / container `parsun-rust-minio`: MinIO image built by `Dockerfile.minio`, host ports `9002` (S3 API) and `9003` (console), volume `minio_data`.
+- `minio-init` / container `parsun-rust-minio-init`: one-shot job that creates the `parsun-files` bucket before the API starts.
+
+## File storage
+
+Uploads use the `uploads` disk configured in `src/config/filesystems.rs` and accessed through `src/shared/infrastructure/storage.rs`. The configuration follows the same storage variables as the Spring API:
+
+| Variable | Purpose | Compose default |
+| --- | --- | --- |
+| `STORAGE_TYPE` | `local` or `s3` (MinIO/S3-compatible) | `s3` |
+| `STORAGE_LOCAL_PATH` | Local disk root when `STORAGE_TYPE=local` | `./uploads` |
+| `STORAGE_S3_ENDPOINT` | S3 API endpoint | `http://minio:9000` |
+| `STORAGE_S3_ACCESS_KEY` / `STORAGE_S3_SECRET_KEY` | S3 credentials | `minioadmin` / `minioadmin` |
+| `STORAGE_S3_BUCKET` | Bucket name | `parsun-files` |
+| `STORAGE_S3_REGION` | S3 region | `us-east-1` |
+
+Files are stored under `products/`, `company/`, `users/` and other prefixed paths. `GET /api/files/{*path}` serves product files publicly (needed by portal `<img>` elements) and requires `CATALOG_PRODUCTS_VIEW_DETAIL` for any other prefix; `users/` and `company/` paths always return `404` because those identity assets are served by their dedicated authenticated endpoints.
 
 The API container connects to the external network `parsun-api_parsun-network` with alias `parsun-api-rust`, used by the frontends (app and portal).
 

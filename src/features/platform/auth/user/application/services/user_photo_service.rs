@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use uuid::Uuid;
 
 use crate::features::platform::auth::authorization::application::services::access_service;
@@ -15,10 +13,6 @@ fn repository() -> PostgresUserRepository {
     PostgresUserRepository::new()
 }
 
-fn base_path() -> PathBuf {
-    PathBuf::from("storage/app/private")
-}
-
 pub async fn read_photo(user_id: Uuid) -> laravel::Result<Vec<u8>> {
     let repo = repository();
     let user = repo
@@ -28,9 +22,9 @@ pub async fn read_photo(user_id: Uuid) -> laravel::Result<Vec<u8>> {
     let Some(path) = user.photo_path else {
         return Err(UserError::NotFound("Photo not found".into()).into());
     };
-    tokio::fs::read(base_path().join(path))
-        .await
-        .map_err(|_| UserError::NotFound("Photo not found".into()).into())
+    let disk = crate::shared::infrastructure::storage::uploads().map_err(UserError::from)?;
+    let bytes = disk.get(&path).await.map_err(|_| UserError::NotFound("Photo not found".into()))?;
+    Ok(bytes.to_vec())
 }
 
 async fn user_response(target_id: Uuid) -> laravel::Result<UserResponse> {
@@ -53,13 +47,10 @@ pub async fn upload_photo(target_id: Uuid, bytes: Vec<u8>) -> laravel::Result<Us
         return Err(UserError::Validation("Upload a PNG or JPEG image".into()).into());
     }
     let relative = format!("users/{target_id}.png");
-    let full_path = base_path().join(&relative);
-    if let Some(parent) = full_path.parent() {
-        let _ = tokio::fs::create_dir_all(parent).await;
-    }
-    tokio::fs::write(&full_path, &bytes)
+    let disk = crate::shared::infrastructure::storage::uploads().map_err(UserError::from)?;
+    disk.put(&relative, &bytes)
         .await
-        .map_err(|error| laravel::abort_with(500, error.to_string()))?;
+        .map_err(|error| UserError::Infrastructure(error.to_string()))?;
     let repo = repository();
     repo.update_photo(target_id, Some(&relative)).await?;
     user_response(target_id).await
@@ -73,7 +64,9 @@ pub async fn remove_photo(target_id: Uuid) -> laravel::Result<UserResponse> {
         .await?
         .ok_or_else(|| UserError::NotFound("User not found".into()))?;
     if let Some(path) = existing.photo_path {
-        let _ = tokio::fs::remove_file(base_path().join(path)).await;
+        if let Ok(disk) = crate::shared::infrastructure::storage::uploads() {
+            let _ = disk.delete(&path).await;
+        }
     }
     repo.update_photo(target_id, None).await?;
     user_response(target_id).await

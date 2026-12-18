@@ -26,6 +26,7 @@ pub struct SupplierPayment {
     pub verified_by: Option<Uuid>,
     pub verified_by_name: Option<String>,
     pub verified_at: Option<String>,
+    pub voucher_path: Option<String>,
 }
 
 impl SupplierPayment {
@@ -41,6 +42,7 @@ impl SupplierPayment {
         created_by: Option<Uuid>,
         created_by_name: Option<String>,
         status: SupplierPaymentStatus,
+        voucher_path: Option<String>,
         now: String,
     ) -> FinanceResult<Self> {
         if amount <= Decimal::from(0) {
@@ -66,6 +68,7 @@ impl SupplierPayment {
             verified_by: None,
             verified_by_name: None,
             verified_at: None,
+            voucher_path,
         })
     }
 
@@ -146,6 +149,7 @@ impl SupplierPayment {
         verified_by: Option<Uuid>,
         verified_by_name: Option<String>,
         verified_at: Option<String>,
+        voucher_path: Option<String>,
     ) -> Self {
         Self {
             id,
@@ -167,6 +171,7 @@ impl SupplierPayment {
             verified_by,
             verified_by_name,
             verified_at,
+            voucher_path,
         }
     }
 }

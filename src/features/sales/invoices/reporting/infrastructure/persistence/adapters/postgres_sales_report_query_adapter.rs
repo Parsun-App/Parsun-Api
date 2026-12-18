@@ -34,6 +34,7 @@ struct TopProductRowDb {
     quantity: String,
     returned_quantity: String,
     gross_total: String,
+    returns: String,
 }
 
 #[derive(Debug, db::FromRow)]
@@ -176,9 +177,11 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
         let rows: Vec<TopProductRowDb> = db::query!(
             "WITH ranked AS (
                  SELECT il.product_id, p.code AS code, p.name AS name,
+                        COUNT(DISTINCT i.id)::text AS invoice_count,
                         COALESCE(SUM(il.quantity), 0) AS quantity_value,
                         COALESCE(SUM(il.returned_quantity), 0) AS returned_value,
-                        COALESCE(SUM(il.quantity * il.unit_price), 0) AS gross_total_value
+                        COALESCE(SUM(il.quantity * il.unit_price), 0) AS gross_total_value,
+                        COALESCE(SUM(il.returned_quantity * il.unit_price), 0) AS returns_value
                  FROM invoice_lines il
                  JOIN invoices i ON i.id = il.invoice_id
                  JOIN products p ON p.id = il.product_id
@@ -189,20 +192,21 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                  GROUP BY il.product_id, p.code, p.name
                  ORDER BY gross_total_value DESC, p.name ASC
                  LIMIT {limit}
+             ),
+             stock AS (
+                 SELECT ws.product_id, COALESCE(SUM(ws.quantity), 0) AS quantity_value
+                 FROM warehouse_stock ws
+                 WHERE ws.product_id IN (SELECT product_id FROM ranked)
+                 GROUP BY ws.product_id
              )
-             SELECT r.code, r.name,
-                    (SELECT COUNT(DISTINCT il.invoice_id)::text
-                     FROM invoice_lines il
-                     JOIN invoices i ON i.id = il.invoice_id
-                     WHERE il.product_id = r.product_id
-                       AND i.status NOT IN ('CANCELLED', 'DRAFT')
-                       AND ({date_from}::text IS NULL OR i.issue_date >= {date_from}::date)
-                       AND ({date_to}::text IS NULL OR i.issue_date <= {date_to}::date)) AS invoice_count,
-                    COALESCE((SELECT SUM(ws.quantity) FROM warehouse_stock ws WHERE ws.product_id = r.product_id), 0)::text AS stock_quantity,
+             SELECT r.code, r.name, r.invoice_count,
+                    COALESCE(s.quantity_value, 0)::text AS stock_quantity,
                     r.quantity_value::text AS quantity,
                     r.returned_value::text AS returned_quantity,
-                    r.gross_total_value::text AS gross_total
+                    r.gross_total_value::text AS gross_total,
+                    r.returns_value::text AS returns
              FROM ranked r
+             LEFT JOIN stock s ON s.product_id = r.product_id
              ORDER BY r.gross_total_value DESC, r.name ASC"
         ).select_as::<TopProductRowDb>().await?;
         Ok(rows
@@ -215,6 +219,7 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                 quantity: row.quantity,
                 returned_quantity: row.returned_quantity,
                 gross_total: row.gross_total,
+                returns: row.returns,
             })
             .collect())
     }

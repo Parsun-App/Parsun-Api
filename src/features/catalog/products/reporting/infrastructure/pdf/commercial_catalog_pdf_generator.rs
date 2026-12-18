@@ -251,7 +251,26 @@ fn decode_image(bytes: &[u8]) -> Option<CatalogImage> {
             data: bytes.to_vec(),
         });
     }
-    let (width, height, rgb, alpha) = pdf::decode_png(bytes)?;
+    if let Some((width, height, rgb, alpha)) = pdf::decode_png(bytes) {
+        return Some(CatalogImage::Png {
+            width,
+            height,
+            rgb: pdf::compress(&rgb),
+            alpha: pdf::compress(&alpha),
+        });
+    }
+    decode_with_image_crate(bytes)
+}
+
+fn decode_with_image_crate(bytes: &[u8]) -> Option<CatalogImage> {
+    let image = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (width, height) = image.dimensions();
+    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+    let mut alpha = Vec::with_capacity((width * height) as usize);
+    for pixel in image.pixels() {
+        rgb.extend_from_slice(&pixel.0[0..3]);
+        alpha.push(pixel.0[3]);
+    }
     Some(CatalogImage::Png {
         width,
         height,
@@ -470,8 +489,13 @@ impl CatalogPdf {
             .push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
         let mut image_ids: Vec<(String, u32)> = Vec::with_capacity(self.images.len());
-        for (index, (name, _)) in self.images.iter().enumerate() {
-            image_ids.push((name.clone(), image_base_id + index as u32));
+        let mut next_image_id = image_base_id;
+        for (name, image) in &self.images {
+            image_ids.push((name.clone(), next_image_id));
+            next_image_id += match image {
+                CatalogImage::Png { .. } => 2,
+                CatalogImage::Jpeg { .. } => 1,
+            };
         }
 
         let page_streams: Vec<&[u8]> = self.pages.iter().map(|page| page.stream.as_bytes()).collect();

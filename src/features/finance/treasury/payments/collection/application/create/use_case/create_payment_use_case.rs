@@ -1,4 +1,5 @@
 use laravel::numeric::Decimal;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
@@ -6,10 +7,13 @@ use crate::features::finance::treasury::payments::collection::application::creat
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_response::PaymentResponse;
 use crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentMapper;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
+use crate::features::finance::treasury::payments::collection::domain::entity::payment_target::PaymentTarget;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_number::PaymentNumber;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_source::PaymentSource;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_repository_adapter::PaymentRepositoryAdapter;
+use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_target_repository_adapter::PaymentTargetRepositoryAdapter;
+use crate::features::finance::treasury::shared::payment_voucher::resolve_payment_voucher;
 use crate::features::finance::treasury::shared::utils::{current_timestamp, current_year, require_positive_amount};
 
 pub struct CreatePaymentUseCase;
@@ -31,18 +35,58 @@ impl CreatePaymentUseCase {
         if !repository.customer_exists(customer_id).await? {
             return Err(FinanceError::Validation(format!("Customer not found: {customer_id}")));
         }
-        let target_invoice_id = request
-            .target_invoice_id
-            .ok_or_else(|| FinanceError::Validation("Target invoice is required".into()))?;
-        let invoice = repository
-            .invoice_snapshot(target_invoice_id)
-            .await?
-            .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {target_invoice_id}")))?;
-        if invoice.customer_id != customer_id {
-            return Err(FinanceError::Validation(format!(
-                "Invoice does not belong to customer: {customer_id}"
-            )));
-        }
+        let amount = require_positive_amount(request.amount, "Amount")?;
+        let target_requests = request.targets.unwrap_or_default();
+        let mut target_plan = Vec::new();
+        let target_invoice_id = if target_requests.is_empty() {
+            let target_invoice_id = request
+                .target_invoice_id
+                .ok_or_else(|| FinanceError::Validation("Target invoice is required".into()))?;
+            let invoice = repository
+                .invoice_snapshot(target_invoice_id)
+                .await?
+                .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {target_invoice_id}")))?;
+            if invoice.customer_id != customer_id {
+                return Err(FinanceError::Validation(format!(
+                    "Invoice does not belong to customer: {customer_id}"
+                )));
+            }
+            target_invoice_id
+        } else {
+            let mut seen = HashSet::new();
+            let mut total = Decimal::from(0);
+            for target in target_requests {
+                let invoice_id = target
+                    .invoice_id
+                    .ok_or_else(|| FinanceError::Validation("Target invoice is required".into()))?;
+                if !seen.insert(invoice_id) {
+                    return Err(FinanceError::Validation(format!(
+                        "Duplicate target invoice: {invoice_id}"
+                    )));
+                }
+                let target_amount = require_positive_amount(target.amount, "Target amount")?;
+                let invoice = repository
+                    .invoice_snapshot(invoice_id)
+                    .await?
+                    .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {invoice_id}")))?;
+                if invoice.customer_id != customer_id {
+                    return Err(FinanceError::Validation(format!(
+                        "Invoice does not belong to customer: {customer_id}"
+                    )));
+                }
+                total = total + target_amount.clone();
+                target_plan.push((invoice_id, target_amount));
+            }
+            if total != amount {
+                return Err(FinanceError::Validation(
+                    "Target amounts must add up to the payment amount".into(),
+                ));
+            }
+            target_plan
+                .first()
+                .map(|(invoice_id, _)| *invoice_id)
+                .ok_or_else(|| FinanceError::Validation("At least one target invoice is required".into()))?
+        };
         let user_name = repository
             .find_actor_name(authenticated_user_id)
             .await?
@@ -52,7 +96,6 @@ impl CreatePaymentUseCase {
             .ok_or_else(|| FinanceError::Validation("Payment status is required".into()))?;
         let status = PaymentStatus::parse(&status_value)
             .ok_or_else(|| FinanceError::Validation(format!("Invalid payment status: {status_value}")))?;
-        let amount = require_positive_amount(request.amount, "Amount")?;
         if status == PaymentStatus::Refund {
             let refundable = repository.get_refundable_amount(customer_id).await?;
             if refundable <= Decimal::from(0) {
@@ -68,7 +111,14 @@ impl CreatePaymentUseCase {
         }
         let payment_date = request
             .payment_date
+            .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let voucher_path = resolve_payment_voucher(
+            request.reference_number.as_deref(),
+            &request.justificante,
+            request.voucher_path,
+        )
+        .await?;
         let year = current_year().await?;
         let sequence = repository.get_next_sequence_for_year(year).await?;
         let payment_number = PaymentNumber::of(year, sequence).value();
@@ -86,10 +136,25 @@ impl CreatePaymentUseCase {
             Some(user_name),
             status,
             Some(target_invoice_id),
-            request.voucher_path,
-            now,
+            voucher_path,
+            now.clone(),
         )?;
         let saved = repository.save(&payment).await?;
+        if !target_plan.is_empty() {
+            let targets = target_plan
+                .into_iter()
+                .map(|(invoice_id, target_amount)| {
+                    PaymentTarget::create(saved.id, invoice_id, target_amount, now.clone())
+                })
+                .collect::<FinanceResult<Vec<_>>>()?;
+            if let Err(error) = PaymentTargetRepositoryAdapter::new()
+                .insert_many(&targets)
+                .await
+            {
+                let _ = repository.delete_by_id(saved.id).await;
+                return Err(error);
+            }
+        }
         Ok(PaymentMapper::to_response(&saved))
     }
 }

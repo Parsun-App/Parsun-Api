@@ -103,6 +103,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("reference_number").length(100).nullable();
             table.date("payment_date");
             table.string("notes").length(1000).nullable();
+            table.string("voucher_path").length(500).nullable();
             table.string("status").length(20).default("PENDING");
             table.decimal("applied_amount", 15, 2).default("0.00");
             table.uuid("created_by").nullable();

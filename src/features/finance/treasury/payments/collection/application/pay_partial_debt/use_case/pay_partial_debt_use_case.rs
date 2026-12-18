@@ -12,6 +12,7 @@ use crate::features::finance::treasury::payments::collection::application::pay_p
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_source::PaymentSource;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_allocation_repository_adapter::PaymentAllocationRepositoryAdapter;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_repository_adapter::PaymentRepositoryAdapter;
+use crate::features::finance::treasury::shared::payment_voucher::resolve_payment_voucher;
 use crate::features::finance::treasury::shared::utils::require_positive_amount;
 
 pub struct PayPartialDebtUseCase;
@@ -53,7 +54,7 @@ impl PayPartialDebtUseCase {
             ));
         }
         let (remaining_balances, allocated_by_invoice) =
-            load_remaining_balances(&repository, &allocations, customer_id).await?;
+            load_remaining_balances(&repository, customer_id).await?;
         if remaining_balances.is_empty() {
             return Err(FinanceError::Validation(format!(
                 "Customer has no unpaid invoices: {customer_id}"
@@ -70,7 +71,20 @@ impl PayPartialDebtUseCase {
         }
         let payment_date = request
             .payment_date
+            .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let voucher_path = resolve_payment_voucher(
+            request.reference_number.as_deref(),
+            &request.justificante,
+            None,
+        )
+        .await?;
+        let custom_notes = request
+            .notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
         if balance_used > Decimal::from(0) {
             repository
                 .consume_customer_balance(
@@ -96,7 +110,10 @@ impl PayPartialDebtUseCase {
             user_id,
             user_name,
             PaymentSource::PaymentMethod,
-            "Pago parcial de deuda del cliente".to_owned(),
+            custom_notes
+                .clone()
+                .unwrap_or_else(|| "Pago parcial de deuda del cliente".to_owned()),
+            voucher_path.clone(),
         )
         .await?;
         let remaining_after_cash = subtract_balances(&remaining_balances, payment_amount.clone());
@@ -113,7 +130,9 @@ impl PayPartialDebtUseCase {
             user_id,
             user_name,
             PaymentSource::CustomerBalance,
-            "Pago con saldo a favor - Pago parcial de deuda".to_owned(),
+            custom_notes
+                .unwrap_or_else(|| "Pago con saldo a favor - Pago parcial de deuda".to_owned()),
+            voucher_path,
         )
         .await?;
         if cash_allocated != payment_amount || balance_allocated != balance_used {

@@ -15,4 +15,9 @@ pub struct PendingPaymentResponse {
     pub payment_date: Option<String>,
     pub created_at: Option<String>,
     pub invoice_number: Option<String>,
+    pub invoice_count: i64,
+    pub reference_number: Option<String>,
+    pub notes: Option<String>,
+    pub voucher_url: Option<String>,
+    pub created_by_name: Option<String>,
 }

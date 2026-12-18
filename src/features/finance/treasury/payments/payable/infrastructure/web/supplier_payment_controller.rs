@@ -20,7 +20,7 @@ use crate::shared::infrastructure::security::JwtUser;
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
-    Json(request): Json<CreateSupplierPaymentRequest>,
+    Valid(request): Valid<CreateSupplierPaymentRequest>,
 ) -> laravel::Result<Created<SupplierPaymentResponse>> {
     let response = RegisterSupplierPaymentUseCase::new()
         .execute(request, Some(user.id), &user.email)
@@ -32,7 +32,7 @@ pub async fn create(
 pub async fn pay_purchase(
     Authenticated(user): Authenticated<JwtUser>,
     Params(purchase_id): Params<String>,
-    Json(request): Json<PayPurchaseRequest>,
+    Valid(request): Valid<PayPurchaseRequest>,
 ) -> laravel::Result<Json<SupplierPaymentResponse>> {
     let purchase_id = parse_uuid(&purchase_id).map_err(FinanceError::into_http)?;
     let response = PayPurchaseUseCase::new()
@@ -45,7 +45,7 @@ pub async fn pay_purchase(
 pub async fn pay_all(
     Authenticated(user): Authenticated<JwtUser>,
     Params(supplier_id): Params<String>,
-    Json(request): Json<PaySupplierDebtRequest>,
+    Valid(request): Valid<PaySupplierDebtRequest>,
 ) -> laravel::Result<Json<SupplierPaymentResponse>> {
     let supplier_id = parse_uuid(&supplier_id).map_err(FinanceError::into_http)?;
     let response = PaySupplierDebtUseCase::new()
@@ -58,7 +58,7 @@ pub async fn pay_all(
 pub async fn pay_partial(
     Authenticated(user): Authenticated<JwtUser>,
     Params(supplier_id): Params<String>,
-    Json(request): Json<PaySupplierDebtRequest>,
+    Valid(request): Valid<PaySupplierDebtRequest>,
 ) -> laravel::Result<Json<SupplierPaymentResponse>> {
     let supplier_id = parse_uuid(&supplier_id).map_err(FinanceError::into_http)?;
     let response = PaySupplierDebtUseCase::new()

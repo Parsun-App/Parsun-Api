@@ -32,6 +32,7 @@ pub fn create() -> Application {
 fn api_routes(route: &mut Router) {
     route.middleware(SetLocale).group(|route| {
         route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+        route.get("/files/{*path}", crate::shared::infrastructure::web::file_controller::show);
 
         routes::public_routes(route);
 

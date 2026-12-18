@@ -5,7 +5,7 @@ use uuid::Uuid;
 use crate::features::finance::treasury::receivables::application::customer_debt::use_case::customer_debt_action::CustomerDebtAction;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_list_response::CustomerDebtListResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_summary_response::CustomerDebtSummaryResponse;
-use crate::features::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::CustomerInvoiceDebtResponse;
+use crate::features::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::{CustomerInvoiceDebtResponse, PendingPaymentSummaryResponse};
 use crate::features::finance::treasury::receivables::application::dto::response::pending_payment_response::PendingPaymentResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
 use crate::features::finance::treasury::receivables::application::ports::out::model::accounts_receivable_row::AccountsReceivableRow;
@@ -74,7 +74,7 @@ impl ReceivablesRepositoryAdapter {
             .unwrap_or(0);
         let pending_validation: Decimal = connection
             .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.status = 'PENDING_APPROVAL'".to_string(),
+                "SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.status = 'PENDING'".to_string(),
             ))
             .scalar::<Decimal>()
             .await?
@@ -170,7 +170,7 @@ impl ReceivablesRepositoryAdapter {
              ) d ON d.customer_id = c.id
              LEFT JOIN (
                 SELECT customer_id, SUM(amount) AS pending_amount
-                FROM payments WHERE status IN ('PENDING_APPROVAL', 'DRAFT')
+                FROM payments WHERE status = 'PENDING'
                 GROUP BY customer_id
              ) pending ON pending.customer_id = c.id
              WHERE ($1::text IS NULL OR c.legal_name ILIKE $1 OR c.rif ILIKE $1)",
@@ -317,6 +317,24 @@ impl ReceivablesRepositoryAdapter {
             .map(|row| row.balance.clone())
             .unwrap_or_else(|| Decimal::from(0));
         let available_credit = available_debt.clone() + customer_balance.clone();
+        #[derive(Debug, db::FromRow)]
+        struct PendingRow {
+            pending_amount: Decimal,
+            pending_count: i64,
+        }
+        let pending: PendingRow = connection
+            .query(AssertSqlSafe(
+                "SELECT COALESCE(SUM(amount), 0) AS pending_amount, COUNT(*) AS pending_count
+                 FROM payments WHERE customer_id = $1 AND status = 'PENDING'"
+                    .to_string(),
+            ))
+            .bind(customer_id)
+            .select_one_as()
+            .await?
+            .unwrap_or(PendingRow {
+                pending_amount: Decimal::from(0),
+                pending_count: 0,
+            });
         Ok(CustomerDebtSummaryResponse {
             customer_id,
             customer_name: profile.as_ref().map(|row| row.legal_name.clone()),
@@ -324,13 +342,13 @@ impl ReceivablesRepositoryAdapter {
             customer_phone: profile.as_ref().and_then(|row| row.phone.clone()),
             customer_email: profile.as_ref().and_then(|row| row.email.clone()),
             total_debt: to_f64(&total_debt),
-            pending_payments_amount: 0.0,
+            pending_payments_amount: to_f64(&pending.pending_amount),
             available_debt: to_f64(&available_debt),
             credit_limit: to_f64(&credit_limit),
             available_credit: to_f64(&available_credit),
             customer_balance: to_f64(&customer_balance),
             invoices_with_debt: debt.invoice_count,
-            pending_payments_count: 0,
+            pending_payments_count: pending.pending_count,
         })
     }
 
@@ -348,7 +366,9 @@ impl ReceivablesRepositoryAdapter {
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
         let status_value = status.filter(|value| !value.trim().is_empty());
-        let mut where_cond = String::from("b.status NOT IN ('CANCELLED', 'DRAFT') AND b.status <> 'FULLY_RETURNED'");
+        let mut where_cond = String::from(
+            "b.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND b.status <> 'FULLY_RETURNED'",
+        );
         match status_value.as_deref() {
             Some("RETURNED") => {
                 where_cond = String::from("b.status = 'FULLY_RETURNED'");
@@ -381,7 +401,9 @@ impl ReceivablesRepositoryAdapter {
                     i.subtotal, COALESCE(i.returned_total, 0) AS returned_total,
                     COALESCE(pa_sum.total_paid, 0) AS total_paid,
                     COALESCE(cn_sum.credit_applied, 0) AS credit_applied,
-                    COALESCE(dn_sum.debit_applied, 0) AS debit_applied
+                    COALESCE(dn_sum.debit_applied, 0) AS debit_applied,
+                    i.created_by, i.created_by_name,
+                    COALESCE(il_sum.line_count, 0) AS line_count
                 FROM invoices i
                 LEFT JOIN LATERAL (
                     SELECT SUM(pa.allocated_amount) AS total_paid
@@ -395,6 +417,10 @@ impl ReceivablesRepositoryAdapter {
                     SELECT SUM(dn.amount) AS debit_applied
                     FROM debit_notes dn WHERE dn.invoice_id = i.id
                 ) dn_sum ON true
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) AS line_count
+                    FROM invoice_lines il WHERE il.invoice_id = i.id
+                ) il_sum ON true
                 WHERE i.customer_id = $1
              ),
              base AS (
@@ -413,23 +439,56 @@ impl ReceivablesRepositoryAdapter {
                 ORDER BY b.created_at DESC
                 LIMIT $3 OFFSET $4
              )
-             SELECT p.id, p.invoice_number, p.status,
-                to_char(p.due_date, 'YYYY-MM-DD') AS due_date,
-                to_char(p.created_at, 'YYYY-MM-DD') AS invoice_date,
-                p.subtotal, p.returned_total, p.total_paid, p.credit_applied, p.debit_applied,
-                p.total, p.balance,
-                p_all.payment_id AS pending_payment_id,
-                p_all.payment_status AS pending_payment_status,
-                p.total_count
-             FROM page p
-             LEFT JOIN (
-                SELECT DISTINCT ON (pa2.invoice_id) pa2.invoice_id, pa2.payment_id, 'APPLIED' AS payment_status
-                FROM payment_allocations pa2
-                JOIN payments p2 ON p2.id = pa2.payment_id
-                WHERE p2.status = 'APPLIED' AND pa2.invoice_id IN (SELECT id FROM page)
-                ORDER BY pa2.invoice_id
-             ) p_all ON p_all.invoice_id = p.id
-             ORDER BY p.created_at DESC"
+             SELECT pg.id, pg.invoice_number, pg.status,
+                to_char(pg.due_date, 'YYYY-MM-DD') AS due_date,
+                to_char(pg.created_at, 'YYYY-MM-DD') AS invoice_date,
+                pg.subtotal, pg.returned_total, pg.total_paid, pg.credit_applied, pg.debit_applied,
+                pg.total, pg.balance,
+                GREATEST(pg.balance - COALESCE(pend_sum.pending_amount, 0), 0) AS real_balance,
+                pend.id AS pending_payment_id,
+                pend.status AS pending_payment_status,
+                pend.amount AS pending_payment_amount,
+                pend.registered_at AS pending_payment_registered_at,
+                pg.created_by AS merchant_id,
+                pg.created_by_name AS merchant_name,
+                pg.line_count,
+                pg.total_count
+             FROM page pg
+             LEFT JOIN LATERAL (
+                SELECT COALESCE(SUM(x.amount), 0) AS pending_amount
+                FROM (
+                    SELECT pt.amount
+                    FROM payment_targets pt
+                    JOIN payments pp ON pp.id = pt.payment_id
+                    WHERE pt.invoice_id = pg.id AND pp.status = 'PENDING'
+                    UNION ALL
+                    SELECT pp.amount
+                    FROM payments pp
+                    WHERE pp.target_invoice_id = pg.id AND pp.status = 'PENDING'
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = pp.id)
+                ) x
+             ) pend_sum ON true
+             LEFT JOIN LATERAL (
+                SELECT x.id, x.amount, x.status, x.registered_at
+                FROM (
+                    SELECT pt.payment_id AS id, pt.amount, pp.status,
+                        to_char(pp.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS registered_at,
+                        pp.created_at AS sort_created
+                    FROM payment_targets pt
+                    JOIN payments pp ON pp.id = pt.payment_id
+                    WHERE pt.invoice_id = pg.id AND pp.status = 'PENDING'
+                    UNION ALL
+                    SELECT pp.id AS id, pp.amount, pp.status,
+                        to_char(pp.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS registered_at,
+                        pp.created_at AS sort_created
+                    FROM payments pp
+                    WHERE pp.target_invoice_id = pg.id AND pp.status = 'PENDING'
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = pp.id)
+                ) x
+                ORDER BY x.sort_created DESC, x.id DESC
+                LIMIT 1
+             ) pend ON true
+             ORDER BY pg.created_at DESC"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -445,8 +504,14 @@ impl ReceivablesRepositoryAdapter {
             debit_applied: Decimal,
             total: Decimal,
             balance: Decimal,
+            real_balance: Decimal,
             pending_payment_id: Option<Uuid>,
             pending_payment_status: Option<String>,
+            pending_payment_amount: Option<Decimal>,
+            pending_payment_registered_at: Option<String>,
+            merchant_id: Option<Uuid>,
+            merchant_name: Option<String>,
+            line_count: i64,
             total_count: i64,
         }
         let offset = page * size;
@@ -474,21 +539,53 @@ impl ReceivablesRepositoryAdapter {
         };
         let content = rows
             .into_iter()
-            .map(|row| CustomerInvoiceDebtResponse {
-                invoice_id: row.id,
-                invoice_number: row.invoice_number,
-                status: row.status,
-                invoice_date: row.invoice_date,
-                due_date: row.due_date,
-                subtotal: to_f64(&row.subtotal),
-                returned_total: to_f64(&row.returned_total),
-                total_paid: to_f64(&row.total_paid),
-                credit_applied: to_f64(&row.credit_applied),
-                debit_applied: to_f64(&row.debit_applied),
-                total: to_f64(&row.total),
-                balance: to_f64(&row.balance),
-                pending_payment_id: row.pending_payment_id,
-                pending_payment_status: row.pending_payment_status,
+            .map(|row| {
+                let real_balance = to_f64(&row.real_balance);
+                let pending_status = row.pending_payment_status.clone();
+                let display_status = if row.pending_payment_id.is_some() {
+                    if real_balance <= 0.0 {
+                        "PENDING_APPROVAL".to_string()
+                    } else {
+                        "PARTIAL_PENDING_APPROVAL".to_string()
+                    }
+                } else {
+                    row.status.clone()
+                };
+                let pending_payment = row.pending_payment_id.map(|id| PendingPaymentSummaryResponse {
+                    id,
+                    amount: row
+                        .pending_payment_amount
+                        .as_ref()
+                        .map(to_f64)
+                        .unwrap_or(0.0),
+                    status: pending_status
+                        .clone()
+                        .unwrap_or_else(|| "PENDING".to_string()),
+                    registered_at: row.pending_payment_registered_at.clone().unwrap_or_default(),
+                });
+                CustomerInvoiceDebtResponse {
+                    invoice_id: row.id,
+                    invoice_number: row.invoice_number,
+                    status: row.status,
+                    display_status,
+                    invoice_date: row.invoice_date,
+                    due_date: row.due_date,
+                    subtotal: to_f64(&row.subtotal),
+                    returned_total: to_f64(&row.returned_total),
+                    total_paid: to_f64(&row.total_paid),
+                    credit_applied: to_f64(&row.credit_applied),
+                    debit_applied: to_f64(&row.debit_applied),
+                    total: to_f64(&row.total),
+                    balance: to_f64(&row.balance),
+                    real_balance,
+                    pending_payment,
+                    pending_payment_id: row.pending_payment_id,
+                    pending_payment_status: pending_status,
+                    merchant_id: row.merchant_id,
+                    merchant_name: row.merchant_name,
+                    line_count: row.line_count,
+                    has_delivery_file: None,
+                }
             })
             .collect();
         Ok(PageResponse::new(content, total, size, page))
@@ -500,7 +597,7 @@ impl ReceivablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(None, None, search, page, size).await
+        self.find_payments(None, None, None, search, page, size).await
     }
 
     pub async fn find_customer_payment_history(
@@ -510,7 +607,17 @@ impl ReceivablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(Some(customer_id), invoice_id, None, page, size)
+        self.find_payments(Some(customer_id), invoice_id, None, None, page, size)
+            .await
+    }
+
+    pub async fn find_pending_payments(
+        &self,
+        search: Option<String>,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        self.find_payments(None, None, Some("PENDING"), search, page, size)
             .await
     }
 
@@ -518,6 +625,7 @@ impl ReceivablesRepositoryAdapter {
         &self,
         customer_id: Option<Uuid>,
         invoice_id: Option<Uuid>,
+        status: Option<&str>,
         search: Option<String>,
         page: i64,
         size: i64,
@@ -527,39 +635,63 @@ impl ReceivablesRepositoryAdapter {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
+        let status_value = status.map(|value| value.to_owned());
         let where_sql = "WHERE ($1::uuid IS NULL OR p.customer_id = $1)
             AND ($2::uuid IS NULL OR EXISTS (
                 SELECT 1 FROM payment_allocations pa3
                 WHERE pa3.payment_id = p.id AND pa3.invoice_id = $2
+            ) OR EXISTS (
+                SELECT 1 FROM payment_targets pt3
+                WHERE pt3.payment_id = p.id AND pt3.invoice_id = $2
             ))
-            AND ($3::text IS NULL OR p.payment_number ILIKE $3 OR c.legal_name ILIKE $3 OR i.invoice_number ILIKE $3)";
+            AND ($3::text IS NULL OR p.payment_number ILIKE $3 OR c.legal_name ILIKE $3 OR EXISTS (
+                SELECT 1 FROM invoices i WHERE i.invoice_number ILIKE $3 AND (
+                    i.id = p.target_invoice_id
+                    OR EXISTS (SELECT 1 FROM payment_allocations pa4 WHERE pa4.payment_id = p.id AND pa4.invoice_id = i.id)
+                    OR EXISTS (SELECT 1 FROM payment_targets pt4 WHERE pt4.payment_id = p.id AND pt4.invoice_id = i.id)
+                )
+            ))
+            AND ($4::text IS NULL OR p.status = $4)";
         let connection = db::default_connection()?;
         let count_sql = format!(
-            "SELECT COUNT(DISTINCT p.id) FROM payments p
-             JOIN customers c ON c.id = p.customer_id
-             LEFT JOIN payment_allocations pa ON pa.payment_id = p.id
-             LEFT JOIN invoices i ON i.id = pa.invoice_id {where_sql}"
+            "SELECT COUNT(*) FROM payments p
+             JOIN customers c ON c.id = p.customer_id {where_sql}"
         );
         let total: i64 = connection
             .query(AssertSqlSafe(count_sql))
             .bind(customer_id)
             .bind(invoice_id)
             .bind(pattern.clone())
+            .bind(status_value.clone())
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
         let data_sql = format!(
-            "SELECT DISTINCT p.id, p.payment_number, p.customer_id, c.legal_name,
+            "SELECT p.id, p.payment_number, p.customer_id, c.legal_name,
                 p.amount, pm.name, p.status, p.source,
+                p.reference_number, p.notes, p.created_by_name, p.voucher_path,
                 to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
                 to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
-                i.invoice_number
+                inv.invoice_number, inv.invoice_count
              FROM payments p
              JOIN customers c ON c.id = p.customer_id
-             LEFT JOIN payment_allocations pa ON pa.payment_id = p.id
-             LEFT JOIN invoices i ON i.id = pa.invoice_id
              LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
-             {where_sql} ORDER BY created_at DESC LIMIT $4 OFFSET $5"
+             LEFT JOIN LATERAL (
+                SELECT COUNT(DISTINCT x.invoice_id)::bigint AS invoice_count,
+                    CASE WHEN COUNT(DISTINCT x.invoice_id) = 1
+                        THEN MIN(i.invoice_number) ELSE NULL END AS invoice_number
+                FROM (
+                    SELECT pt.invoice_id FROM payment_targets pt WHERE pt.payment_id = p.id
+                    UNION ALL
+                    SELECT pa.invoice_id FROM payment_allocations pa WHERE pa.payment_id = p.id
+                    UNION ALL
+                    SELECT p.target_invoice_id WHERE p.target_invoice_id IS NOT NULL
+                        AND NOT EXISTS (SELECT 1 FROM payment_targets pt2 WHERE pt2.payment_id = p.id)
+                        AND NOT EXISTS (SELECT 1 FROM payment_allocations pa2 WHERE pa2.payment_id = p.id)
+                ) x
+                LEFT JOIN invoices i ON i.id = x.invoice_id
+             ) inv ON true
+             {where_sql} ORDER BY p.created_at DESC LIMIT $5 OFFSET $6"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -571,9 +703,14 @@ impl ReceivablesRepositoryAdapter {
             name: Option<String>,
             status: String,
             source: String,
+            reference_number: Option<String>,
+            notes: Option<String>,
+            created_by_name: Option<String>,
+            voucher_path: Option<String>,
             payment_date: Option<String>,
             created_at: Option<String>,
             invoice_number: Option<String>,
+            invoice_count: i64,
         }
         let offset = page * size;
         let rows: Vec<Row> = connection
@@ -581,6 +718,7 @@ impl ReceivablesRepositoryAdapter {
             .bind(customer_id)
             .bind(invoice_id)
             .bind(pattern)
+            .bind(status_value)
             .bind(size)
             .bind(offset)
             .select_as()
@@ -599,6 +737,11 @@ impl ReceivablesRepositoryAdapter {
                 payment_date: row.payment_date,
                 created_at: row.created_at,
                 invoice_number: row.invoice_number,
+                invoice_count: row.invoice_count,
+                reference_number: row.reference_number,
+                notes: row.notes,
+                voucher_url: row.voucher_path.map(|path| format!("/api/files/{path}")),
+                created_by_name: row.created_by_name,
             })
             .collect();
         Ok(PageResponse::new(content, total, size, page))

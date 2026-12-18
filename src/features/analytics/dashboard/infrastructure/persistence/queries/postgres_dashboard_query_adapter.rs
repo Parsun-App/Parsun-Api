@@ -81,6 +81,34 @@ impl PostgresDashboardQueryAdapter {
         Self
     }
 
+    async fn sum_collected(start: &str, end: &str) -> laravel::Result<f64> {
+        let sql = format!(
+            "SELECT COALESCE(SUM(CASE WHEN status = 'REFUND' THEN -amount ELSE amount END), 0)::float8
+             FROM payments
+             WHERE status IN ('APPLIED', 'REFUND')
+               AND payment_date >= ({start})::date AND payment_date < ({end})::date"
+        );
+        let total: Option<f64> = db::default_connection()?
+            .query(AssertSqlSafe(sql))
+            .scalar::<f64>()
+            .await?;
+        Ok(total.unwrap_or(0.0))
+    }
+
+    async fn sum_paid_expenses(start: &str, end: &str) -> laravel::Result<f64> {
+        let sql = format!(
+            "SELECT COALESCE(SUM(CASE WHEN status = 'REFUND' THEN -amount ELSE amount END), 0)::float8
+             FROM supplier_payments
+             WHERE status IN ('APPLIED', 'REFUND')
+               AND payment_date >= ({start})::date AND payment_date < ({end})::date"
+        );
+        let total: Option<f64> = db::default_connection()?
+            .query(AssertSqlSafe(sql))
+            .scalar::<f64>()
+            .await?;
+        Ok(total.unwrap_or(0.0))
+    }
+
     async fn sum_billing(start: &str, end: &str) -> laravel::Result<f64> {
         let sql = format!(
             "SELECT COALESCE(SUM(delta), 0)::float8 FROM (
@@ -96,30 +124,6 @@ impl PostgresDashboardQueryAdapter {
                 UNION ALL
                 SELECT dn.amount FROM debit_notes dn
                  WHERE dn.created_at >= {start} AND dn.created_at < {end}
-             ) t"
-        );
-        let total: Option<f64> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .scalar::<f64>()
-            .await?;
-        Ok(total.unwrap_or(0.0))
-    }
-
-    async fn sum_expenses(start: &str, end: &str) -> laravel::Result<f64> {
-        let sql = format!(
-            "SELECT COALESCE(SUM(delta), 0)::float8 FROM (
-                SELECT p.subtotal AS delta FROM purchases p
-                 WHERE p.status NOT IN ('CANCELLED', 'DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING')
-                   AND p.created_at >= {start} AND p.created_at < {end}
-                UNION ALL
-                SELECT -pr.total FROM purchase_returns pr
-                 WHERE pr.created_at >= {start} AND pr.created_at < {end}
-                UNION ALL
-                SELECT -pcn.amount FROM purchase_credit_notes pcn
-                 WHERE pcn.created_at >= {start} AND pcn.created_at < {end}
-                UNION ALL
-                SELECT pdn.amount FROM purchase_debit_notes pdn
-                 WHERE pdn.created_at >= {start} AND pdn.created_at < {end}
              ) t"
         );
         let total: Option<f64> = db::default_connection()?
@@ -238,16 +242,11 @@ impl PostgresDashboardQueryAdapter {
 
 impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
     async fn get_summary(&self) -> laravel::Result<DashboardSummaryResponse> {
-        let monthly_sales = Self::sum_billing(
-            "date_trunc('month', CURRENT_DATE)",
-            "date_trunc('month', CURRENT_DATE) + interval '1 month'",
-        )
-        .await?;
-        let monthly_expenses = Self::sum_expenses(
-            "date_trunc('month', CURRENT_DATE)",
-            "date_trunc('month', CURRENT_DATE) + interval '1 month'",
-        )
-        .await?;
+        let month_start = "date_trunc('month', CURRENT_DATE)";
+        let month_end = "date_trunc('month', CURRENT_DATE) + interval '1 month'";
+        let monthly_sales = Self::sum_billing(month_start, month_end).await?;
+        let monthly_collected = Self::sum_collected(month_start, month_end).await?;
+        let monthly_expenses = Self::sum_paid_expenses(month_start, month_end).await?;
         let pending_orders: i64 = db::query!("SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')")
             .scalar::<i64>()
             .await?
@@ -279,8 +278,9 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .unwrap_or(0);
         Ok(DashboardSummaryResponse {
             monthly_sales,
+            monthly_collected,
             monthly_expenses,
-            monthly_profit: monthly_sales - monthly_expenses,
+            monthly_profit: monthly_collected - monthly_expenses,
             pending_orders,
             pending_invoices,
             overdue_invoices,
@@ -300,8 +300,8 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
     async fn get_profit_summary(&self, period: &str) -> laravel::Result<ProfitSummaryResponse> {
         let normalized = normalize_period(Some(period));
         let (start, end) = profit_window(&normalized);
-        let billing = Self::sum_billing(start, end).await?;
-        let expenses = Self::sum_expenses(start, end).await?;
+        let billing = Self::sum_collected(start, end).await?;
+        let expenses = Self::sum_paid_expenses(start, end).await?;
         Ok(ProfitSummaryResponse {
             billing,
             expenses,

@@ -432,7 +432,7 @@ impl PayablesRepositoryAdapter {
             "SELECT sp.id, sp.payment_number, sp.supplier_id, s.legal_name,
                 sp.amount, COALESCE(sp.applied_amount, 0) AS applied_amount, pm.name,
                 sp.status, sp.source, sp.reference_number,
-                to_char(sp.payment_date, 'YYYY-MM-DD') AS payment_date, sp.notes,
+                to_char(sp.payment_date, 'YYYY-MM-DD') AS payment_date, sp.notes, sp.voucher_path,
                 to_char(sp.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                 sp.created_by_name,
                 (SELECT p.purchase_number FROM supplier_payment_allocations a
@@ -458,6 +458,7 @@ impl PayablesRepositoryAdapter {
             reference_number: Option<String>,
             payment_date: Option<String>,
             notes: Option<String>,
+            voucher_path: Option<String>,
             created_at: Option<String>,
             created_by_name: Option<String>,
             purchase_number: Option<String>,
@@ -486,6 +487,10 @@ impl PayablesRepositoryAdapter {
                 reference_number: row.reference_number,
                 payment_date: row.payment_date,
                 notes: row.notes,
+                voucher_url: row
+                    .voucher_path
+                    .as_ref()
+                    .map(|path| format!("/api/files/{path}")),
                 created_at: row.created_at,
                 created_by_name: row.created_by_name,
                 purchase_number: row.purchase_number,

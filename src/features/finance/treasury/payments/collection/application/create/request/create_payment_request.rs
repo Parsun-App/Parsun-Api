@@ -1,5 +1,15 @@
+use laravel::http::UploadedFile;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
+
+#[laravel::input]
+#[validate(anyone)]
+#[derive(Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentTargetRequest {
+    pub invoice_id: Option<Uuid>,
+    pub amount: Option<Decimal>,
+}
 
 #[laravel::input]
 #[validate(anyone)]
@@ -14,5 +24,7 @@ pub struct CreatePaymentRequest {
     pub payment_date: Option<String>,
     pub notes: Option<String>,
     pub target_invoice_id: Option<Uuid>,
+    pub targets: Option<Vec<PaymentTargetRequest>>,
     pub voucher_path: Option<String>,
+    pub justificante: Option<UploadedFile>,
 }

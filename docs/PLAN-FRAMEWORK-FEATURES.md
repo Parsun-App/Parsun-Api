@@ -317,12 +317,13 @@ Usar el cache del framework solo donde haya un cuello de botella medido, con inv
 
 Unificar el acceso a archivos locales detrás de un puerto/adaptador y permitir cambiar de disco (local/S3) por configuración, sin tocar dominio ni controladores.
 
-#### Estado actual
+#### Estado actual (implementado)
 
-- `FilesystemCompanyMediaStorage`: `storage/app/private/company/*.png`.
-- `local_product_file_storage_gateway_adapter.rs`: fotos/archivos de producto.
-- `user_photo_service.rs`: usa `tokio::fs` directamente (no está detrás de un puerto de storage; revisar y encapsular).
-- `file_storage_media_adapter.rs` (reporting de catálogo): lectura para PDF.
+- `src/config/filesystems.rs`: disco `uploads` configurado por `STORAGE_TYPE=local|s3`; en `s3` usa MinIO/S3 con `STORAGE_S3_*` (disco compatible sin feature extra del framework).
+- `src/shared/infrastructure/storage.rs`: punto único para resolver el disco y generar rutas únicas (`unique_path`).
+- `FilesystemCompanyMediaStorage`, `local_product_file_storage_gateway_adapter.rs`, `file_storage_media_adapter.rs` y `user_photo_service.rs` delegan en `laravel::storage` (local o MinIO).
+- `GET /api/files/{*path}` sirve archivos desde el disco `uploads`; productos son públicos para el portal y el resto exige `CATALOG_PRODUCTS_VIEW_DETAIL`; `users/` y `company/` quedan bloqueados (se sirven por sus endpoints autenticados).
+- `docker-compose.yml`: servicios `minio` y `minio-init` (bucket `parsun-files`, puertos 9002/9003).
 
 #### Diseño
 
@@ -348,7 +349,7 @@ Unificar el acceso a archivos locales detrás de un puerto/adaptador y permitir 
 ### 7.3 Criterios de aceptación (Fase 4)
 
 - [ ] Cache de permisos con invalidación demostrada por test (o decisión documentada de no cachear si no hay ganancia).
-- [ ] Acceso a archivos pasa por puerto/adaptador de framework, sin `tokio::fs` disperso en servicios de aplicación.
+- [x] Acceso a archivos pasa por el almacenamiento del framework, sin `tokio::fs` disperso en servicios de aplicación.
 - [ ] Cambiar `FILESYSTEM_DISK`/cache store no requiere cambios de dominio.
 - [ ] Tests de uploads, logos, fotos y reportes verdes.
 

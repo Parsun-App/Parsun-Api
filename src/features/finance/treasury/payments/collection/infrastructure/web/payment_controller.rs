@@ -28,7 +28,7 @@ use crate::shared::infrastructure::security::JwtUser;
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
-    Json(request): Json<CreatePaymentRequest>,
+    Valid(request): Valid<CreatePaymentRequest>,
 ) -> laravel::Result<Created<PaymentResponse>> {
     let response = CreatePaymentUseCase::new()
         .execute(request, user.id)
@@ -89,7 +89,7 @@ pub async fn reject(
 pub async fn pay_invoice(
     Authenticated(user): Authenticated<JwtUser>,
     Params(invoice_id): Params<String>,
-    Json(request): Json<PayInvoiceRequest>,
+    Valid(request): Valid<PayInvoiceRequest>,
 ) -> laravel::Result<Created<PaymentResultResponse>> {
     let invoice_id = parse_uuid(&invoice_id).map_err(FinanceError::into_http)?;
     let response = PayInvoiceUseCase::new()
@@ -102,7 +102,7 @@ pub async fn pay_invoice(
 pub async fn pay_all_customer_debt(
     Authenticated(user): Authenticated<JwtUser>,
     Params(customer_id): Params<String>,
-    Json(request): Json<PayCustomerDebtRequest>,
+    Valid(request): Valid<PayCustomerDebtRequest>,
 ) -> laravel::Result<Created<PaymentResultResponse>> {
     let customer_id = parse_uuid(&customer_id).map_err(FinanceError::into_http)?;
     let response = PayAllCustomerDebtUseCase::new()
@@ -115,7 +115,7 @@ pub async fn pay_all_customer_debt(
 pub async fn pay_partial_debt(
     Authenticated(user): Authenticated<JwtUser>,
     Params(customer_id): Params<String>,
-    Json(request): Json<PayPartialDebtRequest>,
+    Valid(request): Valid<PayPartialDebtRequest>,
 ) -> laravel::Result<Created<PaymentResultResponse>> {
     let customer_id = parse_uuid(&customer_id).map_err(FinanceError::into_http)?;
     let response = PayPartialDebtUseCase::new()

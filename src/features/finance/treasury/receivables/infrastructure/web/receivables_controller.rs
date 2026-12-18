@@ -13,6 +13,7 @@ use crate::features::finance::treasury::receivables::application::dto::response:
 use crate::features::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
 use crate::features::finance::treasury::receivables::application::payment_history::use_case::get_payment_history_use_case::{
     GetCustomerPaymentHistoryQuery, GetPaymentHistoryQuery, GetPaymentHistoryUseCase,
+    GetPendingPaymentsUseCase,
 };
 use crate::features::finance::treasury::receivables::application::summary::use_case::get_receivables_summary_use_case::GetReceivablesSummaryUseCase;
 use crate::shared::dto::PageResponse;
@@ -59,6 +60,17 @@ pub async fn get_customer_invoices(
     let id = parse_uuid(&id).map_err(FinanceError::into_http)?;
     let response = GetCustomerInvoicesUseCase::new()
         .execute(id, query)
+        .await
+        .map_err(FinanceError::into_http)?;
+    Ok(Json(response))
+}
+
+pub async fn get_pending_payments(
+    Authenticated(_user): Authenticated<JwtUser>,
+    Query(query): Query<GetPaymentHistoryQuery>,
+) -> laravel::Result<Json<PageResponse<PendingPaymentResponse>>> {
+    let response = GetPendingPaymentsUseCase::new()
+        .execute(query)
         .await
         .map_err(FinanceError::into_http)?;
     Ok(Json(response))

@@ -13,7 +13,7 @@ const SELECT_COLUMNS: &str = "id, payment_number, supplier_id, amount, payment_m
     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
     to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
     cancelled_reason, verified_by, verified_by_name,
-    to_char(verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at";
+    to_char(verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at, voucher_path";
 
 #[derive(Debug, db::FromRow)]
 struct SupplierPaymentRow {
@@ -36,6 +36,7 @@ struct SupplierPaymentRow {
     verified_by: Option<Uuid>,
     verified_by_name: Option<String>,
     verified_at: Option<String>,
+    voucher_path: Option<String>,
 }
 
 impl SupplierPaymentRow {
@@ -60,6 +61,7 @@ impl SupplierPaymentRow {
             self.verified_by,
             self.verified_by_name,
             self.verified_at,
+            self.voucher_path,
         )
     }
 }
@@ -76,9 +78,9 @@ impl SupplierPaymentRepositoryAdapter {
         let sql = format!(
             "INSERT INTO supplier_payments (id, payment_number, supplier_id, amount, payment_method_id, source,
                 reference_number, payment_date, notes, status, applied_amount, created_by, created_by_name,
-                created_at, updated_at, cancelled_reason, verified_by, verified_by_name, verified_at)
+                created_at, updated_at, cancelled_reason, verified_by, verified_by_name, verified_at, voucher_path)
              VALUES ($1, $2, $3, $4, $5, $6, $7, CAST($8 AS date), $9, $10, $11, $12, $13,
-                CAST($14 AS timestamp), CAST($15 AS timestamp), $16, $17, $18, CAST($19 AS timestamp))
+                CAST($14 AS timestamp), CAST($15 AS timestamp), $16, $17, $18, CAST($19 AS timestamp), $20)
              ON CONFLICT (id) DO UPDATE SET payment_number = EXCLUDED.payment_number,
                 supplier_id = EXCLUDED.supplier_id, amount = EXCLUDED.amount,
                 payment_method_id = EXCLUDED.payment_method_id, source = EXCLUDED.source,
@@ -86,7 +88,7 @@ impl SupplierPaymentRepositoryAdapter {
                 notes = EXCLUDED.notes, status = EXCLUDED.status, applied_amount = EXCLUDED.applied_amount,
                 updated_at = EXCLUDED.updated_at, cancelled_reason = EXCLUDED.cancelled_reason,
                 verified_by = EXCLUDED.verified_by, verified_by_name = EXCLUDED.verified_by_name,
-                verified_at = EXCLUDED.verified_at
+                verified_at = EXCLUDED.verified_at, voucher_path = EXCLUDED.voucher_path
              RETURNING {SELECT_COLUMNS}"
         );
         let row: Option<SupplierPaymentRow> = db::default_connection()?
@@ -110,10 +112,23 @@ impl SupplierPaymentRepositoryAdapter {
             .bind(payment.verified_by)
             .bind(payment.verified_by_name.clone())
             .bind(payment.verified_at.clone())
+            .bind(payment.voucher_path.clone())
             .insert_returning_as()
             .await?;
         row.map(SupplierPaymentRow::into_domain)
             .ok_or_else(|| FinanceError::Infrastructure("Unable to save supplier payment".into()))
+    }
+
+    pub async fn supplier_exists(&self, supplier_id: Uuid) -> FinanceResult<bool> {
+        let count: i64 = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM suppliers WHERE id = $1".to_string(),
+            ))
+            .bind(supplier_id)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        Ok(count > 0)
     }
 
     pub async fn find_by_id(&self, id: Uuid) -> FinanceResult<Option<SupplierPayment>> {
@@ -136,16 +151,17 @@ impl SupplierPaymentRepositoryAdapter {
     }
 
     pub async fn get_next_sequence_for_year(&self, year: i32) -> FinanceResult<i32> {
-        let count: i64 = db::default_connection()?
+        let max_sequence: i64 = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COUNT(*) FROM supplier_payments WHERE payment_date BETWEEN CAST($1 AS date) AND CAST($2 AS date)".to_string(),
+                "SELECT COALESCE(MAX(CAST(SPLIT_PART(payment_number, '-', 3) AS BIGINT)), 0)
+                 FROM supplier_payments WHERE payment_number LIKE $1"
+                    .to_string(),
             ))
-            .bind(format!("{year}-01-01"))
-            .bind(format!("{year}-12-31"))
+            .bind(format!("SPAY-{year}-%"))
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
-        Ok(count as i32 + 1)
+        Ok(max_sequence as i32 + 1)
     }
 
     pub async fn find_page_with_filters(

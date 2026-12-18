@@ -25,6 +25,11 @@ const ROUTES: &[RoutePermission] = &[
     ),
     RoutePermission::new(
         "GET",
+        "/api/receivables/payments/pending",
+        Some("FINANCE_TREASURY_RECEIVABLES_VIEW_DEBT"),
+    ),
+    RoutePermission::new(
+        "GET",
         "/api/receivables/payments/history",
         Some("FINANCE_TREASURY_RECEIVABLES_VIEW_DEBT"),
     ),

@@ -40,6 +40,7 @@ async fn admin_reads_dashboard_summary_and_report_endpoints(app: Application) {
     summary.assert_ok();
     let body = summary.json();
     assert!(body["monthlySales"].is_number());
+    assert!(body["monthlyCollected"].is_number());
     assert!(body["monthlyExpenses"].is_number());
     assert!(body["monthlyProfit"].is_number());
     assert!(body["pendingOrders"].is_number());

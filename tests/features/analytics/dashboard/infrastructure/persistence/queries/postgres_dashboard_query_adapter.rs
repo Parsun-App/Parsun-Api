@@ -7,8 +7,11 @@ async fn computes_summary_and_due_schedules_without_failing(_app: Application) {
     let adapter = PostgresDashboardQueryAdapter::new();
     let summary = adapter.get_summary().await.expect("summary");
     assert!(summary.monthly_sales >= 0.0);
+    assert!(summary.monthly_collected >= 0.0);
     assert!(summary.monthly_expenses >= 0.0);
-    assert!((summary.monthly_profit - (summary.monthly_sales - summary.monthly_expenses)).abs() < 0.001);
+    assert!(
+        (summary.monthly_profit - (summary.monthly_collected - summary.monthly_expenses)).abs() < 0.001
+    );
     assert!(summary.pending_invoices >= 0);
     assert!(summary.overdue_invoices >= 0);
     assert!(summary.low_stock_products >= 0);

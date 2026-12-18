@@ -48,3 +48,19 @@ impl GetPaymentHistoryUseCase {
             .await
     }
 }
+
+pub struct GetPendingPaymentsUseCase;
+
+impl GetPendingPaymentsUseCase {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub async fn execute(&self, query: GetPaymentHistoryQuery) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        let page = query.page.unwrap_or(0).max(0);
+        let size = query.size.unwrap_or(50).clamp(1, 500);
+        ReceivablesRepositoryAdapter::new()
+            .find_pending_payments(query.search, page, size)
+            .await
+    }
+}

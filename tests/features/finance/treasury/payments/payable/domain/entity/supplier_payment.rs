@@ -16,6 +16,7 @@ fn build(status: SupplierPaymentStatus) -> SupplierPayment {
         Some(Uuid::new_v4()),
         Some("Admin".into()),
         status,
+        None,
         "now".into(),
     )
     .unwrap()
@@ -35,6 +36,7 @@ fn create_rejects_non_positive_amount() {
             None,
             None,
             SupplierPaymentStatus::Pending,
+            None,
             "now".into()
         ),
         Err(FinanceError::Validation(_))

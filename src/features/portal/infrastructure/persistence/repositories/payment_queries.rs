@@ -208,7 +208,9 @@ pub async fn list_pending_payments(customer_id: Uuid, invoice_id: Option<Uuid>) 
     let sql = format!(
         "SELECT {PAYMENT_COLUMNS} FROM payments p LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
          WHERE p.customer_id = $1 AND p.status = 'PENDING'
-           AND ($2::uuid IS NULL OR p.target_invoice_id = $2)
+           AND ($2::uuid IS NULL OR p.target_invoice_id = $2 OR EXISTS (
+                SELECT 1 FROM payment_targets pt WHERE pt.payment_id = p.id AND pt.invoice_id = $2
+           ))
          ORDER BY p.created_at DESC"
     );
     let rows: Vec<PaymentRow> = connection
@@ -229,8 +231,12 @@ pub async fn unpaid_invoice_balances(customer_id: Uuid) -> Result<Vec<InvoiceBal
                     - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
                     + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
                     - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)
-                    - COALESCE((SELECT SUM(p.amount) FROM payments p
-                                WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id), 0),
+                    - (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
+                          JOIN payments p ON p.id = pt.payment_id
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(p.amount) FROM payments p
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id
+                            AND NOT EXISTS (SELECT 1 FROM payment_targets ptx WHERE ptx.payment_id = p.id)), 0)),
                     0
                 ) AS remaining_amount
          FROM invoices i

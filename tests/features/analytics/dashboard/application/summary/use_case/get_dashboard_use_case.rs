@@ -28,6 +28,7 @@ impl DashboardQueryGateway for FakeGateway {
     async fn get_summary(&self) -> laravel::Result<DashboardSummaryResponse> {
         Ok(DashboardSummaryResponse {
             monthly_sales: 100.0,
+            monthly_collected: 80.0,
             monthly_expenses: 40.0,
             monthly_profit: 60.0,
             pending_orders: 2,

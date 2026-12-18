@@ -28,6 +28,7 @@ fn maps_list_response_with_prices_and_flags() {
         Some(dec("4.25")),
     )
     .expect("product");
+    product.assign_photo("products/mapped.png".into());
     product.set_product_prices(vec![
         ProductPrice::create(Some(price_type), Some(dec("6.50")), Some(dec("20"))).expect("price"),
     ]);
