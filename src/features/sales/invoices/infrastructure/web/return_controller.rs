@@ -3,6 +3,8 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::return_controller_helpers::*;
+pub use crate::features::sales::invoices::application::dto::query::return_query::ListReturnsQuery;
 use crate::features::sales::invoices::application::returns::create::request::create_return_request::CreateReturnRequest;
 use crate::features::sales::invoices::application::returns::create::use_case::create_return_use_case::CreateReturnUseCase;
 use crate::features::sales::invoices::application::returns::delete::use_case::delete_return_use_case::DeleteReturnUseCase;
@@ -14,52 +16,6 @@ use crate::features::sales::invoices::domain::exceptions::ReturnError;
 use crate::features::sales::invoices::infrastructure::persistence::adapters::postgres_return_repository::PostgresReturnRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListReturnsQuery {
-    pub date_from: Option<String>,
-    pub date_to: Option<String>,
-    pub customer_id: Option<Uuid>,
-    pub search: Option<String>,
-    pub return_type: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-}
-
-fn to_http(error: ReturnError) -> laravel::Error {
-    let status = match &error {
-        ReturnError::NotFound(_) => 404,
-        ReturnError::InvalidState(_) => 409,
-        ReturnError::Validation(_) => 400,
-        ReturnError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            ReturnError::Validation(format!("Invalid return id: {raw}")),
-        )
-    })
-}
-
-fn parse_invoice_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            ReturnError::Validation(format!("Invalid invoice id: {raw}")),
-        )
-    })
-}
-
-fn repository() -> PostgresReturnRepository {
-    PostgresReturnRepository::new()
-}
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,

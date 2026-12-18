@@ -8,17 +8,7 @@ use crate::features::finance::treasury::payments::reporting::application::genera
 use crate::features::finance::treasury::payments::reporting::application::generate_payment_pdf::use_case::generate_payment_pdf_use_case::GeneratePaymentPdfUseCase;
 use crate::features::finance::treasury::shared::utils::current_date;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct PaymentHistoryPdfQuery {
-    pub date_from: Option<String>,
-    pub date_to: Option<String>,
-    pub customer_id: Option<Uuid>,
-    #[serde(rename = "type")]
-    pub type_filter: Option<String>,
-    pub method: Option<String>,
-}
+pub use crate::features::finance::treasury::payments::reporting::application::dto::query::payment_report_query::{PaymentHistoryPdfQuery};
 
 pub async fn payment_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

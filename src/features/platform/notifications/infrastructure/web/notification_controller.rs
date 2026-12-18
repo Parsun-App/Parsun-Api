@@ -16,26 +16,7 @@ use crate::features::platform::notifications::application::services::{
 use crate::features::platform::notifications::infrastructure::persistence::adapters::postgres_notification_preferences_repository::PostgresNotificationPreferencesRepository;
 use crate::features::platform::notifications::infrastructure::persistence::adapters::notification_repository_adapter::NotificationRepositoryAdapter;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: NotificationError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            NotificationError::Validation(format!("Invalid notification id: {raw}")),
-        )
-    })
-}
-
-fn repository() -> NotificationRepositoryAdapter {
-    NotificationRepositoryAdapter::new()
-}
-fn preferences_repository() -> PostgresNotificationPreferencesRepository {
-    PostgresNotificationPreferencesRepository::new()
-}
+use super::notification_controller_helpers::*;
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

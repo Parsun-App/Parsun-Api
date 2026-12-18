@@ -17,29 +17,7 @@ use crate::features::inventory::warehouses::management::application::update::use
 use crate::features::inventory::warehouses::management::infrastructure::persistence::adapters::postgres_warehouse_repository::PostgresWarehouseRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: WarehouseError) -> laravel::Error {
-    let status = match &error {
-        WarehouseError::NotFound(_) => 404,
-        WarehouseError::NotActive(_) => 422,
-        WarehouseError::DuplicateCode(_) => 409,
-        WarehouseError::HasActiveStock(_) => 409,
-        WarehouseError::HasAssociatedRecords(_) => 409,
-        WarehouseError::Validation(_) => 400,
-        WarehouseError::Forbidden(_) => 403,
-        WarehouseError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            WarehouseError::Validation(format!("Invalid warehouse id: {raw}")),
-        )
-    })
-}
+use super::warehouse_controller_helpers::*;
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,

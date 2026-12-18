@@ -10,7 +10,7 @@ use crate::features::inventory::warehouses::stock::infrastructure::integration::
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_stock_movement_repository::PostgresStockMovementRepository;
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::queries::postgres_stock_movement_query_adapter::PostgresStockMovementQueryAdapter;
 use crate::features::inventory::warehouses::stock::infrastructure::web::stock_movements_query::{StockMovementsQuery, WarehouseMovementsQuery};
-use crate::features::inventory::warehouses::stock::infrastructure::web::warehouse_stock_controller::to_http;
+use super::warehouse_stock_controller_helpers::to_http;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
 

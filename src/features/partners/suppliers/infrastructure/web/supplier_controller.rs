@@ -3,7 +3,9 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::supplier_controller_helpers::*;
 use crate::features::partners::suppliers::application::delete::use_case::delete_supplier_use_case::DeleteSupplierUseCase;
+pub use crate::features::partners::suppliers::application::dto::query::supplier_query::ListSuppliersQuery;
 use crate::features::partners::suppliers::application::dto::response::supplier_create_response::SupplierCreateResponse;
 use crate::features::partners::suppliers::application::dto::response::supplier_detail_response::SupplierDetailResponse;
 use crate::features::partners::suppliers::application::dto::response::supplier_list_response::SupplierListResponse;
@@ -19,40 +21,6 @@ use crate::features::partners::suppliers::domain::entity::supplier::SupplierErro
 use crate::features::partners::suppliers::infrastructure::persistence::adapters::postgres_supplier_repository::PostgresSupplierRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListSuppliersQuery {
-    pub search: Option<String>,
-    #[serde(rename = "type")]
-    pub kind: Option<String>,
-    pub active: Option<bool>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-    pub action: Option<String>,
-}
-
-fn to_http(error: SupplierError) -> laravel::Error {
-    let status = match &error {
-        SupplierError::NotFound(_) => 404,
-        SupplierError::HasAssociatedRecords(_) => 409,
-        SupplierError::Validation(_) => 400,
-        SupplierError::Forbidden(_) => 403,
-        SupplierError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            SupplierError::Validation(format!("Invalid Supplier ID format: {raw}")),
-        )
-    })
-}
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,

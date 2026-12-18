@@ -20,54 +20,8 @@ use crate::features::partners::customers::profile::infrastructure::persistence::
 use crate::features::partners::customers::warehouse_access::infrastructure::persistence::adapters::postgres_customer_warehouse_access_repository::PostgresCustomerWarehouseAccessRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListCustomersQuery {
-    pub search: Option<String>,
-    pub rif: Option<String>,
-    #[serde(rename = "type")]
-    pub kind: Option<String>,
-    pub active: Option<bool>,
-    pub portal_access: Option<bool>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-    pub action: Option<String>,
-}
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct PickerCustomersQuery {
-    pub search: Option<String>,
-    #[serde(rename = "type")]
-    pub kind: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-}
-
-fn to_http(error: CustomerError) -> laravel::Error {
-    let status = match &error {
-        CustomerError::NotFound(_) => 404,
-        CustomerError::DuplicateRif(_) => 409,
-        CustomerError::HasAssociatedRecords(_) => 409,
-        CustomerError::WarehouseNotFound(_) => 404,
-        CustomerError::Validation(_) => 400,
-        CustomerError::Forbidden(_) => 403,
-        CustomerError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            CustomerError::Validation(format!("Invalid Customer ID format: {raw}")),
-        )
-    })
-}
+pub use crate::features::partners::customers::profile::application::dto::query::customer_queries::{ListCustomersQuery, PickerCustomersQuery};
+use super::customer_controller_helpers::*;
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,

@@ -27,25 +27,7 @@ use crate::features::procurement::purchases::infrastructure::config::purchase_co
 use crate::features::procurement::purchases::infrastructure::config::purchase_return_config;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: PurchaseError) -> laravel::Error {
-    let status = match &error {
-        PurchaseError::NotFound(_) => 404,
-        PurchaseError::Validation(_) => 400,
-        PurchaseError::InvalidState(_) => 409,
-        PurchaseError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            PurchaseError::Validation(format!("Invalid purchase id: {raw}")),
-        )
-    })
-}
+use super::purchase_controller_helpers::*;
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
@@ -136,18 +118,6 @@ pub async fn update(
     );
     let response = use_case.execute(id, request).await.map_err(to_http)?;
     Ok(Json(response))
-}
-
-async fn advance_fulfillment(
-    id: Uuid,
-    stage: PurchaseFulfillmentStage,
-    user_id: Uuid,
-) -> laravel::Result<PurchaseDetailResponse> {
-    let use_case = AdvancePurchaseFulfillmentUseCase::new(
-        purchase_config::repository(),
-        purchase_config::detail_response_assembler(),
-    );
-    use_case.execute(id, stage, Some(user_id)).await.map_err(to_http)
 }
 
 pub async fn fabricate(

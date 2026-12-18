@@ -6,7 +6,7 @@ use crate::features::inventory::warehouses::stock::application::dto::response::s
 use crate::features::inventory::warehouses::stock::application::queries::use_case::get_stock_overview_use_case::GetStockOverviewUseCase;
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::queries::postgres_stock_overview_query_adapter::PostgresStockOverviewQueryAdapter;
 use crate::features::inventory::warehouses::stock::infrastructure::web::stock_overview_query::StockOverviewQuery;
-use crate::features::inventory::warehouses::stock::infrastructure::web::warehouse_stock_controller::to_http;
+use super::warehouse_stock_controller_helpers::to_http;
 use crate::shared::infrastructure::security::JwtUser;
 
 pub async fn get_stock(

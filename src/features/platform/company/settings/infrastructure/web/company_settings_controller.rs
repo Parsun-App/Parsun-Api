@@ -8,10 +8,7 @@ use crate::features::platform::company::settings::application::update::request::
 use crate::features::platform::company::settings::application::update::use_case::update_company_settings_use_case;
 use crate::features::platform::company::settings::infrastructure::persistence::adapters::postgres_company_settings_repository::PostgresCompanySettingsRepository;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn repository() -> PostgresCompanySettingsRepository {
-    PostgresCompanySettingsRepository::new()
-}
+use super::company_settings_controller_helpers::*;
 
 pub async fn get(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<CompanySettingsResponse>> {
     Ok(Json(get_company_settings_use_case::get(&repository()).await?))

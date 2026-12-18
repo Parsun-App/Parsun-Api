@@ -3,6 +3,10 @@ use laravel::http::Json;
 use laravel::prelude::*;
 use serde_json::Value;
 
+use super::dashboard_controller_helpers::*;
+pub use crate::features::analytics::dashboard::application::dto::query::dashboard_queries::{
+    LimitQuery, PeriodQuery, ScopeQuery,
+};
 use crate::features::analytics::dashboard::application::dto::response::dashboard_summary_response::DashboardSummaryResponse;
 use crate::features::analytics::dashboard::application::dto::response::invoice_due_response::InvoiceDueResponse;
 use crate::features::analytics::dashboard::application::dto::response::monthly_sales_response::MonthlySalesResponse;
@@ -12,25 +16,6 @@ use crate::features::analytics::dashboard::application::dto::response::top_item_
 use crate::features::analytics::dashboard::application::summary::use_case::get_dashboard_use_case;
 use crate::features::analytics::dashboard::infrastructure::persistence::queries::postgres_dashboard_query_adapter::PostgresDashboardQueryAdapter;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-pub struct PeriodQuery {
-    pub period: Option<String>,
-}
-
-#[laravel::query]
-pub struct LimitQuery {
-    pub limit: Option<i64>,
-}
-
-#[laravel::query]
-pub struct ScopeQuery {
-    pub scope: Option<String>,
-}
-
-fn gateway() -> PostgresDashboardQueryAdapter {
-    PostgresDashboardQueryAdapter::new()
-}
 
 pub async fn get_summary(
     Authenticated(_user): Authenticated<JwtUser>,

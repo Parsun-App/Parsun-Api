@@ -7,10 +7,7 @@ use crate::features::platform::auth::preferences::application::services::user_pr
 use crate::features::platform::auth::preferences::domain::entity::user_preferences::UserPreferences;
 use crate::features::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn repository() -> PostgresUserPreferencesRepository {
-    PostgresUserPreferencesRepository::new()
-}
+use super::user_preferences_controller_helpers::*;
 
 pub async fn current(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<UserPreferences>> {
     let preferences = service::current(&repository(), user.id).await?;

@@ -12,15 +12,7 @@ use crate::features::sales::invoices::reporting::application::generate_invoices_
 use crate::features::sales::invoices::reporting::infrastructure::config;
 use crate::shared::infrastructure::report::messages::file_name;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            InvoiceError::Validation(format!("Invalid invoice id: {raw}")),
-        )
-    })
-}
+use super::invoices_report_controller_helpers::*;
 
 pub async fn get_invoice_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

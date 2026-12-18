@@ -10,16 +10,7 @@ use crate::features::inventory::warehouses::reporting::infrastructure::pdf::move
 use crate::features::inventory::warehouses::reporting::infrastructure::persistence::adapters::movements_report_repository_adapter::MovementsReportRepositoryAdapter;
 use crate::features::inventory::warehouses::reporting::infrastructure::web::report_http::{parse_optional_uuid, to_http};
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct MovementsReportQueryParams {
-    pub warehouse_id: Option<String>,
-    pub product_id: Option<String>,
-    pub movement_type: Option<String>,
-    pub date_from: Option<String>,
-    pub date_to: Option<String>,
-}
+pub use crate::features::inventory::warehouses::reporting::application::dto::query::movements_report_query::{MovementsReportQueryParams};
 
 pub async fn get_movements_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

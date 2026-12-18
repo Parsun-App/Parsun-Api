@@ -2,16 +2,13 @@ use laravel::auth::Authenticated;
 use laravel::http::{Json, NoContent};
 use laravel::prelude::*;
 
+use super::auth_controller_helpers::*;
 use crate::features::platform::auth::authentication::application::dto::response::{
     AuthenticationResponse, UserResponse,
 };
 use crate::features::platform::auth::authentication::application::login::request::{LoginRequest, RefreshTokenRequest};
 use crate::features::platform::auth::authentication::application::services::auth_service::{self, AuthError};
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: AuthError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status_code(), &error)
-}
 
 pub async fn login(Json(body): Json<LoginRequest>) -> laravel::Result<Json<AuthenticationResponse>> {
     Ok(Json(auth_service::login(body).await.map_err(to_http)?))

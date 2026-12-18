@@ -9,10 +9,7 @@ use crate::features::platform::company::units::application::update::request::upd
 use crate::features::platform::company::units::application::update::use_case::update_company_units_use_case;
 use crate::features::platform::company::units::infrastructure::persistence::adapters::postgres_company_unit_settings_repository::PostgresCompanyUnitSettingsRepository;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn repository() -> PostgresCompanyUnitSettingsRepository {
-    PostgresCompanyUnitSettingsRepository::new()
-}
+use super::company_unit_settings_controller_helpers::*;
 
 pub async fn get(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<CompanyUnitsResponse>> {
     Ok(Json(get_company_units_use_case::get(&repository()).await?))

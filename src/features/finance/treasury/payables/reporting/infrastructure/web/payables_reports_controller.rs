@@ -7,13 +7,7 @@ use crate::features::finance::treasury::shared::error::FinanceError;
 use crate::features::finance::treasury::payables::reporting::application::generate_accounts_payable_pdf::use_case::generate_accounts_payable_pdf_use_case::GenerateAccountsPayablePdfUseCase;
 use crate::features::finance::treasury::shared::utils::current_date;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct AccountsPayablePdfQuery {
-    pub supplier_id: Option<Uuid>,
-    pub overdue_only: Option<bool>,
-}
+pub use crate::features::finance::treasury::payables::reporting::application::dto::query::payables_report_query::{AccountsPayablePdfQuery};
 
 pub async fn accounts_payable_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

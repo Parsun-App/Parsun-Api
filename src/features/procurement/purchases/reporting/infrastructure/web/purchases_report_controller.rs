@@ -11,27 +11,8 @@ use crate::features::procurement::purchases::reporting::application::generate_pu
 use crate::features::procurement::purchases::reporting::application::generate_purchases_report_pdf::use_case::generate_purchases_report_pdf_use_case::GeneratePurchasesReportPdfUseCase;
 use crate::features::procurement::purchases::reporting::infrastructure::config::purchases_report_config;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct PurchasesReportQuery {
-    pub date_from: Option<String>,
-    pub date_to: Option<String>,
-    pub supplier_id: Option<Uuid>,
-    pub status: Option<String>,
-    pub product_id: Option<Uuid>,
-    pub category_id: Option<Uuid>,
-}
-
-fn to_http(error: PurchaseError) -> laravel::Error {
-    let status = match &error {
-        PurchaseError::NotFound(_) => 404,
-        PurchaseError::Validation(_) => 400,
-        PurchaseError::InvalidState(_) => 409,
-        PurchaseError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
+pub use crate::features::procurement::purchases::reporting::application::dto::query::purchases_report_query::{PurchasesReportQuery};
+use super::purchases_report_controller_helpers::*;
 
 pub async fn purchase_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

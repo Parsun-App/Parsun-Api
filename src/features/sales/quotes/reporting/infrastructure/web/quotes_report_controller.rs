@@ -12,12 +12,7 @@ use crate::features::sales::quotes::reporting::application::generate_quotes_repo
 use crate::features::sales::quotes::reporting::infrastructure::config;
 use crate::shared::infrastructure::report::messages::file_name;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, QuoteError::Validation(format!("Invalid quote id: {raw}")))
-    })
-}
+use super::quotes_report_controller_helpers::*;
 
 pub async fn get_quote_pdf(
     Authenticated(_user): Authenticated<JwtUser>,

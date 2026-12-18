@@ -2,62 +2,17 @@ use laravel::auth::Authenticated;
 use laravel::http::{Json, Response, UploadedFile};
 use laravel::prelude::*;
 
+use super::company_controller_helpers::*;
 use crate::features::platform::company::application::dto::request::company_request::CompanyRequest;
+pub use crate::features::platform::company::application::dto::request::company_requests::{
+    CompanyLogoUpload, CompanyPreviewForm,
+};
 use crate::features::platform::company::application::exceptions::CompanyError;
 use crate::features::platform::company::application::services::company_service;
 use crate::features::platform::company::domain::entity::company::Company;
 use crate::features::platform::company::infrastructure::persistence::adapters::postgres_company_repository::PostgresCompanyRepository;
 use crate::features::platform::company::infrastructure::services::filesystem_media_storage::FilesystemCompanyMediaStorage;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::input]
-#[validate(anyone)]
-pub struct CompanyLogoUpload {
-    pub file: Option<UploadedFile>,
-}
-
-#[laravel::input]
-#[validate(anyone)]
-pub struct CompanyPreviewForm {
-    pub file: Option<UploadedFile>,
-    #[serde(rename = "companyLogo")]
-    pub company_logo: Option<UploadedFile>,
-    #[serde(rename = "removePdfLogo")]
-    #[serde(default)]
-    pub remove_pdf_logo: bool,
-    #[serde(rename = "removeLogo")]
-    #[serde(default)]
-    pub remove_logo: bool,
-}
-
-fn to_http(error: CompanyError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
-fn repository() -> PostgresCompanyRepository {
-    PostgresCompanyRepository::new()
-}
-fn storage() -> FilesystemCompanyMediaStorage {
-    FilesystemCompanyMediaStorage::new()
-}
-
-async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
-    let file = file.ok_or_else(|| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            CompanyError::Validation("Upload a PNG or JPEG image".into()),
-        )
-    })?;
-    if file.size() == 0 {
-        return Err(crate::shared::infrastructure::i18n::http_error(
-            400,
-            CompanyError::Validation("Upload a PNG or JPEG image".into()),
-        ));
-    }
-    file.bytes()
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error.to_string()))
-}
 
 pub async fn find(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<Company>> {
     let company = company_service::find(&repository()).await.map_err(to_http)?;

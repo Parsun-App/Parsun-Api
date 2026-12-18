@@ -3,7 +3,9 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::user_controller_helpers::*;
 use crate::features::platform::auth::user::application::delete::use_case::delete_user_use_case;
+pub use crate::features::platform::auth::user::application::dto::query::user_query::ListUsersQuery;
 use crate::features::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::features::platform::auth::user::application::email::request::update_user_email_request::UpdateUserEmailRequest;
 use crate::features::platform::auth::user::application::email::use_case::update_user_email_use_case;
@@ -21,32 +23,6 @@ use crate::features::platform::auth::user::application::update::use_case::update
 use crate::features::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListUsersQuery {
-    pub role_id: Option<Uuid>,
-    pub active: Option<bool>,
-    pub search: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-}
-
-fn to_http(error: UserError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, UserError::Validation(format!("Invalid user id: {raw}")))
-    })
-}
-
-fn repository() -> PostgresUserRepository {
-    PostgresUserRepository::new()
-}
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

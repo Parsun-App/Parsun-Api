@@ -15,28 +15,8 @@ use crate::features::partners::customers::balance::domain::entity::customer_bala
 use crate::features::partners::customers::balance::infrastructure::persistence::adapters::customer_balance_repository_adapter::CustomerBalanceRepositoryAdapter;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct GetTransactionsQuery {
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-}
-
-fn to_http(error: BalanceError) -> laravel::Error {
-    let status = match &error {
-        BalanceError::NotFound(_) => 409,
-        BalanceError::Validation(_) => 400,
-        BalanceError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_uuid(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, BalanceError::Validation(format!("Invalid UUID: {raw}")))
-    })
-}
+pub use crate::features::partners::customers::balance::application::dto::query::customer_balance_query::{GetTransactionsQuery};
+use super::customer_balance_controller_helpers::*;
 
 pub async fn get_balance(
     Authenticated(_user): Authenticated<JwtUser>,

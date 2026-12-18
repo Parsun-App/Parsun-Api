@@ -8,23 +8,9 @@ use crate::features::platform::auth::user::verification::application::exceptions
 use crate::features::platform::auth::user::verification::application::services::email_verification_service;
 use crate::features::platform::auth::user::verification::infrastructure::persistence::adapters::postgres_email_verification_store::PostgresEmailVerificationStore;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::input]
-#[validate(anyone)]
-#[derive(Debug)]
-pub struct ConfirmRequest {
-    pub token: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ConfirmResponse {
-    pub email_verified: bool,
-}
-
-fn to_http(error: EmailVerificationError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
+pub use crate::features::platform::auth::user::verification::application::dto::request::email_verification_request::ConfirmRequest;
+pub use crate::features::platform::auth::user::verification::application::dto::response::confirm_response::ConfirmResponse;
+use super::email_verification_controller_helpers::*;
 
 pub async fn resend(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     let store = PostgresEmailVerificationStore::new();

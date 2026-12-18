@@ -3,52 +3,17 @@ use laravel::http::{Json, NoContent, Response};
 use laravel::prelude::*;
 use serde::Deserialize;
 
+use super::mfa_controller_helpers::*;
 use crate::features::platform::auth::authentication::application::dto::response::authentication_response::AuthenticationResponse;
+pub use crate::features::platform::auth::mfa::application::dto::request::mfa_requests::{
+    CodeRequest, DisableRequest, PasswordRequest, VerifyRequest,
+};
 use crate::features::platform::auth::mfa::application::exceptions::MfaError;
 use crate::features::platform::auth::mfa::application::services::mfa_service::{
     self, MfaSetup, MfaStatus, RecoveryCodes,
 };
 use crate::features::platform::auth::mfa::infrastructure::persistence::adapters::postgres_mfa_store::PostgresMfaStore;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::input]
-#[validate(anyone)]
-#[derive(Debug)]
-pub struct PasswordRequest {
-    pub password: Option<String>,
-}
-
-#[laravel::input]
-#[validate(anyone)]
-#[derive(Debug)]
-pub struct CodeRequest {
-    pub code: Option<String>,
-}
-
-#[laravel::input]
-#[validate(anyone)]
-#[derive(Debug)]
-pub struct DisableRequest {
-    pub password: Option<String>,
-    pub code: Option<String>,
-}
-
-#[laravel::input]
-#[validate(anyone)]
-#[derive(Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct VerifyRequest {
-    pub challenge_token: Option<String>,
-    pub code: Option<String>,
-}
-
-fn to_http(error: MfaError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
-fn store() -> PostgresMfaStore {
-    PostgresMfaStore::new()
-}
 
 pub async fn status(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     let result = mfa_service::status(&store(), user.id).await.map_err(to_http)?;
