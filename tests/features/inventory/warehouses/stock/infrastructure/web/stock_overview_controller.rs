@@ -115,7 +115,7 @@ async fn rejects_invalid_stock_overview_parameters(app: Application) {
         .token(admin_token())
         .await
         .assert_bad_request();
-    app.get("/api/warehouses/stock?size=101")
+    app.get("/api/warehouses/stock?size=201")
         .token(admin_token())
         .await
         .assert_bad_request();

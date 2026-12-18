@@ -23,7 +23,7 @@ fn rejects_invalid_pagination_and_search_length() {
     let error = StockMovementFilter::new(None, None, None, None, -1, 20, StockMovementGroupBy::None)
         .expect_err("negative page");
     assert!(matches!(error, StockError::Validation(_)));
-    for size in [0, 101] {
+    for size in [0, 201] {
         let error =
             StockMovementFilter::new(None, None, None, None, 0, size, StockMovementGroupBy::None).expect_err("size");
         assert!(matches!(error, StockError::Validation(_)));
