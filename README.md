@@ -1,64 +1,64 @@
 # Parsun API (Rust)
 
-Parsun API es el backend de la plataforma de gestión empresarial Parsun. Expone los contratos HTTP consumidos por la aplicación back-office y el portal de clientes, y es responsable de datos transaccionales, reglas de negocio, persistencia, autenticación, autorización y reportes.
+Parsun API is the backend for the Parsun business management platform. It exposes the HTTP contracts consumed by the back-office application and the customer portal, and owns transactional data, business rules, persistence, authentication, authorization and reporting.
 
-Esta implementación es el port funcional de la API Spring original (`Parsun-Api`) sobre **Laravel for Rust 0.3 + PostgreSQL**. No usa JPA, Hibernate ni Spring.
+This implementation is the functional port of the original Spring API (`Parsun-Api`) to **Laravel for Rust 0.3 + PostgreSQL**. It does not use JPA, Hibernate or Spring.
 
-## Módulos de negocio
+## Business modules
 
-| Área | Ruta en `src/features` | Responsabilidad |
+| Area | Path under `src/features` | Responsibility |
 | --- | --- | --- |
-| Platform auth | `platform/auth` | Autenticación, JWT, refresh tokens, MFA, usuarios, roles, departamentos, preferencias y autorización |
-| Platform company | `platform/company` | Empresa instalada, configuración, unidades y logos/PDF branding |
-| Platform notifications | `platform/notifications` | Notificaciones de usuario y preferencias por módulo |
-| Platform audit | `platform/audit` | Auditoría de eventos y filtros de consulta |
-| Partners | `partners/customers`, `partners/suppliers` | Clientes (perfil, balance, crédito, acceso a almacenes) y proveedores |
-| Catalog | `catalog/products`, `catalog/categories`, `catalog/price_types` | Productos, categorías, tipos de precio y catálogo comercial |
-| Inventory | `inventory/warehouses` | Almacenes, stock, reservas, movimientos, ajustes, transferencias y reportes de inventario |
-| Sales | `sales/invoices`, `sales/orders`, `sales/quotes` | Facturas (con devoluciones, notas de crédito/débito y reportes), pedidos y presupuestos |
-| Procurement | `procurement/purchases` | Compras, devoluciones de compra, notas de compra y reportes de compras/inventario |
-| Finance treasury | `finance/treasury` | Métodos de pago, pagos/cobros, cuentas por cobrar, cuentas por pagar y reportes financieros |
-| Analytics | `analytics/dashboard` | Resumen del dashboard, ventas mensuales, ganancias, top productos/clientes y vencimientos |
-| Portal | `portal` | Autenticación y operaciones del portal de clientes (facturas, pedidos, presupuestos, pagos, productos, notificaciones y perfil) |
+| Platform auth | `platform/auth` | Authentication, JWT, refresh tokens, MFA, users, roles, departments, preferences and authorization |
+| Platform company | `platform/company` | Installation company settings, units and logo/PDF branding |
+| Platform notifications | `platform/notifications` | User notifications and per-module preferences |
+| Platform audit | `platform/audit` | Audit trail events and query filters |
+| Partners | `partners/customers`, `partners/suppliers` | Customers (profile, balance, credit, warehouse access) and suppliers |
+| Catalog | `catalog/products`, `catalog/categories`, `catalog/price_types` | Products, categories, price types and commercial catalog reporting |
+| Inventory | `inventory/warehouses` | Warehouses, stock, reservations, movements, adjustments, transfers and inventory reporting |
+| Sales | `sales/invoices`, `sales/orders`, `sales/quotes` | Invoices (with returns, credit/debit notes and reports), orders and quotes |
+| Procurement | `procurement/purchases` | Purchases, purchase returns, purchase notes and purchase/inventory reporting |
+| Finance treasury | `finance/treasury` | Payment methods, payments/collections, receivables, payables and finance reporting |
+| Analytics | `analytics/dashboard` | Dashboard summary, monthly sales, profit, top products/customers and due schedules |
+| Portal | `portal` | Customer portal authentication and operations (invoices, orders, quotes, payments, products, notifications and profile) |
 
-## Arquitectura
+## Architecture
 
-El backend sigue Arquitectura Hexagonal con límites por módulo de negocio:
+The backend follows Hexagonal Architecture with boundaries per business module:
 
-- `domain`: entidades, value objects, servicios de dominio, eventos y puertos de repositorio.
-- `application`: casos de uso, DTOs, mappers, validaciones, puertos de entrada/salida y listeners locales.
-- `infrastructure`: controladores REST, rutas del módulo, middleware de permisos, persistencia, archivos, integraciones y generadores de PDF/XLSX.
-- `shared`: tipos transversales usados por más de un contexto (`PageResponse`, reportes PDF/XLSX, i18n, seguridad/JWT).
+- `domain`: entities, value objects, domain services, events and repository ports.
+- `application`: use cases, DTOs, mappers, validation, input/output ports and module-local listeners.
+- `infrastructure`: REST controllers, module routes, permission middleware, persistence, storage, integrations and PDF/XLSX generators.
+- `shared`: cross-cutting types used by more than one bounded context (`PageResponse`, PDF/XLSX reports, i18n, JWT/security).
 
-Reglas del proyecto:
+Project rules:
 
-- Las rutas viven dentro de cada módulo en `src/features/<module>/**/infrastructure/web/routes.rs`; la composición central está en `src/features/routes.rs` y `src/app.rs`.
-- Los controladores solo orquestan: reciben la petición, invocan un caso de uso/servicio de aplicación y construyen la respuesta HTTP. No contienen SQL ni reglas de negocio.
-- Los permisos se declaran por módulo en `infrastructure/web/permissions.rs` y se aplican con el middleware propio del módulo en `infrastructure/web/permission_middleware.rs`.
-- Los eventos y listeners pertenecen a su módulo; no existen carpetas raíz `src/events`, `src/listeners` ni `src/models`.
-- La aplicación es un único despliegue API y una única base PostgreSQL. Los límites de módulo no implican microservicios separados.
+- Routes live inside each module at `src/features/<module>/**/infrastructure/web/routes.rs`; central composition is in `src/features/routes.rs` and `src/app.rs`.
+- Controllers only orchestrate: they receive the request, invoke a use case/application service and build the HTTP response. They contain no SQL or business rules.
+- Permissions are declared per module in `infrastructure/web/permissions.rs` and enforced by the module's own middleware in `infrastructure/web/permission_middleware.rs`.
+- Events and listeners belong to their module; there are no root-level `src/events`, `src/listeners` or `src/models` folders.
+- The application is a single API deployment with a single PostgreSQL database. Module boundaries do not imply separate microservices.
 
-## Stack de ejecución
+## Runtime stack
 
-| Aspecto | Tecnología |
+| Concern | Technology |
 | --- | --- |
-| Lenguaje y framework | Rust 2024, Laravel for Rust 0.3 (`database-postgres`) |
+| Language and framework | Rust 2024, Laravel for Rust 0.3 (`database-postgres`) |
 | Build | Cargo |
-| Base de datos | PostgreSQL 16 |
-| Seguridad | JWT HS256 (`jsonwebtoken`), guards y permisos propios |
-| Reportes | PDF/XLSX propios (`src/shared/infrastructure/report`) |
-| Pruebas | `#[laravel::test]` + PostgreSQL |
-| Runtime local | Docker Compose (`parsun-api-rust` + `parsun-rust-postgres`) |
+| Database | PostgreSQL 16 |
+| Security | JWT HS256 (`jsonwebtoken`), custom guards and permissions |
+| Reporting | Custom PDF/XLSX (`src/shared/infrastructure/report`) |
+| Testing | `#[laravel::test]` + PostgreSQL |
+| Local runtime | Docker Compose (`parsun-api-rust` + `parsun-rust-postgres`) |
 
-## Runtime local
+## Local runtime
 
-Requisitos: Docker con Compose y Git.
+Prerequisites: Docker with Compose and Git.
 
 ```bash
 docker compose up -d --build
 ```
 
-La API queda disponible en `http://localhost:8082` (el contenedor escucha en `8080`):
+The API is available at `http://localhost:8082` (the container listens on `8080`):
 
 ```bash
 curl http://localhost:8082/up
@@ -66,17 +66,17 @@ curl http://localhost:8082/actuator/health
 curl http://localhost:8082/api/version
 ```
 
-Servicios:
+Services:
 
-- `api` / contenedor `parsun-api-rust`: `Dockerfile.dev`, hot reload con `cargo watch -x run`, puerto host `8082`.
-- `postgres` / contenedor `parsun-rust-postgres`: PostgreSQL 16, base `parsun`, puerto host `5433`.
+- `api` / container `parsun-api-rust`: `Dockerfile.dev`, hot reload with `cargo watch -x run`, host port `8082`.
+- `postgres` / container `parsun-rust-postgres`: PostgreSQL 16, database `parsun`, host port `5433`.
 
-El contenedor de la API se conecta a la red externa `parsun-api_parsun-network` con alias `parsun-api-rust`, usada por los frontends (app y portal).
+The API container connects to the external network `parsun-api_parsun-network` with alias `parsun-api-rust`, used by the frontends (app and portal).
 
-## Base de datos y migraciones
+## Database and migrations
 
-- Motor: PostgreSQL 16 (`DATABASE_URL` inyectada por Docker Compose).
-- Migraciones Rust en `database/migrations`, forward-only, agrupadas por módulo principal con fecha `2026_12_18_*`:
+- Engine: PostgreSQL 16 (`DATABASE_URL` injected by Docker Compose).
+- Forward-only Rust migrations in `database/migrations`, grouped by main module with date `2026_12_18_*`:
   - `create_platform`
   - `create_catalog`
   - `create_partners`
@@ -84,40 +84,40 @@ El contenedor de la API se conecta a la red externa `parsun-api_parsun-network` 
   - `create_sales`
   - `create_finance`
   - `create_procurement`
-- Las migraciones crean el esquema final desde cero con `create(...)`: tablas, columnas, constraints, foreign keys e índices viven dentro de la definición de cada tabla, sin migraciones posteriores de `alter`/`drop`.
-- Seeders nativos en `database/seeders`:
-  - `SEED_DATASET=default`: datos base de todos los módulos (`base`).
-  - `SEED_DATASET=valery`: dataset de importación Valery (`valery`), incluyendo facturas con numeración de la app (`INV-{año}-{secuencia:05}`) y secuencias actualizadas.
+- Migrations create the final schema from scratch with `create(...)`: tables, columns, constraints, foreign keys and indexes live inside each table definition, with no later `alter`/`drop` migrations.
+- Native seeders in `database/seeders`:
+  - `SEED_DATASET=default`: base data across all modules (`base`).
+  - `SEED_DATASET=valery`: Valery import dataset (`valery`), including invoices with app numbering (`INV-{year}-{sequence:05}`) and updated sequences.
 
-Comandos:
+Commands:
 
 ```bash
-# Aplicar migraciones pendientes
+# Run pending migrations
 docker compose exec api cargo run -- migrate
 
-# Ver estado de migraciones
+# Show migration status
 docker compose exec api cargo run -- migrate:status
 
-# Recrear base desde cero y sembrar (acción destructiva, solo local)
+# Recreate the database from scratch and seed (destructive, local only)
 docker compose stop api
 docker compose run --rm --no-deps api cargo run -- migrate:fresh --seed --force
 docker compose up -d api
 
-# Igual, usando el dataset Valery
+# Same, using the Valery dataset
 docker compose stop api
 docker compose run --rm --no-deps -e SEED_DATASET=valery api cargo run -- migrate:fresh --seed --force
 docker compose up -d api
 ```
 
-## Permisos
+## Permissions
 
-La autorización usa un código por operación:
+Authorization uses one permission code per operation:
 
 ```text
 MODULE_ACTION
 ```
 
-Ejemplos:
+Examples:
 
 ```text
 CATALOG_PRODUCTS_DELETE
@@ -125,17 +125,17 @@ FINANCE_TREASURY_RECEIVABLES_PAY_DIRECT
 COMPANY_EDIT
 ```
 
-- Cada módulo declara sus códigos y metadatos en `infrastructure/web/permissions.rs`.
-- Cada módulo aplica sus rutas protegidas con su `PermissionMiddleware` en `infrastructure/web/permission_middleware.rs`.
-- El middleware genérico de `platform/auth/authorization` valida el permiso contra el rol del usuario (`auth_roles` / `auth_role_permissions`).
-- `GET /api/permissions/catalog` expone el catálogo de códigos (171 códigos en el estado actual).
-- `GET /api/auth/access` devuelve los permisos del usuario autenticado (`permissions: string[]`).
-- El JWT contiene identidad (`sub`, `email`, `type`, `role`); los permisos se resuelven desde la base en cada petición.
-- Los usuarios del portal usan tokens `PORTAL_CUSTOMER` y reglas de ownership propias del módulo `portal`.
+- Each module declares its codes and metadata in `infrastructure/web/permissions.rs`.
+- Each module protects its routes with its `PermissionMiddleware` in `infrastructure/web/permission_middleware.rs`.
+- The generic middleware in `platform/auth/authorization` validates the permission against the user's role (`auth_roles` / `auth_role_permissions`).
+- `GET /api/permissions/catalog` exposes the code catalog (171 codes in the current state).
+- `GET /api/auth/access` returns the authenticated user's permissions (`permissions: string[]`).
+- The JWT contains identity claims (`sub`, `email`, `type`, `role`); permissions are resolved from the database on every request.
+- Portal users use `PORTAL_CUSTOMER` tokens and ownership rules specific to the `portal` module.
 
-## Autenticación
+## Authentication
 
-Endpoints principales:
+Main endpoints:
 
 ```text
 POST /api/auth/login
@@ -148,20 +148,20 @@ POST /api/portal/auth/refresh
 POST /api/portal/auth/logout
 ```
 
-Variables relevantes: `JWT_SECRET`, `JWT_ACCESS_TOKEN_EXPIRATION`, `JWT_REFRESH_TOKEN_EXPIRATION`. Para producción configure un `JWT_SECRET` real y no use los valores por defecto de desarrollo.
+Relevant variables: `JWT_SECRET`, `JWT_ACCESS_TOKEN_EXPIRATION`, `JWT_REFRESH_TOKEN_EXPIRATION`. For production, configure a real `JWT_SECRET` and do not use the development defaults.
 
-## Verificación
+## Verification
 
-Comandos de calidad:
+Quality commands:
 
 ```bash
-# Chequeo completo de compilación (lib + tests)
+# Full compilation check (lib + tests)
 docker compose exec api cargo check --all-targets
 
-# Formateo
+# Formatting
 cargo fmt --all
 
-# Tests (por binario de feature)
+# Tests (by feature binary)
 docker compose exec api cargo test --test platform -- --test-threads=1
 docker compose exec api cargo test --test sales -- --test-threads=1
 docker compose exec api cargo test --test catalog -- --test-threads=1
@@ -173,40 +173,40 @@ docker compose exec api cargo test --test portal -- --test-threads=1
 docker compose exec api cargo test --test analytics -- --test-threads=1
 docker compose exec api cargo test --test architecture -- --test-threads=1
 
-# Tests en Docker aislado (PostgreSQL efímero)
+# Tests in isolated Docker (ephemeral PostgreSQL)
 docker compose -f docker-compose.test.yml run --rm api-test
 ```
 
-Documentación técnica existente:
+Existing technical documentation:
 
 - [Testing](docs/TESTING.md)
-- [Estado de migración](docs/MIGRATION-STATUS.md)
-- [Handoff frontend/API](docs/FRONTEND-API-HANDOFF.md)
-- [Análisis de migración Spring → Rust](docs/RUST-ANYTHING-ANALYSIS.md)
+- [Migration status](docs/MIGRATION-STATUS.md)
+- [Frontend/API handoff](docs/FRONTEND-API-HANDOFF.md)
+- [Spring → Rust migration analysis](docs/RUST-ANYTHING-ANALYSIS.md)
 
 ## Troubleshooting
 
-### El contenedor de la API no refleja cambios
+### The API container does not reflect changes
 
-El desarrollo usa `cargo watch -x run` y el volumen `cargo_target:/app/target`. Si un cambio de módulo o migración deja el proceso en un estado inconsistente:
+Development uses `cargo watch -x run` and the `cargo_target:/app/target` volume. If a module or migration change leaves the process in an inconsistent state:
 
 ```bash
 docker compose restart api
 docker compose logs -f api
 ```
 
-Si el problema es de compilación/artefactos, fuerce recreación del contenedor:
+If the problem is with compilation/artifacts, force the container to recreate:
 
 ```bash
 docker compose up -d --build --force-recreate api
 ```
 
-### Puerto o conexión a PostgreSQL
+### Port or PostgreSQL connection
 
-- La API espera PostgreSQL en el servicio `postgres` dentro de Docker (`postgres://parsun:parsun@postgres:5432/parsun` en local).
-- Desde el host, PostgreSQL está en `127.0.0.1:5433`.
-- La API en el host está en `http://127.0.0.1:8082`.
+- The API expects PostgreSQL at the `postgres` service inside Docker (`postgres://parsun:parsun@postgres:5432/parsun` locally).
+- From the host, PostgreSQL is at `127.0.0.1:5433`.
+- The API on the host is at `http://127.0.0.1:8082`.
 
-### Reset de base local
+### Local database reset
 
-Solo para entornos locales/descartables, use `migrate:fresh --seed --force` dentro del contenedor (`docker compose stop api` antes de ejecutarlo). No ejecutar en producción.
+For local/disposable environments only, use `migrate:fresh --seed --force` inside the container (`docker compose stop api` before running it). Do not run it in production.
