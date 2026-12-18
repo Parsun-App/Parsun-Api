@@ -31,7 +31,7 @@ impl<R: ReturnRepository> GetAllReturnsUseCase<R> {
         order_dir: Option<String>,
     ) -> Result<PageResponse<ReturnListResponse>, ReturnError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let filters = ReturnListFilters {
             date_from,
             date_to,

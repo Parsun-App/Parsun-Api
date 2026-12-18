@@ -30,7 +30,7 @@ impl<R: CreditNoteRepository> GetCreditNotesUseCase<R> {
         order_dir: Option<String>,
     ) -> Result<PageResponse<CreditNoteResponse>, CreditNoteError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let filters = CreditNoteListFilters {
             date_from,
             date_to,

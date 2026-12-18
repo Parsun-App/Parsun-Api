@@ -33,7 +33,7 @@ impl<R: OrderRepository> GetOrdersUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<OrderListResponse>, OrderError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let effective_status = match action.as_deref() {
             None => status,
             Some(action) => {

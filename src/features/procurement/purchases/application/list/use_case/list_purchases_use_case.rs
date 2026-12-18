@@ -122,7 +122,7 @@ impl<R: PurchaseRepository> ListPurchasesUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<PurchaseListResponse>, PurchaseError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         if let Some(action) = action {
             let eligible: Vec<String> = match action.to_uppercase().as_str() {
                 "EDIT" | "CONFIRM" | "DELETE" => {

@@ -40,7 +40,7 @@ where
         order_dir: String,
     ) -> Result<PageResponse<PurchaseReturnListResponse>, PurchaseReturnError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let (rows, total) = self
             .return_repository
             .find_page_with_filters(

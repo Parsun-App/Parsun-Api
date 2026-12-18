@@ -38,7 +38,7 @@ impl GetAllPaymentsUseCase {
         };
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
-        let size = size.clamp(1, 100);
+        let size = size.clamp(1, 200);
         let (rows, total) = PaymentRepositoryAdapter::new()
             .find_page_with_filters(
                 query.date_from,

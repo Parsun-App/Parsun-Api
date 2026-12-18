@@ -30,7 +30,7 @@ impl<R: DebitNoteRepository> GetDebitNotesUseCase<R> {
         order_dir: Option<String>,
     ) -> Result<PageResponse<DebitNoteResponse>, DebitNoteError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let filters = DebitNoteListFilters {
             date_from,
             date_to,

@@ -45,7 +45,7 @@ impl<R: InvoiceRepository> GetInvoicesUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<InvoiceListResponse>, InvoiceError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
 
         let effective_statuses = if let Some(action) = action {
             let eligible: Vec<&str> = match action.as_str() {

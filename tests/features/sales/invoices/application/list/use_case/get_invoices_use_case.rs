@@ -45,7 +45,7 @@ async fn defaults_status_filter_and_clamps_page_size() {
         .await
         .expect("page");
     assert_eq!(page.number, 0);
-    assert_eq!(page.size, 100);
+    assert_eq!(page.size, 200);
     assert_eq!(page.total_elements, 1);
     let filters = repository.last_filters().expect("filters");
     assert_eq!(

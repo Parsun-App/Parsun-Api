@@ -33,7 +33,7 @@ impl<R: QuoteRepository> GetQuotesUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<QuoteListResponse>, QuoteError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let mut eligible_for_deletion_only = false;
         let effective_status = match action.as_deref() {
             None => status,
