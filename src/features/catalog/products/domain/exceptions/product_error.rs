@@ -10,7 +10,9 @@ pub enum ProductError {
     DuplicateComponent(Uuid),
     #[error("Composite product with id {0} cannot be used as a component")]
     CompositeCannotBeComponent(Uuid),
-    #[error("No se puede eliminar el producto {0} porque tiene movimientos o documentos asociados (pedidos, facturas, notas, stock, etc.)")]
+    #[error(
+        "No se puede eliminar el producto {0} porque tiene movimientos o documentos asociados (pedidos, facturas, notas, stock, etc.)"
+    )]
     HasAssociatedRecords(Uuid),
     #[error("Product with id {0} cannot be deleted because it has active stock in warehouses")]
     HasStock(Uuid),

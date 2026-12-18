@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Customer;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::customer_queries;
 
 pub struct LocalPortalCustomerQuery;

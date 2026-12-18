@@ -14,9 +14,17 @@ use crate::features::finance::treasury::shared::utils::{current_date, current_ti
 pub struct PaySupplierDebtUseCase;
 
 impl PaySupplierDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, supplier_id: Uuid, request: PaySupplierDebtRequest, actor_id: Option<Uuid>, actor_name: &str) -> FinanceResult<SupplierPaymentResponse> {
+    pub async fn execute(
+        &self,
+        supplier_id: Uuid,
+        request: PaySupplierDebtRequest,
+        actor_id: Option<Uuid>,
+        actor_name: &str,
+    ) -> FinanceResult<SupplierPaymentResponse> {
         let amount = require_positive_amount(request.amount, "Amount")?;
         let payment_date = match request.payment_date {
             Some(value) => value,
@@ -40,9 +48,7 @@ impl PaySupplierDebtUseCase {
             now,
         )?;
         let saved = repository.save(&payment).await?;
-        let settled = SupplierPaymentSettlementService::new()
-            .settle(saved, actor_id)
-            .await?;
+        let settled = SupplierPaymentSettlementService::new().settle(saved, actor_id).await?;
         Ok(SupplierPaymentMapper::to_response(&settled))
     }
 }

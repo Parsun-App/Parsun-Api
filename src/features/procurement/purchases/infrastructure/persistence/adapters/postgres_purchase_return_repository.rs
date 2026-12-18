@@ -210,11 +210,10 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
         struct IdRow {
             id: Uuid,
         }
-        let rows: Vec<IdRow> = db::query!(
-            "SELECT id FROM purchase_returns WHERE purchase_id = {purchase_id} ORDER BY created_at DESC"
-        )
-        .select_as()
-        .await?;
+        let rows: Vec<IdRow> =
+            db::query!("SELECT id FROM purchase_returns WHERE purchase_id = {purchase_id} ORDER BY created_at DESC")
+                .select_as()
+                .await?;
         let mut result = Vec::with_capacity(rows.len());
         for row in rows {
             if let Some(purchase_return) = self.find_by_id(PurchaseReturnId::of(row.id)).await? {
@@ -330,17 +329,15 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
         )
         .insert_returning_as()
         .await?;
-        row.map(|row| row.next_value).ok_or_else(|| {
-            PurchaseReturnError::Infrastructure("Unable to fetch purchase return sequence".into())
-        })
+        row.map(|row| row.next_value)
+            .ok_or_else(|| PurchaseReturnError::Infrastructure("Unable to fetch purchase return sequence".into()))
     }
 
     async fn count_by_purchase_return_number(&self, return_number: &str) -> Result<i64, PurchaseReturnError> {
-        let count: Option<i64> = db::query!(
-            "SELECT COUNT(*) FROM purchase_returns WHERE return_number = {return_number}"
-        )
-        .scalar::<i64>()
-        .await?;
+        let count: Option<i64> =
+            db::query!("SELECT COUNT(*) FROM purchase_returns WHERE return_number = {return_number}")
+                .scalar::<i64>()
+                .await?;
         Ok(count.unwrap_or(0))
     }
 }

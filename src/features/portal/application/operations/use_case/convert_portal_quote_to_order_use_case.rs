@@ -2,10 +2,10 @@ use uuid::Uuid;
 
 use super::get_portal_quote_use_case::find_owned_quote;
 use super::line_support::{current_year, zero};
-use crate::features::portal::application::dto::response::QuoteConvertedToOrderResponse;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Order, OrderLine, OrderLineAllocation};
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::dto::response::QuoteConvertedToOrderResponse;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub struct ConvertPortalQuoteToOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -16,16 +16,18 @@ impl<R: PortalRepository> ConvertPortalQuoteToOrderUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, quote_id: Uuid) -> Result<QuoteConvertedToOrderResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        quote_id: Uuid,
+    ) -> Result<QuoteConvertedToOrderResponse, PortalError> {
         let quote = find_owned_quote(&self.repository, customer_id, quote_id).await?;
         if quote.status != "DRAFT" && quote.status != "CUSTOMER_DRAFT" {
             return Err(PortalError::Validation(
                 "Only DRAFT quotes can be converted to orders".into(),
             ));
         }
-        if quote.status == "CUSTOMER_DRAFT"
-            && quote.lines.iter().any(|line| line.allocations.is_empty())
-        {
+        if quote.status == "CUSTOMER_DRAFT" && quote.lines.iter().any(|line| line.allocations.is_empty()) {
             return Err(PortalError::Conflict(
                 "Customer draft quote requires warehouse stock assignment before conversion".into(),
             ));

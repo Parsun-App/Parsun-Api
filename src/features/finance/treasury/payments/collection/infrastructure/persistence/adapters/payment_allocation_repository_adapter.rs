@@ -2,20 +2,23 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment_allocation::PaymentAllocation;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 
 #[derive(Clone, Default)]
 pub struct PaymentAllocationRepositoryAdapter;
 
 impl PaymentAllocationRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn save(&self, allocation: &PaymentAllocation) -> FinanceResult<()> {
         db::default_connection()?
             .query(AssertSqlSafe(
                 "INSERT INTO payment_allocations (id, payment_id, invoice_id, allocated_amount, created_at)
-                 VALUES ($1, $2, $3, $4, CAST($5 AS timestamp))".to_string(),
+                 VALUES ($1, $2, $3, $4, CAST($5 AS timestamp))"
+                    .to_string(),
             ))
             .bind(allocation.id)
             .bind(allocation.payment_id)
@@ -34,7 +37,8 @@ impl PaymentAllocationRepositoryAdapter {
                 .query(AssertSqlSafe(
                     "SELECT COALESCE(SUM(a.allocated_amount), 0) FROM payment_allocations a
                      JOIN payments p ON p.id = a.payment_id
-                     WHERE a.invoice_id = $1 AND p.status <> 'CANCELLED'".to_string(),
+                     WHERE a.invoice_id = $1 AND p.status <> 'CANCELLED'"
+                        .to_string(),
                 ))
                 .bind(*invoice_id)
                 .scalar::<Decimal>()

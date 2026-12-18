@@ -11,8 +11,6 @@ pub async fn execute<R: AuditQueryPort>(
     entity_id: Option<Uuid>,
     module: Option<&str>,
 ) -> Result<AuditFilterOptionsResponse, AuditError> {
-    let options = repository
-        .filter_options(entity_type, entity_id, module)
-        .await?;
+    let options = repository.filter_options(entity_type, entity_id, module).await?;
     Ok(audit_mapper::options_to_response(options))
 }

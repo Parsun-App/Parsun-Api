@@ -1,8 +1,8 @@
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payments::payable::domain::entity::supplier_payment_allocation::SupplierPaymentAllocation;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 
 #[allow(async_fn_in_trait)]
 pub trait SupplierPaymentAllocationRepository {

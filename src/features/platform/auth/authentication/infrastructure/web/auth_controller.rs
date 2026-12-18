@@ -5,9 +5,7 @@ use laravel::prelude::*;
 use crate::features::platform::auth::authentication::application::dto::response::{
     AuthenticationResponse, UserResponse,
 };
-use crate::features::platform::auth::authentication::application::login::request::{
-    LoginRequest, RefreshTokenRequest,
-};
+use crate::features::platform::auth::authentication::application::login::request::{LoginRequest, RefreshTokenRequest};
 use crate::features::platform::auth::authentication::application::services::auth_service::{self, AuthError};
 use crate::shared::infrastructure::security::JwtUser;
 

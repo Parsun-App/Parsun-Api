@@ -179,16 +179,14 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             return Ok(None);
         };
 
-        let order_ids: Vec<Uuid> = db::query!(
-            "SELECT order_id FROM invoice_order_links WHERE invoice_id = {id} ORDER BY order_id"
-        )
-        .select_as()
-        .await?;
-        let quote_ids: Vec<Uuid> = db::query!(
-            "SELECT quote_id FROM invoice_quote_links WHERE invoice_id = {id} ORDER BY quote_id"
-        )
-        .select_as()
-        .await?;
+        let order_ids: Vec<Uuid> =
+            db::query!("SELECT order_id FROM invoice_order_links WHERE invoice_id = {id} ORDER BY order_id")
+                .select_as()
+                .await?;
+        let quote_ids: Vec<Uuid> =
+            db::query!("SELECT quote_id FROM invoice_quote_links WHERE invoice_id = {id} ORDER BY quote_id")
+                .select_as()
+                .await?;
 
         let line_rows: Vec<InvoiceLineRow> = db::query!(
             "SELECT il.id, il.product_id, il.product_name, il.product_code,
@@ -587,9 +585,7 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
         db::query!("DELETE FROM invoice_quote_links WHERE invoice_id = {id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM invoices WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM invoices WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -605,13 +601,11 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
         Ok(next.unwrap_or(1))
     }
 
-    async fn find_page(
-        &self,
-        filters: &InvoiceListFilters,
-    ) -> Result<(Vec<InvoiceListProjection>, i64), InvoiceError> {
-        let search_pattern = filters.search.as_ref().map(|term| {
-            format!("%{}%", term.trim().to_lowercase())
-        });
+    async fn find_page(&self, filters: &InvoiceListFilters) -> Result<(Vec<InvoiceListProjection>, i64), InvoiceError> {
+        let search_pattern = filters
+            .search
+            .as_ref()
+            .map(|term| format!("%{}%", term.trim().to_lowercase()));
         let from_date = filters.date_from.clone();
         let to_date = filters.date_to.clone();
         let customer_id = filters.customer_id;
@@ -644,7 +638,11 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
               ))
         ";
 
-        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         let column = match filters.order_by.as_str() {
             "invoiceNumber" => "i.invoice_number",
             "customerName" => "i.customer_name",

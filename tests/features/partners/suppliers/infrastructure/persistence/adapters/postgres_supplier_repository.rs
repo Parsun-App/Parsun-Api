@@ -1,5 +1,7 @@
 use app::features::partners::suppliers::domain::entity::supplier::Supplier;
-use app::features::partners::suppliers::domain::repository::supplier_repository::{SupplierFilters, SupplierRepository};
+use app::features::partners::suppliers::domain::repository::supplier_repository::{
+    SupplierFilters, SupplierRepository,
+};
 use app::features::partners::suppliers::infrastructure::persistence::adapters::postgres_supplier_repository::PostgresSupplierRepository;
 use laravel::db;
 use laravel::testing::prelude::*;

@@ -5,5 +5,5 @@ pub mod return_controller;
 
 pub mod routes;
 
-pub mod permissions;
 pub mod permission_middleware;
+pub mod permissions;

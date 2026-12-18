@@ -8,11 +8,11 @@ use crate::features::platform::auth::preferences::domain::entity::user_preferenc
 use crate::features::platform::auth::preferences::infrastructure::persistence::adapters::postgres_user_preferences_repository::PostgresUserPreferencesRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
-fn repository() -> PostgresUserPreferencesRepository { PostgresUserPreferencesRepository::new() }
+fn repository() -> PostgresUserPreferencesRepository {
+    PostgresUserPreferencesRepository::new()
+}
 
-pub async fn current(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<UserPreferences>> {
+pub async fn current(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<UserPreferences>> {
     let preferences = service::current(&repository(), user.id).await?;
     Ok(Json(preferences))
 }

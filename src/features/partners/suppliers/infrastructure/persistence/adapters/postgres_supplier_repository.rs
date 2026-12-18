@@ -84,12 +84,10 @@ impl PostgresSupplierRepository {
 
 impl SupplierRepository for PostgresSupplierRepository {
     async fn next_code(&self) -> Result<i64, SupplierError> {
-        let next: i64 = db::query!(
-            "SELECT COALESCE(MAX(code), 0) + 1 FROM suppliers"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(1);
+        let next: i64 = db::query!("SELECT COALESCE(MAX(code), 0) + 1 FROM suppliers")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(1);
         Ok(next)
     }
 
@@ -105,12 +103,10 @@ impl SupplierRepository for PostgresSupplierRepository {
         let notes = supplier.notes.clone();
         let active = supplier.active;
 
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM suppliers WHERE id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM suppliers WHERE id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
 
         if exists {
             db::query!(
@@ -137,11 +133,9 @@ impl SupplierRepository for PostgresSupplierRepository {
         for email in &supplier.emails {
             let email_id = email.id;
             let email_value = email.email.as_str();
-            db::query!(
-                "INSERT INTO supplier_emails (id, supplier_id, email) VALUES ({email_id}, {id}, {email_value})"
-            )
-            .insert()
-            .await?;
+            db::query!("INSERT INTO supplier_emails (id, supplier_id, email) VALUES ({email_id}, {id}, {email_value})")
+                .insert()
+                .await?;
         }
 
         db::query!("DELETE FROM supplier_phones WHERE supplier_id = {id}")
@@ -150,11 +144,9 @@ impl SupplierRepository for PostgresSupplierRepository {
         for phone in &supplier.phones {
             let phone_id = phone.id;
             let phone_value = phone.phone.as_str();
-            db::query!(
-                "INSERT INTO supplier_phones (id, supplier_id, phone) VALUES ({phone_id}, {id}, {phone_value})"
-            )
-            .insert()
-            .await?;
+            db::query!("INSERT INTO supplier_phones (id, supplier_id, phone) VALUES ({phone_id}, {id}, {phone_value})")
+                .insert()
+                .await?;
         }
 
         db::query!("DELETE FROM supplier_addresses WHERE supplier_id = {id}")
@@ -193,11 +185,10 @@ impl SupplierRepository for PostgresSupplierRepository {
         };
         let mut supplier = row.into_domain()?;
 
-        let emails: Vec<EmailRow> = db::query!(
-            "SELECT id, supplier_id, email FROM supplier_emails WHERE supplier_id = {id}"
-        )
-        .select_as()
-        .await?;
+        let emails: Vec<EmailRow> =
+            db::query!("SELECT id, supplier_id, email FROM supplier_emails WHERE supplier_id = {id}")
+                .select_as()
+                .await?;
         supplier.emails = emails
             .into_iter()
             .map(|row| SupplierEmail {
@@ -207,11 +198,10 @@ impl SupplierRepository for PostgresSupplierRepository {
             })
             .collect();
 
-        let phones: Vec<PhoneRow> = db::query!(
-            "SELECT id, supplier_id, phone FROM supplier_phones WHERE supplier_id = {id}"
-        )
-        .select_as()
-        .await?;
+        let phones: Vec<PhoneRow> =
+            db::query!("SELECT id, supplier_id, phone FROM supplier_phones WHERE supplier_id = {id}")
+                .select_as()
+                .await?;
         supplier.phones = phones
             .into_iter()
             .map(|row| SupplierPhone {
@@ -245,29 +235,23 @@ impl SupplierRepository for PostgresSupplierRepository {
     }
 
     async fn exists_by_id(&self, id: Uuid) -> Result<bool, SupplierError> {
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM suppliers WHERE id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM suppliers WHERE id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(exists)
     }
 
     async fn delete(&self, id: Uuid) -> Result<(), SupplierError> {
-        db::query!("DELETE FROM suppliers WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM suppliers WHERE id = {id}").delete().await?;
         Ok(())
     }
 
     async fn has_purchases(&self, id: Uuid) -> Result<bool, SupplierError> {
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM purchases WHERE supplier_id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM purchases WHERE supplier_id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(exists)
     }
 

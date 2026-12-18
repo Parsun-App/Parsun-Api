@@ -15,15 +15,25 @@ use crate::features::finance::treasury::shared::utils::{current_timestamp, curre
 pub struct CreatePaymentUseCase;
 
 impl CreatePaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, request: CreatePaymentRequest, authenticated_user_id: Uuid) -> FinanceResult<PaymentResponse> {
+    pub async fn execute(
+        &self,
+        request: CreatePaymentRequest,
+        authenticated_user_id: Uuid,
+    ) -> FinanceResult<PaymentResponse> {
         let repository = PaymentRepositoryAdapter::new();
-        let customer_id = request.customer_id.ok_or_else(|| FinanceError::Validation("Customer is required".into()))?;
+        let customer_id = request
+            .customer_id
+            .ok_or_else(|| FinanceError::Validation("Customer is required".into()))?;
         if !repository.customer_exists(customer_id).await? {
             return Err(FinanceError::Validation(format!("Customer not found: {customer_id}")));
         }
-        let target_invoice_id = request.target_invoice_id.ok_or_else(|| FinanceError::Validation("Target invoice is required".into()))?;
+        let target_invoice_id = request
+            .target_invoice_id
+            .ok_or_else(|| FinanceError::Validation("Target invoice is required".into()))?;
         let invoice = repository
             .invoice_snapshot(target_invoice_id)
             .await?
@@ -37,7 +47,9 @@ impl CreatePaymentUseCase {
             .find_actor_name(authenticated_user_id)
             .await?
             .ok_or_else(|| FinanceError::Validation(format!("User not found: {authenticated_user_id}")))?;
-        let status_value = request.status.ok_or_else(|| FinanceError::Validation("Payment status is required".into()))?;
+        let status_value = request
+            .status
+            .ok_or_else(|| FinanceError::Validation("Payment status is required".into()))?;
         let status = PaymentStatus::parse(&status_value)
             .ok_or_else(|| FinanceError::Validation(format!("Invalid payment status: {status_value}")))?;
         let amount = require_positive_amount(request.amount, "Amount")?;
@@ -54,7 +66,9 @@ impl CreatePaymentUseCase {
                 ));
             }
         }
-        let payment_date = request.payment_date.ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let payment_date = request
+            .payment_date
+            .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
         let year = current_year().await?;
         let sequence = repository.get_next_sequence_for_year(year).await?;
         let payment_number = PaymentNumber::of(year, sequence).value();

@@ -31,16 +31,10 @@ impl PurchaseReturnMapper {
             id: purchase_return.id().value(),
             return_number: purchase_return.return_number().value().to_owned(),
             purchase_id: purchase_return.purchase_id(),
-            purchase_number: purchase
-                .map(|value| value.number.clone())
-                .unwrap_or_default(),
+            purchase_number: purchase.map(|value| value.number.clone()).unwrap_or_default(),
             supplier_id: purchase_return.supplier_id(),
-            supplier_name: purchase
-                .map(|value| value.supplier_name.clone())
-                .unwrap_or_default(),
-            supplier_rif: purchase
-                .map(|value| value.supplier_rif.clone())
-                .unwrap_or_default(),
+            supplier_name: purchase.map(|value| value.supplier_name.clone()).unwrap_or_default(),
+            supplier_rif: purchase.map(|value| value.supplier_rif.clone()).unwrap_or_default(),
             return_type: purchase_return.return_type().as_str().to_owned(),
             reason: purchase_return.reason().to_owned(),
             total: purchase_return.total(),
@@ -61,13 +55,9 @@ impl PurchaseReturnMapper {
             id: purchase_return.id().value(),
             return_number: purchase_return.return_number().value().to_owned(),
             purchase_id: purchase_return.purchase_id(),
-            purchase_number: purchase
-                .map(|value| value.number.clone())
-                .unwrap_or_default(),
+            purchase_number: purchase.map(|value| value.number.clone()).unwrap_or_default(),
             supplier_id: purchase_return.supplier_id(),
-            supplier_name: purchase
-                .map(|value| value.supplier_name.clone())
-                .unwrap_or_default(),
+            supplier_name: purchase.map(|value| value.supplier_name.clone()).unwrap_or_default(),
             return_type: purchase_return.return_type().as_str().to_owned(),
             reason: purchase_return.reason().to_owned(),
             total: purchase_return.total(),
@@ -76,10 +66,7 @@ impl PurchaseReturnMapper {
         }
     }
 
-    fn to_line_response(
-        line: &PurchaseReturnLine,
-        warehouse_names: &HashMap<Uuid, String>,
-    ) -> ReturnLineResponse {
+    fn to_line_response(line: &PurchaseReturnLine, warehouse_names: &HashMap<Uuid, String>) -> ReturnLineResponse {
         let allocations = line
             .allocations()
             .iter()
@@ -103,9 +90,9 @@ impl PurchaseReturnMapper {
     }
 
     pub fn to_line(request: &ReturnLineRequest) -> Result<PurchaseReturnLine, PurchaseReturnError> {
-        let purchase_line_id = request.purchase_line_id.ok_or_else(|| {
-            PurchaseReturnError::Validation("Purchase line is required".into())
-        })?;
+        let purchase_line_id = request
+            .purchase_line_id
+            .ok_or_else(|| PurchaseReturnError::Validation("Purchase line is required".into()))?;
         let product_id = request
             .product_id
             .ok_or_else(|| PurchaseReturnError::Validation("Product is required".into()))?;
@@ -126,21 +113,14 @@ impl PurchaseReturnMapper {
         }
         let mut allocations = Vec::with_capacity(allocation_requests.len());
         for allocation in allocation_requests {
-            let warehouse_id = allocation.warehouse_id.ok_or_else(|| {
-                PurchaseReturnError::Validation("Warehouse is required".into())
-            })?;
-            let allocated = allocation.allocated.ok_or_else(|| {
-                PurchaseReturnError::Validation("Allocated quantity is required".into())
-            })?;
+            let warehouse_id = allocation
+                .warehouse_id
+                .ok_or_else(|| PurchaseReturnError::Validation("Warehouse is required".into()))?;
+            let allocated = allocation
+                .allocated
+                .ok_or_else(|| PurchaseReturnError::Validation("Allocated quantity is required".into()))?;
             allocations.push(PurchaseReturnLineAllocation::create(warehouse_id, allocated));
         }
-        PurchaseReturnLine::create(
-            purchase_line_id,
-            product_id,
-            quantity,
-            unit_cost,
-            subtotal,
-            allocations,
-        )
+        PurchaseReturnLine::create(purchase_line_id, product_id, quantity, unit_cost, subtotal, allocations)
     }
 }

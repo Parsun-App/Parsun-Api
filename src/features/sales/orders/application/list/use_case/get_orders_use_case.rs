@@ -1,9 +1,7 @@
 use crate::features::sales::orders::application::dto::response::order_list_response::OrderListResponse;
 use crate::features::sales::orders::application::mappers::order_mapper::OrderMapper;
 use crate::features::sales::orders::domain::{
-    entity::order::OrderListFilters,
-    exceptions::OrderError,
-    repository::order_repository::OrderRepository,
+    entity::order::OrderListFilters, exceptions::OrderError, repository::order_repository::OrderRepository,
 };
 use crate::shared::dto::PageResponse;
 
@@ -40,15 +38,12 @@ impl<R: OrderRepository> GetOrdersUseCase<R> {
                 let eligible = match action {
                     "EDIT" | "CONFIRM" | "DELETE" => "DRAFTS",
                     "CANCEL" | "CONVERT_TO_INVOICE" => "CONFIRMED",
-                    other => {
-                        return Err(OrderError::Validation(format!(
-                            "Unsupported order action: {other}"
-                        )))
-                    }
+                    other => return Err(OrderError::Validation(format!("Unsupported order action: {other}"))),
                 };
-                if let Some(current) = status.as_deref().filter(|value| {
-                    !value.trim().is_empty() && !value.eq_ignore_ascii_case("ALL")
-                }) {
+                if let Some(current) = status
+                    .as_deref()
+                    .filter(|value| !value.trim().is_empty() && !value.eq_ignore_ascii_case("ALL"))
+                {
                     let matches = current.eq_ignore_ascii_case(eligible)
                         || (eligible == "DRAFTS"
                             && (current.eq_ignore_ascii_case("DRAFT")

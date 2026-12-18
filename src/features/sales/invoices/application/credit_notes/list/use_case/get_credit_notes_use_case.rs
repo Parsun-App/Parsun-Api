@@ -1,8 +1,7 @@
 use crate::features::sales::invoices::application::credit_notes::dto::response::credit_note_response::CreditNoteResponse;
 use crate::features::sales::invoices::application::credit_notes::mappers::credit_note_mapper::CreditNoteMapper;
 use crate::features::sales::invoices::domain::{
-    entity::credit_note::CreditNoteListFilters,
-    exceptions::CreditNoteError,
+    entity::credit_note::CreditNoteListFilters, exceptions::CreditNoteError,
     repository::credit_note_repository::CreditNoteRepository,
 };
 use crate::shared::dto::PageResponse;
@@ -43,10 +42,7 @@ impl<R: CreditNoteRepository> GetCreditNotesUseCase<R> {
             order_dir: order_dir.unwrap_or_else(|| "desc".into()),
         };
         let (rows, total) = self.repository.find_page(&filters).await?;
-        let content = rows
-            .iter()
-            .map(CreditNoteMapper::to_projection_response)
-            .collect();
+        let content = rows.iter().map(CreditNoteMapper::to_projection_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 }

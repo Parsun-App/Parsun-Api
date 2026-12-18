@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::catalog::products::application::transactions::response::product_with_stock_response::{ProductWithStockResponse, WarehouseStockItem};
+use crate::features::catalog::products::application::transactions::response::product_with_stock_response::{
+    ProductWithStockResponse, WarehouseStockItem,
+};
 use crate::features::catalog::products::domain::entity::product::Product;
 use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::domain::repository::{ProductOrderFilters, ProductRepository};
@@ -56,17 +58,10 @@ impl<R: ProductRepository> GetProductsForTransactionUseCase<R> {
                 "Debe indicar al menos un cliente".into(),
             ));
         }
-        let price_type_id = self
-            .repository
-            .find_customer_price_type(customer_ids[0])
-            .await?;
+        let price_type_id = self.repository.find_customer_price_type(customer_ids[0]).await?;
         let mut allowed_warehouse_ids = HashSet::new();
         for customer_id in &customer_ids {
-            allowed_warehouse_ids.extend(
-                self.repository
-                    .accessible_warehouse_ids(*customer_id)
-                    .await?,
-            );
+            allowed_warehouse_ids.extend(self.repository.accessible_warehouse_ids(*customer_id).await?);
         }
         let page = page.max(0);
         let size = match size {
@@ -74,10 +69,7 @@ impl<R: ProductRepository> GetProductsForTransactionUseCase<R> {
             _ => 20,
         };
         let with_stock = with_stock.unwrap_or(true);
-        let available_ids = self
-            .repository
-            .available_product_ids(&allowed_warehouse_ids)
-            .await?;
+        let available_ids = self.repository.available_product_ids(&allowed_warehouse_ids).await?;
         let product_ids_filter = if with_stock {
             Some((available_ids.clone(), true))
         } else if available_ids.is_empty() {
@@ -104,16 +96,10 @@ impl<R: ProductRepository> GetProductsForTransactionUseCase<R> {
             let product = row.product;
             let category_name = row.category_name;
             let customer_price = self.resolve_customer_price(&product, price_type_id);
-            let stocks = self
-                .repository
-                .find_stock_by_product_id(product.id())
-                .await?;
+            let stocks = self.repository.find_stock_by_product_id(product.id()).await?;
             let stock_items = stocks
                 .into_iter()
-                .filter(|stock| {
-                    stock.warehouse_exists
-                        && allowed_warehouse_ids.contains(&stock.warehouse_id)
-                })
+                .filter(|stock| stock.warehouse_exists && allowed_warehouse_ids.contains(&stock.warehouse_id))
                 .map(|stock| WarehouseStockItem {
                     warehouse_id: stock.warehouse_id.to_string(),
                     warehouse_code: stock.warehouse_code,
@@ -147,11 +133,7 @@ impl<R: ProductRepository> GetProductsForTransactionUseCase<R> {
         Ok(PageResponse::new(content, total, size, page))
     }
 
-    fn resolve_customer_price(
-        &self,
-        product: &Product,
-        price_type_id: Option<Uuid>,
-    ) -> Option<Decimal> {
+    fn resolve_customer_price(&self, product: &Product, price_type_id: Option<Uuid>) -> Option<Decimal> {
         let Some(price_type_id) = price_type_id else {
             return product.purchase_price().cloned();
         };

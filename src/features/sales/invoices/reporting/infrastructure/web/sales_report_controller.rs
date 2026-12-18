@@ -21,52 +21,54 @@ pub async fn get_sales_report_pdf(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<SalesReportQuery>,
 ) -> laravel::Result<Download> {
-    let use_case = GenerateSalesReportPdfUseCaseImpl::new(
-        config::query_gateway(),
-        config::sales_report_pdf_generator(),
-    );
+    let use_case =
+        GenerateSalesReportPdfUseCaseImpl::new(config::query_gateway(), config::sales_report_pdf_generator());
     let bytes = use_case.execute(query.into()).await?;
-    Ok(Download::new(file_name("shared.reports.files.salesByCustomerReport", None, "pdf"), bytes)
-        .content_type("application/pdf"))
+    Ok(Download::new(
+        file_name("shared.reports.files.salesByCustomerReport", None, "pdf"),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn get_sales_report_excel(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<SalesReportQuery>,
 ) -> laravel::Result<Download> {
-    let use_case = GenerateSalesReportExcelUseCaseImpl::new(
-        config::query_gateway(),
-        config::sales_report_excel_generator(),
-    );
+    let use_case =
+        GenerateSalesReportExcelUseCaseImpl::new(config::query_gateway(), config::sales_report_excel_generator());
     let bytes = use_case.execute(query.into()).await?;
-    Ok(Download::new(file_name("shared.reports.files.salesByCustomerReport", None, "xlsx"), bytes)
-        .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(Download::new(
+        file_name("shared.reports.files.salesByCustomerReport", None, "xlsx"),
+        bytes,
+    )
+    .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 }
 
 pub async fn get_top_products_report_pdf(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<TopProductsReportQuery>,
 ) -> laravel::Result<Download> {
-    let use_case = GenerateTopProductsReportPdfUseCaseImpl::new(
-        config::query_gateway(),
-        config::sales_report_pdf_generator(),
-    );
+    let use_case =
+        GenerateTopProductsReportPdfUseCaseImpl::new(config::query_gateway(), config::sales_report_pdf_generator());
     let bytes = use_case.execute(query.into()).await?;
-    Ok(Download::new(file_name("shared.reports.files.topProductsReport", None, "pdf"), bytes)
-        .content_type("application/pdf"))
+    Ok(
+        Download::new(file_name("shared.reports.files.topProductsReport", None, "pdf"), bytes)
+            .content_type("application/pdf"),
+    )
 }
 
 pub async fn get_top_products_report_excel(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<TopProductsReportQuery>,
 ) -> laravel::Result<Download> {
-    let use_case = GenerateTopProductsReportExcelUseCaseImpl::new(
-        config::query_gateway(),
-        config::sales_report_excel_generator(),
-    );
+    let use_case =
+        GenerateTopProductsReportExcelUseCaseImpl::new(config::query_gateway(), config::sales_report_excel_generator());
     let bytes = use_case.execute(query.into()).await?;
-    Ok(Download::new(file_name("shared.reports.files.topProductsReport", None, "xlsx"), bytes)
-        .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(
+        Download::new(file_name("shared.reports.files.topProductsReport", None, "xlsx"), bytes)
+            .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    )
 }
 
 pub fn protected_routes(route: &mut Router) {

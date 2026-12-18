@@ -1,9 +1,9 @@
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payment_methods::application::dto::response::payment_method_response::PaymentMethodResponse;
 use crate::features::finance::treasury::payment_methods::application::mappers::payment_method_mapper::PaymentMethodMapper;
 use crate::features::finance::treasury::payment_methods::application::update::request::update_payment_method_request::UpdatePaymentMethodRequest;
 use crate::features::finance::treasury::payment_methods::domain::repository::payment_method_repository::PaymentMethodRepository;
 use crate::features::finance::treasury::payment_methods::infrastructure::persistence::adapters::PaymentMethodRepositoryAdapter;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdatePaymentMethodUseCase;
@@ -13,7 +13,11 @@ impl UpdatePaymentMethodUseCase {
         Self
     }
 
-    pub async fn execute(&self, id: uuid::Uuid, request: UpdatePaymentMethodRequest) -> FinanceResult<PaymentMethodResponse> {
+    pub async fn execute(
+        &self,
+        id: uuid::Uuid,
+        request: UpdatePaymentMethodRequest,
+    ) -> FinanceResult<PaymentMethodResponse> {
         self.execute_with_actor(id, request, None).await
     }
 

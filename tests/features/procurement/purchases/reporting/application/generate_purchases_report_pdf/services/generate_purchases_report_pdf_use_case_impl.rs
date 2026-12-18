@@ -42,9 +42,6 @@ impl PurchasesReportPdfPort for RecordingPdf {
 #[tokio::test]
 async fn executes_report_pdf_with_filter() {
     let use_case = GeneratePurchasesReportPdfUseCaseImpl::new(FakeQuery, RecordingPdf);
-    let bytes = use_case
-        .execute(PurchaseReportFilter::default())
-        .await
-        .expect("pdf");
+    let bytes = use_case.execute(PurchaseReportFilter::default()).await.expect("pdf");
     assert_eq!(bytes, b"pdf");
 }

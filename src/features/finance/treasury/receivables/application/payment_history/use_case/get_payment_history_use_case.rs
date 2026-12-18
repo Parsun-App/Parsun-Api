@@ -24,7 +24,9 @@ pub struct GetCustomerPaymentHistoryQuery {
 pub struct GetPaymentHistoryUseCase;
 
 impl GetPaymentHistoryUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, query: GetPaymentHistoryQuery) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
         let page = query.page.unwrap_or(0).max(0);
@@ -34,7 +36,11 @@ impl GetPaymentHistoryUseCase {
             .await
     }
 
-    pub async fn execute_customer(&self, customer_id: Uuid, query: GetCustomerPaymentHistoryQuery) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+    pub async fn execute_customer(
+        &self,
+        customer_id: Uuid,
+        query: GetCustomerPaymentHistoryQuery,
+    ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(100);
         ReceivablesRepositoryAdapter::new()

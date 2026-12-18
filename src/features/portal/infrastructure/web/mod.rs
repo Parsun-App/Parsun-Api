@@ -33,9 +33,7 @@ pub fn to_http(error: PortalError) -> laravel::Error {
 }
 
 pub fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        to_http(PortalError::Validation(format!("Invalid id: {raw}")))
-    })
+    Uuid::parse_str(&raw).map_err(|_| to_http(PortalError::Validation(format!("Invalid id: {raw}"))))
 }
 
 pub fn customer_id(user: &JwtUser) -> laravel::Result<Uuid> {

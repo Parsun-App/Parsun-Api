@@ -53,7 +53,11 @@ impl StockReportRepositoryPort for StockReportRepositoryAdapter {
                 quantity: row.quantity,
                 purchase_price: row.purchase_price,
                 base_unit: row.base_unit,
-                status: if row.quantity == 0.0 { "OUT_OF_STOCK".to_owned() } else { "IN_STOCK".to_owned() },
+                status: if row.quantity == 0.0 {
+                    "OUT_OF_STOCK".to_owned()
+                } else {
+                    "IN_STOCK".to_owned()
+                },
             })
             .collect())
     }

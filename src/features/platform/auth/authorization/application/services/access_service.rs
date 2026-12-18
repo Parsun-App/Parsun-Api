@@ -3,10 +3,10 @@ use std::collections::HashSet;
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::platform::auth::authorization::application::dto::response::CurrentAccess;
 use crate::features::platform::auth::authorization::application::exceptions::AccessError;
 use crate::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use crate::features::platform::auth::authorization::domain::services::permission_registry::actions_for;
-use crate::features::platform::auth::authorization::application::dto::response::CurrentAccess;
 
 #[derive(Debug, Clone)]
 pub struct AccessContext {
@@ -192,15 +192,17 @@ pub fn delegable_codes(actor: &AccessContext, codes: &[String]) -> Result<(), Ac
     Ok(())
 }
 
-pub async fn validate_assignment(user_id: Uuid, role_id: Uuid, department_id: Uuid) -> Result<RoleSnapshot, AccessError> {
+pub async fn validate_assignment(
+    user_id: Uuid,
+    role_id: Uuid,
+    department_id: Uuid,
+) -> Result<RoleSnapshot, AccessError> {
     let role = role_snapshot(role_id)
         .await?
         .ok_or_else(|| AccessError::NotFound("Role not found".into()))?;
-    let active: Option<bool> = db::query!(
-        "SELECT active FROM auth_departments WHERE id = {department_id}"
-    )
-    .scalar::<bool>()
-    .await?;
+    let active: Option<bool> = db::query!("SELECT active FROM auth_departments WHERE id = {department_id}")
+        .scalar::<bool>()
+        .await?;
     let Some(department_active) = active else {
         return Err(AccessError::NotFound("Department not found".into()));
     };
@@ -212,28 +214,29 @@ pub async fn validate_assignment(user_id: Uuid, role_id: Uuid, department_id: Uu
 }
 
 pub async fn validate_department_exists(department_id: Uuid) -> Result<(), AccessError> {
-    let active: Option<bool> = db::query!(
-        "SELECT active FROM auth_departments WHERE id = {department_id}"
-    )
-    .scalar::<bool>()
-    .await?;
+    let active: Option<bool> = db::query!("SELECT active FROM auth_departments WHERE id = {department_id}")
+        .scalar::<bool>()
+        .await?;
     if active.is_none() {
         return Err(AccessError::NotFound("Department not found".into()));
     }
     Ok(())
 }
 
-pub async fn authorize_account_mutation(actor_id: Uuid, target_id: Uuid, allow_self_service: bool) -> Result<(), AccessError> {
+pub async fn authorize_account_mutation(
+    actor_id: Uuid,
+    target_id: Uuid,
+    allow_self_service: bool,
+) -> Result<(), AccessError> {
     if allow_self_service && target_id == actor_id {
         resolve(actor_id).await?;
         return Ok(());
     }
     require_permission(actor_id, "USERS", "EDIT").await?;
-    let assignment: Option<AssignmentRow> = db::query!(
-        "SELECT role_id, department_id, active FROM users WHERE id = {target_id}"
-    )
-    .select_one_as()
-    .await?;
+    let assignment: Option<AssignmentRow> =
+        db::query!("SELECT role_id, department_id, active FROM users WHERE id = {target_id}")
+            .select_one_as()
+            .await?;
     let assignment = assignment.ok_or_else(|| AccessError::NotFound("User not found".into()))?;
     let role = role_snapshot(assignment.role_id)
         .await?
@@ -247,11 +250,10 @@ pub async fn protect_administrator(
     next_role_id: Option<Uuid>,
     next_active: bool,
 ) -> Result<(), AccessError> {
-    let existing: Option<AssignmentRow> = db::query!(
-        "SELECT role_id, department_id, active FROM users WHERE id = {target_user_id}"
-    )
-    .select_one_as()
-    .await?;
+    let existing: Option<AssignmentRow> =
+        db::query!("SELECT role_id, department_id, active FROM users WHERE id = {target_user_id}")
+            .select_one_as()
+            .await?;
     let Some(existing) = existing else {
         return Ok(());
     };

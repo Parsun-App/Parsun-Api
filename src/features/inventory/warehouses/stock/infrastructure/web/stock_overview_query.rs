@@ -31,10 +31,14 @@ impl StockOverviewQuery {
     pub fn to_filter(&self) -> Result<StockOverviewFilter, StockError> {
         let warehouse_id = parse_optional_uuid(self.warehouse_id.clone(), "warehouseId")?;
         let category_id = parse_optional_uuid(self.category_id.clone(), "categoryId")?;
-        let group_by = match self.group_by.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
-            Some(value) => StockOverviewGroupBy::parse(value).ok_or_else(|| {
-                StockError::Validation(format!("Invalid grouping: {value}"))
-            })?,
+        let group_by = match self
+            .group_by
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            Some(value) => StockOverviewGroupBy::parse(value)
+                .ok_or_else(|| StockError::Validation(format!("Invalid grouping: {value}")))?,
             None => StockOverviewGroupBy::None,
         };
         StockOverviewFilter::new(

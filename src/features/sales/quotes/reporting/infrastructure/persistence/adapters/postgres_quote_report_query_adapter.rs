@@ -9,7 +9,11 @@ use crate::features::sales::quotes::reporting::application::dto::model::{
 use crate::features::sales::quotes::reporting::application::ports::out::quote_query_gateway::QuoteQueryGateway;
 
 pub struct PostgresQuoteReportQueryAdapter;
-impl PostgresQuoteReportQueryAdapter { pub fn new() -> Self { Self } }
+impl PostgresQuoteReportQueryAdapter {
+    pub fn new() -> Self {
+        Self
+    }
+}
 
 #[derive(Debug, db::FromRow)]
 struct HeaderDb {
@@ -47,8 +51,12 @@ impl QuoteQueryGateway for PostgresQuoteReportQueryAdapter {
             "SELECT quote_number, customer_name, customer_rif, status, subtotal::text AS subtotal, notes,
                     cancelled_reason, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at
              FROM quotes WHERE id = {id}"
-        ).select_one_as().await?;
-        let Some(header) = header else { return Ok(None); };
+        )
+        .select_one_as()
+        .await?;
+        let Some(header) = header else {
+            return Ok(None);
+        };
         let lines: Vec<LineDb> = db::query!(
             "SELECT product_code, product_name, quantity::text AS quantity, unit_price::text AS unit_price, line_total::text AS line_total
              FROM quote_lines WHERE quote_id = {id} ORDER BY product_name"
@@ -64,13 +72,16 @@ impl QuoteQueryGateway for PostgresQuoteReportQueryAdapter {
                 cancelled_reason: header.cancelled_reason,
                 created_at: header.created_at,
             },
-            lines: lines.into_iter().map(|line| QuoteDocumentLine {
-                product_code: line.product_code,
-                product_name: line.product_name,
-                quantity: line.quantity,
-                unit_price: line.unit_price,
-                line_total: line.line_total,
-            }).collect(),
+            lines: lines
+                .into_iter()
+                .map(|line| QuoteDocumentLine {
+                    product_code: line.product_code,
+                    product_name: line.product_name,
+                    quantity: line.quantity,
+                    unit_price: line.unit_price,
+                    line_total: line.line_total,
+                })
+                .collect(),
         }))
     }
 
@@ -88,13 +99,18 @@ impl QuoteQueryGateway for PostgresQuoteReportQueryAdapter {
                AND ({customer_id}::uuid IS NULL OR q.customer_id = {customer_id}::uuid)
                AND ({status}::text IS NULL OR q.status = {status})
              ORDER BY q.created_at DESC LIMIT 2000"
-        ).select_as().await?;
-        Ok(rows.into_iter().map(|row| QuoteReportRow {
-            quote_number: row.quote_number,
-            customer_name: row.customer_name,
-            status: row.status,
-            subtotal: row.subtotal,
-            created_at: row.created_at,
-        }).collect())
+        )
+        .select_as()
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| QuoteReportRow {
+                quote_number: row.quote_number,
+                customer_name: row.customer_name,
+                status: row.status,
+                subtotal: row.subtotal,
+                created_at: row.created_at,
+            })
+            .collect())
     }
 }

@@ -29,8 +29,12 @@ pub async fn execute<R: UserRepository>(
         request.phone.as_deref(),
     )
     .map_err(UserError::Validation)?;
-    let role_id = request.role_id.ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
-    let department_id = request.department_id.ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+    let role_id = request
+        .role_id
+        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+    let department_id = request
+        .department_id
+        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
 
     access_service::lock_administration().await?;
     access_service::require_permission(actor_id, "USERS", "EDIT").await?;
@@ -63,10 +67,9 @@ pub async fn execute<R: UserRepository>(
     let saved = repository.save(&user, false).await?;
     let preferences = PostgresUserPreferencesRepository::new();
     if let Some(language) = request.language {
-        let current = preferences
-            .find_by_user_id(saved.id)
-            .await?
-            .unwrap_or_else(crate::features::platform::auth::preferences::domain::entity::user_preferences::UserPreferences::defaults);
+        let current = preferences.find_by_user_id(saved.id).await?.unwrap_or_else(
+            crate::features::platform::auth::preferences::domain::entity::user_preferences::UserPreferences::defaults,
+        );
         let updated = current.with_language(&language).map_err(UserError::Validation)?;
         preferences.save(saved.id, &updated).await?;
     }

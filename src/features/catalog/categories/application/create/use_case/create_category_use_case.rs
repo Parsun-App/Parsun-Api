@@ -9,10 +9,15 @@ pub struct CreateCategoryUseCase<R: CategoryRepository> {
 }
 
 impl<R: CategoryRepository> CreateCategoryUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
 
     pub async fn execute(&self, request: CreateCategoryRequest) -> Result<CategoryDetailResponse, CategoryError> {
-        let candidate = Category::create(request.name.as_deref().unwrap_or_default(), request.description.as_deref())?;
+        let candidate = Category::create(
+            request.name.as_deref().unwrap_or_default(),
+            request.description.as_deref(),
+        )?;
         if self.repository.exists_by_name(candidate.name()).await? {
             return Err(CategoryError::DuplicateName(candidate.name().to_owned()));
         }

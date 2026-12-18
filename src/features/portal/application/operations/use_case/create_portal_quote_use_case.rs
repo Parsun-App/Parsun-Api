@@ -1,13 +1,13 @@
 use uuid::Uuid;
 
 use super::line_support::{build_quote_lines, current_year, validate_notes, zero};
+use crate::features::portal::application::domain::entity::Quote;
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::CreatePortalQuoteRequest;
 use crate::features::portal::application::dto::response::QuoteDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::quote_response_mapper::QuoteResponseMapper;
-use crate::features::portal::application::domain::entity::Quote;
-use crate::features::portal::application::domain::repository::*;
-use crate::features::portal::application::domain::services::notification_service::NotificationService;
 
 pub struct CreatePortalQuoteUseCase<R: PortalRepository> {
     repository: R,
@@ -18,7 +18,11 @@ impl<R: PortalRepository> CreatePortalQuoteUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, request: CreatePortalQuoteRequest) -> Result<QuoteDetailResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: CreatePortalQuoteRequest,
+    ) -> Result<QuoteDetailResponse, PortalError> {
         validate_notes(request.notes.as_deref())?;
         let raw_lines = request
             .lines

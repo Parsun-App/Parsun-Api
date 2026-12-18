@@ -148,9 +148,7 @@ pub async fn warehouses(
     Query(query): Query<QuoteWarehousesQuery>,
 ) -> laravel::Result<Json<Vec<QuoteWarehouseResponse>>> {
     let use_case = GetWarehousesForQuoteUseCase::new();
-    Ok(Json(
-        use_case.execute(query.customer_id).await.map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(query.customer_id).await.map_err(to_http)?))
 }
 
 pub async fn convert_to_order(
@@ -170,10 +168,7 @@ pub async fn convert_to_invoice(
 ) -> laravel::Result<Created<QuoteConvertedToInvoiceResponse>> {
     let id = parse_id(id)?;
     let use_case = ConvertQuoteToInvoiceUseCase::new(repository());
-    let response = use_case
-        .execute(id, request, user.id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case.execute(id, request, user.id).await.map_err(to_http)?;
     Ok(Created(response))
 }
 

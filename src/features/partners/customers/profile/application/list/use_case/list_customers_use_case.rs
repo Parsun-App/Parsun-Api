@@ -2,7 +2,7 @@ use crate::features::partners::customers::profile::application::dto::response::c
 use crate::features::partners::customers::profile::application::mappers::customer_mapper::CustomerMapper;
 use crate::features::partners::customers::profile::domain::entity::customer::CustomerError;
 use crate::features::partners::customers::profile::domain::repository::customer_repository::{
-    order_fragment, CustomerFilters, CustomerRepository,
+    CustomerFilters, CustomerRepository, order_fragment,
 };
 use crate::shared::dto::PageResponse;
 
@@ -49,10 +49,7 @@ impl<R: CustomerRepository> ListCustomersUseCase<R> {
         };
         let order = order_fragment(command.order_by.as_deref(), command.order_dir.as_deref());
         if command.action.as_deref() == Some("DELETE") {
-            let (customers, _) = self
-                .repository
-                .list(&filters, 0, i64::MAX, order)
-                .await?;
+            let (customers, _) = self.repository.list(&filters, 0, i64::MAX, order).await?;
             let ids: Vec<_> = customers.iter().map(|customer| customer.id).collect();
             let with_records = self.repository.ids_with_associated_records(&ids).await?;
             let deletable: Vec<CustomerListResponse> = customers
@@ -74,9 +71,7 @@ impl<R: CustomerRepository> ListCustomersUseCase<R> {
         let with_records = self.repository.ids_with_associated_records(&ids).await?;
         let content = customers
             .iter()
-            .map(|customer| {
-                CustomerMapper::to_list(customer, !with_records.contains(&customer.id))
-            })
+            .map(|customer| CustomerMapper::to_list(customer, !with_records.contains(&customer.id)))
             .collect();
         Ok(PageResponse::new(content, total, command.size, command.page))
     }

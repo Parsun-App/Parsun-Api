@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use laravel::db::{self, AssertSqlSafe};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::features::analytics::dashboard::application::dto::response::dashboard_summary_response::DashboardSummaryResponse;
@@ -29,7 +29,9 @@ fn normalize_period(period: Option<&str>) -> String {
 fn bucket_expression(period: &str) -> &'static str {
     match period {
         "DAY" => "to_char(created_at, 'YYYY-MM-DD')",
-        "WEEK" => "to_char(created_at, 'YYYY-MM') || '-W' || LEAST(CEIL(EXTRACT(DAY FROM created_at) / 7), 4)::int::text",
+        "WEEK" => {
+            "to_char(created_at, 'YYYY-MM') || '-W' || LEAST(CEIL(EXTRACT(DAY FROM created_at) / 7), 4)::int::text"
+        }
         "YEAR" => "to_char(created_at, 'YYYY')",
         _ => "to_char(created_at, 'YYYY-MM')",
     }
@@ -75,7 +77,9 @@ fn profit_window(period: &str) -> (&'static str, &'static str) {
 }
 
 impl PostgresDashboardQueryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     async fn sum_billing(start: &str, end: &str) -> laravel::Result<f64> {
         let sql = format!(
@@ -220,10 +224,7 @@ impl PostgresDashboardQueryAdapter {
             bucket: String,
             total: f64,
         }
-        let rows: Vec<BucketTotal> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<BucketTotal> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         let totals: HashMap<String, f64> = rows.into_iter().map(|row| (row.bucket, row.total)).collect();
         Ok(buckets
             .into_iter()
@@ -247,12 +248,10 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             "date_trunc('month', CURRENT_DATE) + interval '1 month'",
         )
         .await?;
-        let pending_orders: i64 = db::query!(
-            "SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let pending_orders: i64 = db::query!("SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         let pending_invoices = Self::count_outstanding_invoices(">=").await?;
         let overdue_invoices = Self::count_outstanding_invoices("<").await?;
         let overdue_receivables: f64 = db::query!(
@@ -303,7 +302,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         let (start, end) = profit_window(&normalized);
         let billing = Self::sum_billing(start, end).await?;
         let expenses = Self::sum_expenses(start, end).await?;
-        Ok(ProfitSummaryResponse { billing, expenses, net: billing - expenses })
+        Ok(ProfitSummaryResponse {
+            billing,
+            expenses,
+            net: billing - expenses,
+        })
     }
 
     async fn get_top_products(&self, limit: i64) -> laravel::Result<Vec<TopItemResponse>> {
@@ -331,7 +334,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| TopItemResponse { id: row.id, name: row.name, total: row.total })
+            .map(|row| TopItemResponse {
+                id: row.id,
+                name: row.name,
+                total: row.total,
+            })
             .collect())
     }
 
@@ -357,7 +364,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| TopItemResponse { id: row.id, name: row.name, total: row.total })
+            .map(|row| TopItemResponse {
+                id: row.id,
+                name: row.name,
+                total: row.total,
+            })
             .collect())
     }
 
@@ -433,10 +444,7 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             customer_name: String,
             amount: f64,
         }
-        let rows: Vec<DueRow> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<DueRow> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         Ok(rows
             .into_iter()
             .map(|row| InvoiceDueResponse {
@@ -474,10 +482,7 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             supplier_name: String,
             amount: f64,
         }
-        let rows: Vec<DueRow> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<DueRow> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         Ok(rows
             .into_iter()
             .map(|row| PurchaseDueResponse {
@@ -487,5 +492,4 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             })
             .collect())
     }
-
 }

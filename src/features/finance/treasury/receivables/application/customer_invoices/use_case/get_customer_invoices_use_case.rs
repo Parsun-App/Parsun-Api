@@ -17,9 +17,15 @@ pub struct GetCustomerInvoicesQuery {
 pub struct GetCustomerInvoicesUseCase;
 
 impl GetCustomerInvoicesUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, customer_id: Uuid, query: GetCustomerInvoicesQuery) -> FinanceResult<PageResponse<CustomerInvoiceDebtResponse>> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        query: GetCustomerInvoicesQuery,
+    ) -> FinanceResult<PageResponse<CustomerInvoiceDebtResponse>> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         ReceivablesRepositoryAdapter::new()

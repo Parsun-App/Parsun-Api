@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payment_methods::domain::valueobjects::payment_method_id::PaymentMethodId;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 #[derive(Debug, Clone)]
 pub struct PaymentMethod {
@@ -51,7 +51,9 @@ impl PaymentMethod {
         Self::validate_name(&name)?;
         if let Some(description) = &description {
             if description.chars().count() > 500 {
-                return Err(FinanceError::Validation("Description must be at most 500 characters".into()));
+                return Err(FinanceError::Validation(
+                    "Description must be at most 500 characters".into(),
+                ));
             }
         }
         self.name = name;

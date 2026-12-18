@@ -3,8 +3,7 @@ use uuid::Uuid;
 use crate::features::catalog::categories::application::exceptions::CategoryError;
 use crate::features::catalog::categories::domain::{entity::Category, repository::CategoryRepository};
 use crate::features::catalog::categories::infrastructure::persistence::{
-    entities::CategoryEntity,
-    repositories::CategoryQueries,
+    entities::CategoryEntity, repositories::CategoryQueries,
 };
 
 #[derive(Clone, Default)]
@@ -14,7 +13,9 @@ pub struct PostgresCategoryRepository {
 
 impl PostgresCategoryRepository {
     pub fn new() -> Self {
-        Self { queries: CategoryQueries::new() }
+        Self {
+            queries: CategoryQueries::new(),
+        }
     }
 }
 
@@ -53,19 +54,24 @@ impl CategoryRepository for PostgresCategoryRepository {
         size: i64,
         order: &str,
     ) -> Result<(Vec<(Category, bool)>, i64), CategoryError> {
-        let (rows, total) = self.queries
-            .find_all_with_filters(search, active, delete_only, page, size, order).await?;
-        let result = rows.into_iter().map(|row| {
-            let entity = CategoryEntity {
-                id: row.id,
-                name: row.name,
-                description: row.description,
-                active: row.active,
-                created_at: row.created_at,
-                updated_at: row.updated_at,
-            };
-            (entity.to_domain(), row.deletable)
-        }).collect();
+        let (rows, total) = self
+            .queries
+            .find_all_with_filters(search, active, delete_only, page, size, order)
+            .await?;
+        let result = rows
+            .into_iter()
+            .map(|row| {
+                let entity = CategoryEntity {
+                    id: row.id,
+                    name: row.name,
+                    description: row.description,
+                    active: row.active,
+                    created_at: row.created_at,
+                    updated_at: row.updated_at,
+                };
+                (entity.to_domain(), row.deletable)
+            })
+            .collect();
         Ok((result, total))
     }
 }

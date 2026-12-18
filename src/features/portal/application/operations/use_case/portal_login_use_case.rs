@@ -1,8 +1,8 @@
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::PortalLoginRequest;
 use crate::features::portal::application::dto::response::PortalAuthResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::customer_response_mapper::CustomerResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 use crate::shared::infrastructure::security::{auth_settings, issue_access_token};
 
 pub struct PortalLoginUseCase<R: PortalRepository> {
@@ -50,11 +50,8 @@ impl<R: PortalRepository> PortalLoginUseCase<R> {
             return Err(PortalError::Unauthorized("Invalid RIF or password".into()));
         }
 
-        let (access_token, expires_in) = issue_access_token(
-            customer.id,
-            customer.email.as_deref().unwrap_or(""),
-            "PORTAL_CUSTOMER",
-        )?;
+        let (access_token, expires_in) =
+            issue_access_token(customer.id, customer.email.as_deref().unwrap_or(""), "PORTAL_CUSTOMER")?;
         let refresh_token = laravel::str::uuid().to_string();
         let expires_secs = (auth_settings().refresh_token_expiration / 1000) as i32;
         self.repository

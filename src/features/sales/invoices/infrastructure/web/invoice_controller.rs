@@ -55,7 +55,10 @@ fn to_http(error: InvoiceError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, InvoiceError::Validation(format!("Invalid invoice id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            InvoiceError::Validation(format!("Invalid invoice id: {raw}")),
+        )
     })
 }
 
@@ -126,10 +129,7 @@ pub async fn duplicate(
 ) -> laravel::Result<Created<InvoiceDetailResponse>> {
     let id = parse_id(id)?;
     let use_case = DuplicateInvoiceUseCase::new(repository());
-    let response = use_case
-        .execute(id, request.customer_id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case.execute(id, request.customer_id).await.map_err(to_http)?;
     Ok(Created(response))
 }
 
@@ -150,12 +150,7 @@ pub async fn confirm(
 ) -> laravel::Result<Json<InvoiceDetailResponse>> {
     let id = parse_id(id)?;
     let use_case = ConfirmInvoiceUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(id, request, user.id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(id, request, user.id).await.map_err(to_http)?))
 }
 
 pub async fn delete(

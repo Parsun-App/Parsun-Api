@@ -23,12 +23,19 @@ fn to_http(error: NotificationError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, NotificationError::Validation(format!("Invalid notification id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            NotificationError::Validation(format!("Invalid notification id: {raw}")),
+        )
     })
 }
 
-fn repository() -> NotificationRepositoryAdapter { NotificationRepositoryAdapter::new() }
-fn preferences_repository() -> PostgresNotificationPreferencesRepository { PostgresNotificationPreferencesRepository::new() }
+fn repository() -> NotificationRepositoryAdapter {
+    NotificationRepositoryAdapter::new()
+}
+fn preferences_repository() -> PostgresNotificationPreferencesRepository {
+    PostgresNotificationPreferencesRepository::new()
+}
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,
@@ -40,9 +47,7 @@ pub async fn list(
     Ok(Json(content))
 }
 
-pub async fn unread_count(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<UnreadCountResponse>> {
+pub async fn unread_count(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<UnreadCountResponse>> {
     let count = notification_service::count_unread(&repository(), user.id)
         .await
         .map_err(to_http)?;
@@ -60,18 +65,14 @@ pub async fn mark_as_read(
     Ok(Json(notification))
 }
 
-pub async fn mark_all_as_read(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<NoContent> {
+pub async fn mark_all_as_read(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<NoContent> {
     notification_service::mark_all_as_read(&repository(), user.id)
         .await
         .map_err(to_http)?;
     Ok(NoContent)
 }
 
-pub async fn preferences(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<PreferencesResponse>> {
+pub async fn preferences(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<PreferencesResponse>> {
     let response = notification_preferences_service::get_response(&preferences_repository(), user.id)
         .await
         .map_err(to_http)?;

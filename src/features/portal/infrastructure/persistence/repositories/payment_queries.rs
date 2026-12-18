@@ -1,8 +1,8 @@
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{BalanceRow, PaymentMethodRow, PaymentRow};
 
 const PAYMENT_COLUMNS: &str = "p.id, p.payment_number, p.customer_id, p.amount, p.payment_method_id,
@@ -164,12 +164,10 @@ pub async fn find_payment_by_id(id: Uuid) -> Result<Option<Payment>, PortalError
 }
 
 pub async fn next_payment_number(year: i32, _payment_date: &str) -> Result<i32, PortalError> {
-    let count: i64 = db::query!(
-        "SELECT COUNT(*) FROM payments WHERE EXTRACT(YEAR FROM payment_date) = {year}"
-    )
-    .scalar::<i64>()
-    .await?
-    .unwrap_or(0);
+    let count: i64 = db::query!("SELECT COUNT(*) FROM payments WHERE EXTRACT(YEAR FROM payment_date) = {year}")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
     Ok((count + 1) as i32)
 }
 

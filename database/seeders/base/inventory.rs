@@ -2,8 +2,8 @@ use laravel::db;
 use uuid::Uuid;
 
 use super::{
-    TS, dec, id, product_aceite, product_agua, product_arroz, product_refresco, purchase_main, ts,
-    warehouse_main, warehouse_secondary,
+    TS, dec, id, product_aceite, product_agua, product_arroz, product_refresco, purchase_main, ts, warehouse_main,
+    warehouse_secondary,
 };
 
 async fn insert_stock(
@@ -31,11 +31,7 @@ async fn insert_stock(
     Ok(())
 }
 
-async fn insert_entry_movement(
-    key: &str,
-    product_id: Uuid,
-    quantity: &str,
-) -> laravel::Result<()> {
+async fn insert_entry_movement(key: &str, product_id: Uuid, quantity: &str) -> laravel::Result<()> {
     let movement_id = id(&format!("base.stock-movement.{key}"));
     let warehouse_id = warehouse_main();
     let quantity = dec(quantity);
@@ -94,14 +90,7 @@ pub async fn seed() -> laravel::Result<()> {
         ("agua", product_agua(), "120.0000", "20.0000"),
     ] {
         let stock_key = format!("main.{key}");
-        insert_stock(
-            &stock_key,
-            warehouse_main(),
-            product_id,
-            quantity,
-            minimum_stock,
-        )
-        .await?;
+        insert_stock(&stock_key, warehouse_main(), product_id, quantity, minimum_stock).await?;
     }
     insert_stock(
         "secondary.arroz",

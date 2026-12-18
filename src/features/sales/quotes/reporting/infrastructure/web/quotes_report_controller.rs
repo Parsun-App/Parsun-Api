@@ -15,10 +15,7 @@ use crate::shared::infrastructure::security::JwtUser;
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            QuoteError::Validation(format!("Invalid quote id: {raw}")),
-        )
+        crate::shared::infrastructure::i18n::http_error(400, QuoteError::Validation(format!("Invalid quote id: {raw}")))
     })
 }
 
@@ -28,11 +25,15 @@ pub async fn get_quote_pdf(
 ) -> laravel::Result<Download> {
     let id = parse_id(id)?;
     let use_case = GenerateQuotePdfUseCaseImpl::new(config::query_gateway(), config::quote_pdf_generator());
-    let bytes = use_case.execute(id).await?.ok_or_else(|| {
-        crate::shared::infrastructure::i18n::http_error(404, QuoteError::NotFound(id))
-    })?;
-    Ok(Download::new(file_name("shared.reports.files.quoteDocument", Some(&id.to_string()), "pdf"), bytes)
-        .content_type("application/pdf"))
+    let bytes = use_case
+        .execute(id)
+        .await?
+        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, QuoteError::NotFound(id)))?;
+    Ok(Download::new(
+        file_name("shared.reports.files.quoteDocument", Some(&id.to_string()), "pdf"),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn get_quotes_report_pdf(

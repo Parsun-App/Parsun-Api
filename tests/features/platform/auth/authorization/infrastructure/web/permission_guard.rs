@@ -8,9 +8,18 @@ async fn operator_reaches_only_seeded_module_endpoints(app: Application) {
     app.get("/api/quotes").token(operator_token()).await.assert_ok();
     app.get("/api/orders").token(operator_token()).await.assert_ok();
     app.get("/api/customers").token(operator_token()).await.assert_ok();
-    app.get("/api/payment-methods").token(operator_token()).await.assert_ok();
-    app.get("/api/receivables/summary").token(operator_token()).await.assert_ok();
-    app.get("/api/payables/summary").token(operator_token()).await.assert_ok();
+    app.get("/api/payment-methods")
+        .token(operator_token())
+        .await
+        .assert_ok();
+    app.get("/api/receivables/summary")
+        .token(operator_token())
+        .await
+        .assert_ok();
+    app.get("/api/payables/summary")
+        .token(operator_token())
+        .await
+        .assert_ok();
     app.get("/api/auth/profile").token(operator_token()).await.assert_ok();
     app.get("/api/notifications").token(operator_token()).await.assert_ok();
 }
@@ -31,10 +40,7 @@ async fn operator_is_rejected_from_ungranted_modules_and_nested_resources(app: A
         format!("/api/invoices/{id}/returns"),
         format!("/api/purchases/{id}/returns"),
     ] {
-        app.get(&path)
-            .token(operator_token())
-            .await
-            .assert_forbidden();
+        app.get(&path).token(operator_token()).await.assert_forbidden();
     }
 
     app.post("/api/invoices")

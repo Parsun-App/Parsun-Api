@@ -8,7 +8,11 @@ use crate::shared::infrastructure::report::pdf::{self, Align, Column, TableSecti
 
 #[derive(Clone, Default)]
 pub struct StockPdfGenerator;
-impl StockPdfGenerator { pub fn new() -> Self { Self } }
+impl StockPdfGenerator {
+    pub fn new() -> Self {
+        Self
+    }
+}
 
 fn money(value: f64) -> String {
     format!("$ {}", messages::decimal_es(value, 2))
@@ -143,24 +147,44 @@ impl StockPdfPort for StockPdfGenerator {
                 vec![
                     Column::new(messages::text("inventory.warehouses.reports.product"), 2.6, Align::Left),
                     Column::new(messages::text("inventory.warehouses.reports.sku"), 1.4, Align::Left),
-                    Column::new(messages::text("inventory.warehouses.reports.category"), 2.0, Align::Left),
+                    Column::new(
+                        messages::text("inventory.warehouses.reports.category"),
+                        2.0,
+                        Align::Left,
+                    ),
                     Column::new(messages::text("inventory.warehouses.reports.stock"), 1.0, Align::Right),
                     Column::new(messages::text("inventory.warehouses.reports.price"), 1.2, Align::Right),
-                    Column::new(messages::text("inventory.warehouses.reports.totalValue"), 1.3, Align::Right),
+                    Column::new(
+                        messages::text("inventory.warehouses.reports.totalValue"),
+                        1.3,
+                        Align::Right,
+                    ),
                 ],
                 warehouse_sections(items),
             ),
             StockGroupBy::Product => (
                 vec![
-                    Column::new(messages::text("inventory.warehouses.reports.warehouse"), 3.0, Align::Left),
+                    Column::new(
+                        messages::text("inventory.warehouses.reports.warehouse"),
+                        3.0,
+                        Align::Left,
+                    ),
                     Column::new(messages::text("inventory.warehouses.reports.stock"), 1.0, Align::Right),
                     Column::new(messages::text("inventory.warehouses.reports.price"), 1.2, Align::Right),
-                    Column::new(messages::text("inventory.warehouses.reports.totalValue"), 1.3, Align::Right),
+                    Column::new(
+                        messages::text("inventory.warehouses.reports.totalValue"),
+                        1.3,
+                        Align::Right,
+                    ),
                 ],
                 product_sections(items),
             ),
         };
-        let subtitle = format!("{}{}", messages::text("inventory.warehouses.reports.generatedOn"), messages::today_dd_mm_yyyy());
+        let subtitle = format!(
+            "{}{}",
+            messages::text("inventory.warehouses.reports.generatedOn"),
+            messages::today_dd_mm_yyyy()
+        );
         pdf::render_sectioned_table(
             &messages::text("inventory.warehouses.reports.warehouseStock"),
             Some(&subtitle),

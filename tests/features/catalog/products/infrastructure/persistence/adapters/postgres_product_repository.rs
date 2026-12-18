@@ -1,7 +1,9 @@
 use app::features::catalog::products::domain::entity::product::Product;
 use app::features::catalog::products::domain::entity::product_component::ProductComponent;
 use app::features::catalog::products::domain::exceptions::ProductError;
-use app::features::catalog::products::domain::repository::{ProductListFilters, ProductOrderFilters, ProductRepository};
+use app::features::catalog::products::domain::repository::{
+    ProductListFilters, ProductOrderFilters, ProductRepository,
+};
 use app::features::catalog::products::domain::valueobjects::product_price::ProductPrice;
 use app::features::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 use laravel::numeric::Decimal;

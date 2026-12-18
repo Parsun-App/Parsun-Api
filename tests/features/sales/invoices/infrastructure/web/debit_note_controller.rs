@@ -156,20 +156,14 @@ async fn lists_and_gets_debit_notes(app: Application) {
         .assert_json_path("customerName", fixture.customer_name.clone())
         .assert_json_path("invoiceNumber", invoice["invoiceNumber"].clone());
 
-    app.get(&format!(
-        "/api/invoices/{invoice_id}/debit-notes/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
-    app.get(&format!(
-        "/api/invoices/{}/debit-notes/{note_id}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.get(&format!("/api/invoices/{invoice_id}/debit-notes/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.get(&format!("/api/invoices/{}/debit-notes/{note_id}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.get(&format!("/api/invoices/{invoice_id}/debit-notes/not-a-uuid"))
         .token(admin_token())
         .await
@@ -193,13 +187,10 @@ async fn deletes_debit_note_and_recalculates_invoice(app: Application) {
     app.assert_database_has("invoices", json!({ "id": invoice_id, "status": "PENDING_PAYMENT" }))
         .await;
 
-    app.delete(&format!(
-        "/api/invoices/{invoice_id}/debit-notes/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.delete(&format!("/api/invoices/{invoice_id}/debit-notes/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.delete(&format!("/api/invoices/{invoice_id}/debit-notes/not-a-uuid"))
         .token(admin_token())
         .await

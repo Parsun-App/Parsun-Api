@@ -43,7 +43,11 @@ impl PurchaseInventoryReportQueryGateway for FakeQuery {
 struct FakePdf;
 
 impl PurchaseInventoryReportPdfPort for FakePdf {
-    fn generate_pdf(&self, _data: &PurchaseInventoryReportData, _group_by: PurchaseInventoryGroupBy) -> Result<Vec<u8>, PurchaseError> {
+    fn generate_pdf(
+        &self,
+        _data: &PurchaseInventoryReportData,
+        _group_by: PurchaseInventoryGroupBy,
+    ) -> Result<Vec<u8>, PurchaseError> {
         Ok(b"%PDF-fake".to_vec())
     }
 }

@@ -2,7 +2,6 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::receivables::application::customer_debt::use_case::customer_debt_action::CustomerDebtAction;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_list_response::CustomerDebtListResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_summary_response::CustomerDebtSummaryResponse;
@@ -10,6 +9,7 @@ use crate::features::finance::treasury::receivables::application::dto::response:
 use crate::features::finance::treasury::receivables::application::dto::response::pending_payment_response::PendingPaymentResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
 use crate::features::finance::treasury::receivables::application::ports::out::model::accounts_receivable_row::AccountsReceivableRow;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::shared::utils::current_timestamp;
 use crate::shared::dto::PageResponse;
 
@@ -39,7 +39,9 @@ const BALANCE_EXPR: &str = "(i.subtotal - COALESCE(i.returned_total, 0) - COALES
 pub struct ReceivablesRepositoryAdapter;
 
 impl ReceivablesRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn find_summary(&self) -> FinanceResult<ReceivablesSummaryResponse> {
         let connection = db::default_connection()?;
@@ -268,7 +270,8 @@ impl ReceivablesRepositoryAdapter {
                     (SELECT ph.phone FROM customer_phones ph WHERE ph.customer_id = c.id LIMIT 1) AS phone,
                     (SELECT em.email FROM customer_emails em WHERE em.customer_id = c.id LIMIT 1) AS email
                  FROM customers c LEFT JOIN customer_balances cb ON cb.customer_id = c.id
-                 WHERE c.id = $1".to_string(),
+                 WHERE c.id = $1"
+                    .to_string(),
             ))
             .bind(customer_id)
             .select_one_as()
@@ -297,7 +300,10 @@ impl ReceivablesRepositoryAdapter {
             .await?
             .unwrap_or(DebtRow { total_debt: Decimal::from(0), invoice_count: 0 });
         let total_debt = debt.total_debt;
-        let credit_limit = profile.as_ref().map(|row| row.credit_limit.clone()).unwrap_or_else(|| Decimal::from(0));
+        let credit_limit = profile
+            .as_ref()
+            .map(|row| row.credit_limit.clone())
+            .unwrap_or_else(|| Decimal::from(0));
         let mut available_debt = if profile.is_some() {
             credit_limit.clone() - total_debt.clone()
         } else {
@@ -488,12 +494,24 @@ impl ReceivablesRepositoryAdapter {
         Ok(PageResponse::new(content, total, size, page))
     }
 
-    pub async fn find_payment_history(&self, search: Option<String>, page: i64, size: i64) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+    pub async fn find_payment_history(
+        &self,
+        search: Option<String>,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
         self.find_payments(None, None, search, page, size).await
     }
 
-    pub async fn find_customer_payment_history(&self, customer_id: Uuid, invoice_id: Option<Uuid>, page: i64, size: i64) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(Some(customer_id), invoice_id, None, page, size).await
+    pub async fn find_customer_payment_history(
+        &self,
+        customer_id: Uuid,
+        invoice_id: Option<Uuid>,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
+        self.find_payments(Some(customer_id), invoice_id, None, page, size)
+            .await
     }
 
     async fn find_payments(
@@ -691,7 +709,11 @@ fn customer_order(sort: Option<&str>) -> String {
             "pendingInvoicesCount" => "invoice_count",
             _ => "total_debt",
         };
-        let dir = if direction.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let dir = if direction.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         return format!("{column} {dir}");
     }
     "total_debt DESC".to_owned()

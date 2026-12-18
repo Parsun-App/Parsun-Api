@@ -3,7 +3,6 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
-use crate::features::procurement::purchases::infrastructure::config::purchase_config;
 use crate::features::procurement::purchases::application::returns::create::request::create_purchase_return_request::CreatePurchaseReturnRequest;
 use crate::features::procurement::purchases::application::returns::create::use_case::create_purchase_return_use_case::CreatePurchaseReturnUseCase;
 use crate::features::procurement::purchases::application::returns::delete::use_case::delete_purchase_return_use_case::DeletePurchaseReturnUseCase;
@@ -13,6 +12,7 @@ use crate::features::procurement::purchases::application::returns::dto::response
 use crate::features::procurement::purchases::application::returns::get::use_case::get_purchase_return_by_id_use_case::GetPurchaseReturnByIdUseCase;
 use crate::features::procurement::purchases::application::returns::list::use_case::list_purchase_returns_use_case::ListPurchaseReturnsUseCase;
 use crate::features::procurement::purchases::domain::exceptions::purchase_return_not_found_exception::PurchaseReturnError;
+use crate::features::procurement::purchases::infrastructure::config::purchase_config;
 use crate::features::procurement::purchases::infrastructure::config::purchase_return_config;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
@@ -106,10 +106,7 @@ pub async fn get(
         purchase_return_config::repository(),
         purchase_return_config::response_assembler(),
     );
-    let response = use_case
-        .execute(purchase_id, id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case.execute(purchase_id, id).await.map_err(to_http)?;
     Ok(Json(response))
 }
 

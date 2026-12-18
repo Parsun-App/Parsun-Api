@@ -15,9 +15,17 @@ use crate::features::finance::treasury::shared::utils::{current_date, current_ti
 pub struct PayPurchaseUseCase;
 
 impl PayPurchaseUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, purchase_id: Uuid, request: PayPurchaseRequest, actor_id: Option<Uuid>, actor_name: &str) -> FinanceResult<SupplierPaymentResponse> {
+    pub async fn execute(
+        &self,
+        purchase_id: Uuid,
+        request: PayPurchaseRequest,
+        actor_id: Option<Uuid>,
+        actor_name: &str,
+    ) -> FinanceResult<SupplierPaymentResponse> {
         let purchase = LocalPayablePurchaseGateway::new()
             .find_by_id(purchase_id)
             .await?

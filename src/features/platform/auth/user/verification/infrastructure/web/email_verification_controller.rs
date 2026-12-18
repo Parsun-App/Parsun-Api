@@ -26,27 +26,20 @@ fn to_http(error: EmailVerificationError) -> laravel::Error {
     crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
-pub async fn resend(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Response> {
+pub async fn resend(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     let store = PostgresEmailVerificationStore::new();
     let repository = PostgresUserRepository::new();
     email_verification_service::resend(&store, &repository, user.id)
         .await
         .map_err(to_http)?;
-    Ok(NoContent
-        .with_status(202)
-        .with_header("cache-control", "no-store"))
+    Ok(NoContent.with_status(202).with_header("cache-control", "no-store"))
 }
 
-pub async fn confirm(
-    Json(request): Json<ConfirmRequest>,
-) -> laravel::Result<Response> {
+pub async fn confirm(Json(request): Json<ConfirmRequest>) -> laravel::Result<Response> {
     let store = PostgresEmailVerificationStore::new();
     let repository = PostgresUserRepository::new();
     email_verification_service::confirm(&store, &repository, request.token.as_deref())
         .await
         .map_err(to_http)?;
-    Ok(Json(ConfirmResponse { email_verified: true })
-        .with_header("cache-control", "no-store"))
+    Ok(Json(ConfirmResponse { email_verified: true }).with_header("cache-control", "no-store"))
 }

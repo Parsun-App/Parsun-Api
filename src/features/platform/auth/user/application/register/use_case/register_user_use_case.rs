@@ -18,8 +18,7 @@ pub async fn execute<R: UserRepository>(
     actor_id: Uuid,
     request: RegisterUserRequest,
 ) -> Result<UserResponse, UserError> {
-    let language = supported_language::require(request.language.as_deref())
-        .map_err(UserError::Validation)?;
+    let language = supported_language::require(request.language.as_deref()).map_err(UserError::Validation)?;
     let profile = profile_of(
         request.first_name.as_deref(),
         request.last_name.as_deref(),
@@ -27,8 +26,12 @@ pub async fn execute<R: UserRepository>(
         request.phone.as_deref(),
     )
     .map_err(UserError::Validation)?;
-    let role_id = request.role_id.ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
-    let department_id = request.department_id.ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+    let role_id = request
+        .role_id
+        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+    let department_id = request
+        .department_id
+        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
     let email_value = email::parse(request.email.as_deref()).map_err(UserError::Validation)?;
     let user_name_value = user_name::parse(request.user_name.as_deref()).map_err(UserError::Validation)?;
     password_vo::validate_raw_password(request.password.as_deref()).map_err(UserError::Validation)?;

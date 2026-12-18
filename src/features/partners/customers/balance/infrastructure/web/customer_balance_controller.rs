@@ -34,10 +34,7 @@ fn to_http(error: BalanceError) -> laravel::Error {
 
 fn parse_uuid(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            BalanceError::Validation(format!("Invalid UUID: {raw}")),
-        )
+        crate::shared::infrastructure::i18n::http_error(400, BalanceError::Validation(format!("Invalid UUID: {raw}")))
     })
 }
 

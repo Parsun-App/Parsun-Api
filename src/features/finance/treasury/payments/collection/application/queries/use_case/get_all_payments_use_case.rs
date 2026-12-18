@@ -26,7 +26,9 @@ pub struct GetAllPaymentsQuery {
 pub struct GetAllPaymentsUseCase;
 
 impl GetAllPaymentsUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute_page(&self, query: GetAllPaymentsQuery) -> FinanceResult<PageResponse<PaymentListResponse>> {
         let effective_status = if query.action.is_some() {

@@ -25,7 +25,12 @@ pub async fn seed() -> laravel::Result<()> {
     let updated_at = ts(TS);
     for (method_id, code, name, description) in [
         (payment_cash(), "CASH", "Efectivo", "Pago en efectivo"),
-        (payment_transfer(), "TRANSFER", "Transferencia", "Transferencia bancaria"),
+        (
+            payment_transfer(),
+            "TRANSFER",
+            "Transferencia",
+            "Transferencia bancaria",
+        ),
         (payment_card(), "CARD", "Tarjeta", "Tarjeta de credito o debito"),
     ] {
         db::query!(

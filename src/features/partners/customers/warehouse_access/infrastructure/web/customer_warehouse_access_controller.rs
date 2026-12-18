@@ -70,9 +70,6 @@ pub async fn revoke_access(
     let customer_id = parse_uuid(&customer_id)?;
     let warehouse_id = parse_uuid(&warehouse_id)?;
     let use_case = RevokeWarehouseAccessUseCase::new(PostgresCustomerWarehouseAccessRepository::new());
-    use_case
-        .execute(customer_id, warehouse_id)
-        .await
-        .map_err(to_http)?;
+    use_case.execute(customer_id, warehouse_id).await.map_err(to_http)?;
     Ok(NoContent)
 }

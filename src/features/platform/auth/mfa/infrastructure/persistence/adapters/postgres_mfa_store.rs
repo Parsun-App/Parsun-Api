@@ -42,7 +42,9 @@ impl MfaRow {
 pub struct PostgresMfaStore;
 
 impl PostgresMfaStore {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     async fn select(&self, subject_id: &str) -> laravel::Result<Option<MfaAccount>> {
         let row: Option<MfaRow> = db::query!(

@@ -2,8 +2,8 @@ use uuid::Uuid;
 
 use crate::features::catalog::products::reporting::application::dto::response::CommercialCatalogResponse;
 use crate::features::catalog::products::reporting::application::ports::r#out::commercial_catalog_pdf_port::CommercialCatalogPdfPort;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub struct GeneratePortalCatalogPdfUseCase<R: PortalRepository, P: CommercialCatalogPdfPort> {
     repository: R,

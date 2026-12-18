@@ -1,8 +1,8 @@
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{OrderProductInfo, Product};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{ProductOrderRow, ProductRow};
 
 fn to_domain(row: ProductRow) -> Product {
@@ -71,9 +71,7 @@ pub async fn list_products(
               AND (ws.quantity - ws.reserved) > 0
         )";
 
-    let count_sql = format!(
-        "SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id {where_sql}"
-    );
+    let count_sql = format!("SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id {where_sql}");
     let total: i64 = connection
         .query(AssertSqlSafe(count_sql))
         .bind(customer_id)

@@ -1,4 +1,6 @@
-use crate::features::platform::company::units::application::dto::response::company_units_response::{CompanyUnitsResponse, UnitOption};
+use crate::features::platform::company::units::application::dto::response::company_units_response::{
+    CompanyUnitsResponse, UnitOption,
+};
 use crate::features::platform::company::units::application::dto::response::unit_preset_response::UnitPresetResponse;
 use crate::features::platform::company::units::domain::repository::company_unit_settings_repository::CompanyUnitSettingsRepository;
 use crate::features::platform::company::units::domain::valueobjects::unit_of_measure::ALL as ALL_UNITS;
@@ -16,8 +18,9 @@ pub async fn get<R: CompanyUnitSettingsRepository>(repository: &R) -> laravel::R
             allows_decimals: unit.allows_decimals,
         })
         .collect();
-    let mut enabled: Vec<&crate::features::platform::company::units::domain::valueobjects::unit_of_measure::UnitOfMeasure> =
-        settings.enabled_units.clone();
+    let mut enabled: Vec<
+        &crate::features::platform::company::units::domain::valueobjects::unit_of_measure::UnitOfMeasure,
+    > = settings.enabled_units.clone();
     enabled.sort_by_key(|unit| unit.ordinal());
     Ok(CompanyUnitsResponse {
         preset: settings.preset.code.to_owned(),

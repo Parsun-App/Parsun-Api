@@ -241,7 +241,6 @@ fn calculate_total_respects_returns_credit_and_debit() {
     assert_eq!(fully_returned.calculate_total(0.0, 0.0), 0.0);
 }
 
-
 #[test]
 fn aggregate_owns_credit_debit_notes_and_returns() {
     let mut invoice = invoice_with_lines(vec![line(2.0, 10.0)]);

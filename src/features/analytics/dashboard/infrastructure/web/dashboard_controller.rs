@@ -28,7 +28,9 @@ pub struct ScopeQuery {
     pub scope: Option<String>,
 }
 
-fn gateway() -> PostgresDashboardQueryAdapter { PostgresDashboardQueryAdapter::new() }
+fn gateway() -> PostgresDashboardQueryAdapter {
+    PostgresDashboardQueryAdapter::new()
+}
 
 pub async fn get_summary(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -41,11 +43,7 @@ pub async fn get_monthly_sales(
     Query(query): Query<PeriodQuery>,
 ) -> laravel::Result<Json<Vec<MonthlySalesResponse>>> {
     Ok(Json(
-        get_dashboard_use_case::get_sales_trend(
-            &gateway(),
-            &query.period.unwrap_or_else(|| "MONTH".into()),
-        )
-        .await?,
+        get_dashboard_use_case::get_sales_trend(&gateway(), &query.period.unwrap_or_else(|| "MONTH".into())).await?,
     ))
 }
 
@@ -54,11 +52,7 @@ pub async fn get_profit_summary(
     Query(query): Query<PeriodQuery>,
 ) -> laravel::Result<Json<ProfitSummaryResponse>> {
     Ok(Json(
-        get_dashboard_use_case::get_profit_summary(
-            &gateway(),
-            &query.period.unwrap_or_else(|| "MONTH".into()),
-        )
-        .await?,
+        get_dashboard_use_case::get_profit_summary(&gateway(), &query.period.unwrap_or_else(|| "MONTH".into())).await?,
     ))
 }
 
@@ -80,9 +74,7 @@ pub async fn get_top_customers(
     ))
 }
 
-pub async fn get_recent_activity(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<Vec<Value>>> {
+pub async fn get_recent_activity(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<Vec<Value>>> {
     Ok(Json(get_dashboard_use_case::get_recent_activity(&gateway()).await?))
 }
 
@@ -91,11 +83,8 @@ pub async fn get_invoice_due_schedule(
     Query(query): Query<ScopeQuery>,
 ) -> laravel::Result<Json<Vec<InvoiceDueResponse>>> {
     Ok(Json(
-        get_dashboard_use_case::get_invoice_due_schedule(
-            &gateway(),
-            &query.scope.unwrap_or_else(|| "ALL".into()),
-        )
-        .await?,
+        get_dashboard_use_case::get_invoice_due_schedule(&gateway(), &query.scope.unwrap_or_else(|| "ALL".into()))
+            .await?,
     ))
 }
 
@@ -104,10 +93,7 @@ pub async fn get_purchase_due_schedule(
     Query(query): Query<ScopeQuery>,
 ) -> laravel::Result<Json<Vec<PurchaseDueResponse>>> {
     Ok(Json(
-        get_dashboard_use_case::get_purchase_due_schedule(
-            &gateway(),
-            &query.scope.unwrap_or_else(|| "ALL".into()),
-        )
-        .await?,
+        get_dashboard_use_case::get_purchase_due_schedule(&gateway(), &query.scope.unwrap_or_else(|| "ALL".into()))
+            .await?,
     ))
 }

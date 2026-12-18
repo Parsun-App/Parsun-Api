@@ -26,7 +26,13 @@ pub async fn execute_self<R: UserRepository>(
     request: UpdateUserPasswordRequest,
 ) -> Result<UserResponse, UserError> {
     access_service::authorize_account_mutation(actor_id, actor_id, true).await?;
-    if request.current_password.as_deref().map(str::trim).unwrap_or("").is_empty() {
+    if request
+        .current_password
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("")
+        .is_empty()
+    {
         return Err(UserError::InvalidCredentials("Current password is required".into()));
     }
     change(repository, actor_id, request).await
@@ -41,7 +47,11 @@ async fn change<R: UserRepository>(
         .find_by_id(id)
         .await?
         .ok_or_else(|| UserError::NotFound(format!("User not found with id: {id}")))?;
-    if let Some(current_password) = request.current_password.as_deref().filter(|value| !value.trim().is_empty()) {
+    if let Some(current_password) = request
+        .current_password
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+    {
         if !laravel::hash::check(current_password, &user.password_hash).await {
             return Err(UserError::InvalidCredentials("Current password is incorrect".into()));
         }

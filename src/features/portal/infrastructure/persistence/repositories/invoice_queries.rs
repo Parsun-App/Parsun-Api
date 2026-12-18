@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Invoice, InvoiceLine, InvoiceLineAllocation};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{
     InvoiceAllocationRow, InvoiceLineRow, InvoiceRow,
 };
@@ -121,9 +121,8 @@ pub async fn list_invoices(
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
     let offset = page * size;
-    let rows_sql = format!(
-        "SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10"
-    );
+    let rows_sql =
+        format!("SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10");
     let rows: Vec<InvoiceRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)

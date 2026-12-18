@@ -1,6 +1,6 @@
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::LogoutRequest;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct LogoutUserUseCase<R: PortalRepository> {
     repository: R,

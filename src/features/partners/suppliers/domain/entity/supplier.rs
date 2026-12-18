@@ -170,16 +170,9 @@ impl Supplier {
         Ok(())
     }
 
-    pub fn add_address(
-        &mut self,
-        raw: &str,
-        billing: bool,
-        active: bool,
-    ) -> Result<(), SupplierError> {
+    pub fn add_address(&mut self, raw: &str, billing: bool, active: bool) -> Result<(), SupplierError> {
         if raw.trim().is_empty() {
-            return Err(SupplierError::Validation(
-                "Address cannot be null or blank".into(),
-            ));
+            return Err(SupplierError::Validation("Address cannot be null or blank".into()));
         }
         if billing {
             for address in &mut self.addresses {

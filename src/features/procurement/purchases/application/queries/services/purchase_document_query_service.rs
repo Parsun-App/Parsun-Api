@@ -57,10 +57,7 @@ impl<R: PurchaseRepository> PurchaseDocumentQuery for PurchaseDocumentQueryServi
         })
     }
 
-    async fn find_all(
-        &self,
-        filter: PurchaseDocumentFilter,
-    ) -> Result<Vec<PurchaseDocumentRow>, PurchaseError> {
+    async fn find_all(&self, filter: PurchaseDocumentFilter) -> Result<Vec<PurchaseDocumentRow>, PurchaseError> {
         let statuses = normalize_statuses(filter.status.as_deref());
         let rows = self
             .repository

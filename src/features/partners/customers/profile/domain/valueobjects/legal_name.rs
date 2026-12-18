@@ -6,9 +6,7 @@ pub struct LegalName(String);
 impl LegalName {
     pub fn new(value: &str) -> Result<Self, CustomerError> {
         if value.trim().is_empty() {
-            return Err(CustomerError::Validation(
-                "Legal name cannot be null or blank".into(),
-            ));
+            return Err(CustomerError::Validation("Legal name cannot be null or blank".into()));
         }
         let trimmed = value.trim();
         let length = trimmed.chars().count();

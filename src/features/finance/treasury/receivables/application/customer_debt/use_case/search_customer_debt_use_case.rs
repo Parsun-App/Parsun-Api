@@ -17,9 +17,14 @@ pub struct SearchCustomerDebtQuery {
 pub struct SearchCustomerDebtUseCase;
 
 impl SearchCustomerDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, query: SearchCustomerDebtQuery) -> FinanceResult<PageResponse<CustomerDebtListResponse>> {
+    pub async fn execute(
+        &self,
+        query: SearchCustomerDebtQuery,
+    ) -> FinanceResult<PageResponse<CustomerDebtListResponse>> {
         let action = match query.action.as_deref() {
             Some(value) if !value.is_empty() => Some(
                 CustomerDebtAction::parse(value)

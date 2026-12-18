@@ -102,19 +102,19 @@ pub struct WarehouseMovementParams {
 
 impl WarehouseMovementsQuery {
     pub fn to_params(&self, warehouse_id_raw: String) -> Result<WarehouseMovementParams, StockError> {
-        let warehouse_id = Uuid::parse_str(&warehouse_id_raw).map_err(|_| {
-            StockError::Validation(format!("Invalid warehouse id: {warehouse_id_raw}"))
-        })?;
+        let warehouse_id = Uuid::parse_str(&warehouse_id_raw)
+            .map_err(|_| StockError::Validation(format!("Invalid warehouse id: {warehouse_id_raw}")))?;
         let product_id = match trim_text(self.product_id.as_deref()) {
-            Some(value) => Some(Uuid::parse_str(&value).map_err(|_| {
-                StockError::Validation(format!("Invalid product id: {value}"))
-            })?),
+            Some(value) => Some(
+                Uuid::parse_str(&value).map_err(|_| StockError::Validation(format!("Invalid product id: {value}")))?,
+            ),
             None => None,
         };
         let movement_type = match trim_text(self.movement_type.as_deref()) {
-            Some(value) => Some(MovementType::parse(&value).ok_or_else(|| {
-                StockError::Validation(format!("Invalid movement type: {value}"))
-            })?),
+            Some(value) => Some(
+                MovementType::parse(&value)
+                    .ok_or_else(|| StockError::Validation(format!("Invalid movement type: {value}")))?,
+            ),
             None => None,
         };
         Ok(WarehouseMovementParams {
@@ -130,5 +130,9 @@ impl WarehouseMovementsQuery {
 fn trim_text(raw: Option<&str>) -> Option<String> {
     let raw = raw?;
     let trimmed = raw.trim();
-    if trimmed.is_empty() { None } else { Some(trimmed.to_owned()) }
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_owned())
+    }
 }

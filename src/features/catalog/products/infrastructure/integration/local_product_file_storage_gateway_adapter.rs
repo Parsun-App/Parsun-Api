@@ -15,7 +15,9 @@ impl Default for LocalProductFileStorageGatewayAdapter {
         let root = std::env::var("STORAGE_LOCAL_PATH")
             .or_else(|_| std::env::var("STORAGE_LOCATION"))
             .unwrap_or_else(|_| "./uploads".to_owned());
-        Self { root: PathBuf::from(root) }
+        Self {
+            root: PathBuf::from(root),
+        }
     }
 }
 
@@ -26,18 +28,16 @@ impl LocalProductFileStorageGatewayAdapter {
 
     fn is_safe(path: &Path) -> bool {
         path.components().all(|component| {
-            !matches!(component, Component::ParentDir | Component::RootDir | Component::Prefix(_))
+            !matches!(
+                component,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
         })
     }
 }
 
 impl ProductFileStorageGateway for LocalProductFileStorageGatewayAdapter {
-    async fn store(
-        &self,
-        filename: &str,
-        bytes: Vec<u8>,
-        _content_type: Option<&str>,
-    ) -> Result<String, ProductError> {
+    async fn store(&self, filename: &str, bytes: Vec<u8>, _content_type: Option<&str>) -> Result<String, ProductError> {
         if bytes.is_empty() {
             return Err(ProductError::Validation(format!(
                 "Failed to store empty file: {filename}"
@@ -48,9 +48,7 @@ impl ProductFileStorageGateway for LocalProductFileStorageGatewayAdapter {
             None => "",
         };
         let extension = match filename.rfind('.') {
-            Some(index) if index >= filename.rfind('/').map(|value| value + 1).unwrap_or(0) => {
-                &filename[index..]
-            }
+            Some(index) if index >= filename.rfind('/').map(|value| value + 1).unwrap_or(0) => &filename[index..],
             _ => "",
         };
         let relative = format!("{directory}{}{extension}", Uuid::new_v4());

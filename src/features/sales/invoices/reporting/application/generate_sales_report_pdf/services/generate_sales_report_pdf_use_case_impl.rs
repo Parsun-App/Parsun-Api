@@ -9,7 +9,9 @@ pub struct GenerateSalesReportPdfUseCaseImpl<Q, P> {
 }
 
 impl<Q, P> GenerateSalesReportPdfUseCaseImpl<Q, P> {
-    pub fn new(query: Q, pdf: P) -> Self { Self { query, pdf } }
+    pub fn new(query: Q, pdf: P) -> Self {
+        Self { query, pdf }
+    }
 }
 
 impl<Q, P> GenerateSalesReportPdfUseCase for GenerateSalesReportPdfUseCaseImpl<Q, P>

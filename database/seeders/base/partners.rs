@@ -2,8 +2,8 @@ use laravel::db;
 use uuid::Uuid;
 
 use super::{
-    TS, admin_id, customer_estrella, customer_sol, dec, id, price_type_detal, price_type_mayor,
-    supplier_caribe, supplier_central, ts, warehouse_main, warehouse_secondary,
+    TS, admin_id, customer_estrella, customer_sol, dec, id, price_type_detal, price_type_mayor, supplier_caribe,
+    supplier_central, ts, warehouse_main, warehouse_secondary,
 };
 
 const PORTAL_PASSWORD_HASH: &str = "$2a$10$WTOBvAu4GKi0O13UQiL3n.62XjcFaQvBiC0awMpv8t.biw7zBR1J.";
@@ -17,9 +17,8 @@ async fn insert_contact(
     value: &str,
 ) -> laravel::Result<()> {
     let row_id = id(&format!("base.{prefix}"));
-    let sql = format!(
-        "INSERT INTO {table} (id, {id_column}, {value_column}) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
-    );
+    let sql =
+        format!("INSERT INTO {table} (id, {id_column}, {value_column}) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING");
     db::default_connection()?
         .query(laravel::db::AssertSqlSafe(sql))
         .bind(row_id)
@@ -31,7 +30,18 @@ async fn insert_contact(
 }
 
 pub async fn seed() -> laravel::Result<()> {
-    for (customer_id, code, legal_name, rif, alias, credit_days, credit_limit, price_type_id, portal_access, portal_password) in [
+    for (
+        customer_id,
+        code,
+        legal_name,
+        rif,
+        alias,
+        credit_days,
+        credit_limit,
+        price_type_id,
+        portal_access,
+        portal_password,
+    ) in [
         (
             customer_estrella(),
             1001i64,
@@ -74,32 +84,20 @@ pub async fn seed() -> laravel::Result<()> {
     }
 
     for (key, customer_id, email) in [
-        ("customer-email.estrella", customer_estrella(), "compras@laestrella.local"),
+        (
+            "customer-email.estrella",
+            customer_estrella(),
+            "compras@laestrella.local",
+        ),
         ("customer-email.sol", customer_sol(), "compras@elsol.local"),
     ] {
-        insert_contact(
-            "customer_emails",
-            "customer_id",
-            "email",
-            key,
-            customer_id,
-            email,
-        )
-        .await?;
+        insert_contact("customer_emails", "customer_id", "email", key, customer_id, email).await?;
     }
     for (key, customer_id, phone) in [
         ("customer-phone.estrella", customer_estrella(), "+58-212-5550101"),
         ("customer-phone.sol", customer_sol(), "+58-241-5550102"),
     ] {
-        insert_contact(
-            "customer_phones",
-            "customer_id",
-            "phone",
-            key,
-            customer_id,
-            phone,
-        )
-        .await?;
+        insert_contact("customer_phones", "customer_id", "phone", key, customer_id, phone).await?;
     }
     for (key, customer_id, address) in [
         (
@@ -183,29 +181,13 @@ pub async fn seed() -> laravel::Result<()> {
         ("supplier-email.central", supplier_central(), "ventas@central.local"),
         ("supplier-email.caribe", supplier_caribe(), "ventas@caribe.local"),
     ] {
-        insert_contact(
-            "supplier_emails",
-            "supplier_id",
-            "email",
-            key,
-            supplier_id,
-            email,
-        )
-        .await?;
+        insert_contact("supplier_emails", "supplier_id", "email", key, supplier_id, email).await?;
     }
     for (key, supplier_id, phone) in [
         ("supplier-phone.central", supplier_central(), "+58-212-5550201"),
         ("supplier-phone.caribe", supplier_caribe(), "+58-241-5550202"),
     ] {
-        insert_contact(
-            "supplier_phones",
-            "supplier_id",
-            "phone",
-            key,
-            supplier_id,
-            phone,
-        )
-        .await?;
+        insert_contact("supplier_phones", "supplier_id", "phone", key, supplier_id, phone).await?;
     }
     for (key, supplier_id, address) in [
         (

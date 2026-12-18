@@ -11,7 +11,9 @@ use crate::features::platform::auth::user::application::mappers::user_mapper;
 use crate::features::platform::auth::user::domain::repository::user_repository::UserRepository;
 use crate::features::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 
-fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
+fn repository() -> PostgresUserRepository {
+    PostgresUserRepository::new()
+}
 
 fn base_path() -> PathBuf {
     PathBuf::from("storage/app/private")

@@ -29,16 +29,8 @@ impl<R: OrderRepository> UpdateOrderUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        id: Uuid,
-        request: UpdateOrderRequest,
-    ) -> Result<OrderDetailResponse, OrderError> {
-        let mut order = self
-            .repository
-            .find_by_id(id)
-            .await?
-            .ok_or(OrderError::NotFound(id))?;
+    pub async fn execute(&self, id: Uuid, request: UpdateOrderRequest) -> Result<OrderDetailResponse, OrderError> {
+        let mut order = self.repository.find_by_id(id).await?.ok_or(OrderError::NotFound(id))?;
 
         let line_requests = request.lines.unwrap_or_default();
         let mut lines = Vec::with_capacity(line_requests.len());

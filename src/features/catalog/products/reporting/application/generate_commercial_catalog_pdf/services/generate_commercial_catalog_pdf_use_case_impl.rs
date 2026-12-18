@@ -9,9 +9,7 @@ pub struct GenerateCommercialCatalogPdfUseCaseImpl<R: CommercialCatalogRepositor
     pdf_port: P,
 }
 
-impl<R: CommercialCatalogRepositoryPort, P: CommercialCatalogPdfPort>
-    GenerateCommercialCatalogPdfUseCaseImpl<R, P>
-{
+impl<R: CommercialCatalogRepositoryPort, P: CommercialCatalogPdfPort> GenerateCommercialCatalogPdfUseCaseImpl<R, P> {
     pub fn new(repository_port: R, pdf_port: P) -> Self {
         Self {
             repository_port,

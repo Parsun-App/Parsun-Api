@@ -17,9 +17,7 @@ impl<R: ProductRepository> DeleteProductUseCase<R> {
             .find_by_id(id)
             .await?
             .ok_or(ProductError::NotFound(id))?;
-        self.repository
-            .delete_component_references_by_product_id(id)
-            .await?;
+        self.repository.delete_component_references_by_product_id(id).await?;
         self.repository.delete(id).await?;
         Ok(())
     }

@@ -1,9 +1,9 @@
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payment_methods::domain::entity::payment_method::PaymentMethod;
 use crate::features::finance::treasury::payment_methods::domain::repository::payment_method_repository::PaymentMethodRepository;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 #[derive(Debug, db::FromRow)]
 struct PaymentMethodRow {
@@ -69,7 +69,8 @@ impl PaymentMethodRepository for PaymentMethodRepositoryAdapter {
     }
 
     async fn find_by_id(&self, id: Uuid) -> FinanceResult<Option<PaymentMethod>> {
-        let sql = format!("SELECT id, code, name, description, is_active, {TIMESTAMPS} FROM payment_methods WHERE id = $1");
+        let sql =
+            format!("SELECT id, code, name, description, is_active, {TIMESTAMPS} FROM payment_methods WHERE id = $1");
         let row: Option<PaymentMethodRow> = db::default_connection()?
             .query(AssertSqlSafe(sql))
             .bind(id)
@@ -80,7 +81,8 @@ impl PaymentMethodRepository for PaymentMethodRepositoryAdapter {
 
     async fn find_by_code(&self, code: &str) -> FinanceResult<Option<PaymentMethod>> {
         let code = code.to_owned();
-        let sql = format!("SELECT id, code, name, description, is_active, {TIMESTAMPS} FROM payment_methods WHERE code = $1");
+        let sql =
+            format!("SELECT id, code, name, description, is_active, {TIMESTAMPS} FROM payment_methods WHERE code = $1");
         let row: Option<PaymentMethodRow> = db::default_connection()?
             .query(AssertSqlSafe(sql))
             .bind(code)
@@ -92,7 +94,8 @@ impl PaymentMethodRepository for PaymentMethodRepositoryAdapter {
     async fn find_max_code_number(&self) -> FinanceResult<Option<i32>> {
         let value: Option<i32> = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT MAX(CAST(SUBSTRING(code, 4) AS integer)) FROM payment_methods WHERE code LIKE 'PM-%'".to_string(),
+                "SELECT MAX(CAST(SUBSTRING(code, 4) AS integer)) FROM payment_methods WHERE code LIKE 'PM-%'"
+                    .to_string(),
             ))
             .scalar::<i32>()
             .await?;

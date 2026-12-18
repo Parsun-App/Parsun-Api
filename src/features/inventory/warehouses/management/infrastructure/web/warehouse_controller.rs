@@ -34,7 +34,10 @@ fn to_http(error: WarehouseError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, WarehouseError::Validation(format!("Invalid warehouse id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            WarehouseError::Validation(format!("Invalid warehouse id: {raw}")),
+        )
     })
 }
 

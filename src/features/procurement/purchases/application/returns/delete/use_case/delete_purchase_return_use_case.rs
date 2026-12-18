@@ -1,13 +1,13 @@
 use uuid::Uuid;
 
-use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
-use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
 use crate::features::procurement::purchases::application::returns::ports::out::purchase_return_inventory_gateway::{
     PurchaseReturnInventoryGateway, ReturnStockCommand,
 };
 use crate::features::procurement::purchases::domain::entity::purchase_return::PurchaseReturn;
 use crate::features::procurement::purchases::domain::exceptions::purchase_return_not_found_exception::PurchaseReturnError;
+use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
 use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
+use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
 use crate::features::procurement::purchases::domain::valueobjects::purchase_return_id::PurchaseReturnId;
 
 pub struct DeletePurchaseReturnUseCase<RR, PR, IG> {
@@ -22,11 +22,7 @@ where
     PR: PurchaseRepository,
     IG: PurchaseReturnInventoryGateway,
 {
-    pub fn new(
-        return_repository: RR,
-        purchase_repository: PR,
-        inventory_gateway: IG,
-    ) -> Self {
+    pub fn new(return_repository: RR, purchase_repository: PR, inventory_gateway: IG) -> Self {
         Self {
             return_repository,
             purchase_repository,

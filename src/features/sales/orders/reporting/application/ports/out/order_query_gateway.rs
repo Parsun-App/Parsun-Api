@@ -1,9 +1,7 @@
 use uuid::Uuid;
 
 use crate::features::sales::orders::reporting::application::dto::model::{
-    order_report_data::OrderDocumentData,
-    order_report_query::OrderReportFilter,
-    order_report_row::OrderReportRow,
+    order_report_data::OrderDocumentData, order_report_query::OrderReportFilter, order_report_row::OrderReportRow,
 };
 
 #[allow(async_fn_in_trait)]

@@ -8,7 +8,9 @@ use crate::features::catalog::products::application::create::use_case::CreatePro
 use crate::features::catalog::products::application::delete::use_case::DeleteProductUseCase;
 use crate::features::catalog::products::application::dto::request::{ListLowStockQuery, ListProductsQuery};
 use crate::features::catalog::products::application::dto::response::{ProductDetailResponse, ProductListResponse};
-use crate::features::catalog::products::application::photos::use_case::{RemoveProductPhotoUseCase, UploadProductPhotoUseCase};
+use crate::features::catalog::products::application::photos::use_case::{
+    RemoveProductPhotoUseCase, UploadProductPhotoUseCase,
+};
 use crate::features::catalog::products::application::queries::use_case::{GetProductUseCase, ListProductsUseCase};
 use crate::features::catalog::products::application::stock::response::product_stock_by_warehouse_response::ProductStockByWarehouseResponse;
 use crate::features::catalog::products::application::stock::use_case::GetProductStockUseCase;

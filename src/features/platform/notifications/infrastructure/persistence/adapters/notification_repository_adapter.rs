@@ -55,7 +55,9 @@ const SELECT_NOTIFICATION: &str = "SELECT n.id, n.user_id, n.customer_id, n.type
 pub struct NotificationRepositoryAdapter;
 
 impl NotificationRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl NotificationRepository for NotificationRepositoryAdapter {
@@ -89,12 +91,10 @@ impl NotificationRepository for NotificationRepositoryAdapter {
     }
 
     async fn count_unread_by_user_id(&self, user_id: Uuid) -> laravel::Result<i64> {
-        let count: i64 = db::query!(
-            "SELECT COUNT(*) FROM notifications WHERE user_id = {user_id} AND is_read = false"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let count: i64 = db::query!("SELECT COUNT(*) FROM notifications WHERE user_id = {user_id} AND is_read = false")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count)
     }
 

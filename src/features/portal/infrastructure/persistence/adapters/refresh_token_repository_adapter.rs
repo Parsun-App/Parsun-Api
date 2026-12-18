@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::RefreshToken;
 use crate::features::portal::application::domain::repository::RefreshTokenRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::refresh_token_queries;
 
 impl RefreshTokenRepository for PostgresPortalRepository {

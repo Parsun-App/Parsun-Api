@@ -152,21 +152,14 @@ WHERE TRUE"#,
     let search_pattern = if filter.search.is_empty() {
         None
     } else {
-        let escaped = filter
-            .search
-            .replace('!', "!!")
-            .replace('%', "!%")
-            .replace('_', "!_");
+        let escaped = filter.search.replace('!', "!!").replace('%', "!%").replace('_', "!_");
         Some(format!("%{escaped}%"))
     };
     (sql, search_pattern)
 }
 
 impl PurchaseInventoryReportQueryGateway for PostgresPurchaseInventoryReportQueryAdapter {
-    async fn find(
-        &self,
-        filter: &PurchaseInventoryReportFilter,
-    ) -> Result<PurchaseInventoryReportData, PurchaseError> {
+    async fn find(&self, filter: &PurchaseInventoryReportFilter) -> Result<PurchaseInventoryReportData, PurchaseError> {
         let (sql, search_pattern) = build_sql(filter);
         let connection = db::default_connection()?;
         let mut query = connection.query(AssertSqlSafe(sql));
@@ -212,9 +205,6 @@ impl PurchaseInventoryReportQueryGateway for PostgresPurchaseInventoryReportQuer
                 returned: row.returned,
             });
         }
-        Ok(PurchaseInventoryReportData {
-            rows: result,
-            totals,
-        })
+        Ok(PurchaseInventoryReportData { rows: result, totals })
     }
 }

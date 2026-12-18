@@ -12,7 +12,9 @@ use crate::features::sales::invoices::reporting::application::ports::out::sales_
 pub struct PostgresSalesReportQueryAdapter;
 
 impl PostgresSalesReportQueryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 #[derive(Debug, db::FromRow)]
@@ -152,15 +154,21 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                  LIMIT {limit}"
             ).select_as::<SalesRowDb>().await?
         };
-        Ok(rows.into_iter().map(|row| SalesReportRow {
-            group_label: row.group_label,
-            invoice_count: row.invoice_count,
-            quantity: row.quantity,
-            total: row.total,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| SalesReportRow {
+                group_label: row.group_label,
+                invoice_count: row.invoice_count,
+                quantity: row.quantity,
+                total: row.total,
+            })
+            .collect())
     }
 
-    async fn find_top_product_rows(&self, filter: &TopProductsReportFilter) -> laravel::Result<Vec<TopProductReportRow>> {
+    async fn find_top_product_rows(
+        &self,
+        filter: &TopProductsReportFilter,
+    ) -> laravel::Result<Vec<TopProductReportRow>> {
         let date_from = filter.date_from.clone();
         let date_to = filter.date_to.clone();
         let category_ids = uuid_csv(&filter.category_ids);
@@ -197,15 +205,18 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
              FROM ranked r
              ORDER BY r.gross_total_value DESC, r.name ASC"
         ).select_as::<TopProductRowDb>().await?;
-        Ok(rows.into_iter().map(|row| TopProductReportRow {
-            code: row.code,
-            name: row.name,
-            invoice_count: row.invoice_count,
-            stock_quantity: row.stock_quantity,
-            quantity: row.quantity,
-            returned_quantity: row.returned_quantity,
-            gross_total: row.gross_total,
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| TopProductReportRow {
+                code: row.code,
+                name: row.name,
+                invoice_count: row.invoice_count,
+                stock_quantity: row.stock_quantity,
+                quantity: row.quantity,
+                returned_quantity: row.returned_quantity,
+                gross_total: row.gross_total,
+            })
+            .collect())
     }
 
     async fn find_invoice_report_rows(&self, filter: &InvoiceReportFilter) -> laravel::Result<Vec<InvoiceListRow>> {
@@ -221,14 +232,19 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                AND ({date_to}::text IS NULL OR i.issue_date <= {date_to}::date)
                AND ({customer_id}::uuid IS NULL OR i.customer_id = {customer_id}::uuid)
              ORDER BY i.created_at DESC LIMIT 2000"
-        ).select_as().await?;
-        Ok(rows.into_iter().map(|row| InvoiceListRow {
-            invoice_number: row.invoice_number,
-            customer_name: row.customer_name,
-            status: row.status,
-            total: row.total,
-            created_at: row.created_at,
-        }).collect())
+        )
+        .select_as()
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| InvoiceListRow {
+                invoice_number: row.invoice_number,
+                customer_name: row.customer_name,
+                status: row.status,
+                total: row.total,
+                created_at: row.created_at,
+            })
+            .collect())
     }
 
     async fn find_invoice_document(&self, id: Uuid) -> laravel::Result<Option<InvoiceDocumentData>> {
@@ -237,13 +253,19 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                     subtotal::text AS subtotal, returned_total::text AS returned_total, notes,
                     cancelled_reason, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at
              FROM invoices WHERE id = {id}"
-        ).select_one_as().await?;
-        let Some(header) = header else { return Ok(None); };
+        )
+        .select_one_as()
+        .await?;
+        let Some(header) = header else {
+            return Ok(None);
+        };
         let lines: Vec<InvoiceLineDb> = db::query!(
             "SELECT product_code, product_name, quantity::text AS quantity,
                     unit_price::text AS unit_price, line_total::text AS line_total
              FROM invoice_lines WHERE invoice_id = {id} ORDER BY id"
-        ).select_as().await?;
+        )
+        .select_as()
+        .await?;
         Ok(Some(InvoiceDocumentData {
             header: InvoiceDocumentHeader {
                 invoice_number: header.invoice_number,
@@ -258,13 +280,16 @@ impl SalesReportQueryGateway for PostgresSalesReportQueryAdapter {
                 cancelled_reason: header.cancelled_reason,
                 created_at: header.created_at,
             },
-            lines: lines.into_iter().map(|line| InvoiceDocumentLine {
-                product_code: line.product_code,
-                product_name: line.product_name,
-                quantity: line.quantity,
-                unit_price: line.unit_price,
-                line_total: line.line_total,
-            }).collect(),
+            lines: lines
+                .into_iter()
+                .map(|line| InvoiceDocumentLine {
+                    product_code: line.product_code,
+                    product_name: line.product_name,
+                    quantity: line.quantity,
+                    unit_price: line.unit_price,
+                    line_total: line.line_total,
+                })
+                .collect(),
         }))
     }
 }

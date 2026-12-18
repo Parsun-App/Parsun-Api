@@ -2,10 +2,10 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::payable::domain::entity::supplier_payment::SupplierPayment;
 use crate::features::finance::treasury::payments::payable::domain::valueobjects::supplier_payment_source::SupplierPaymentSource;
 use crate::features::finance::treasury::payments::payable::domain::valueobjects::supplier_payment_status::SupplierPaymentStatus;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 const SELECT_COLUMNS: &str = "id, payment_number, supplier_id, amount, payment_method_id, source,
     reference_number, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, status,
@@ -68,7 +68,9 @@ impl SupplierPaymentRow {
 pub struct SupplierPaymentRepositoryAdapter;
 
 impl SupplierPaymentRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn save(&self, payment: &SupplierPayment) -> FinanceResult<SupplierPayment> {
         let sql = format!(
@@ -174,14 +176,19 @@ impl SupplierPaymentRepositoryAdapter {
             "paymentDate" => "payment_date",
             _ => "created_at",
         };
-        let direction = if order_dir.as_deref().is_some_and(|value| value.eq_ignore_ascii_case("desc")) {
+        let direction = if order_dir
+            .as_deref()
+            .is_some_and(|value| value.eq_ignore_ascii_case("desc"))
+        {
             "DESC"
         } else {
             "ASC"
         };
         let connection = db::default_connection()?;
         let total: i64 = connection
-            .query(AssertSqlSafe(format!("SELECT COUNT(*) FROM supplier_payments {where_sql}")))
+            .query(AssertSqlSafe(format!(
+                "SELECT COUNT(*) FROM supplier_payments {where_sql}"
+            )))
             .bind(date_from.clone())
             .bind(date_to.clone())
             .bind(supplier_id)

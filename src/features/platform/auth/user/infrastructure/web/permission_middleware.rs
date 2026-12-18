@@ -1,9 +1,9 @@
 use laravel::http::{Middleware, Next, Request, Response};
 
-use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{enforce, RoutePermission};
+use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{RoutePermission, enforce};
 
 const ROUTES: &[RoutePermission] = &[
-RoutePermission::new("POST", "/api/auth/register", Some("USERS_CREATE")),
+    RoutePermission::new("POST", "/api/auth/register", Some("USERS_CREATE")),
     RoutePermission::new("PUT", "/api/auth/profile", None),
     RoutePermission::new("PATCH", "/api/auth/change-password", None),
     RoutePermission::new("PATCH", "/api/auth/profile/email", None),

@@ -13,19 +13,35 @@ use crate::features::inventory::warehouses::stock::domain::repository::warehouse
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::reference_type::ReferenceType;
 
-pub struct StockExitUseCase<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> {
+pub struct StockExitUseCase<
+    W: WarehouseRepository,
+    S: WarehouseStockRepository,
+    M: StockMovementRepository,
+    C: StockCatalogGateway,
+> {
     warehouses: W,
     stocks: S,
     movements: M,
     catalog: C,
 }
 
-impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> StockExitUseCase<W, S, M, C> {
+impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway>
+    StockExitUseCase<W, S, M, C>
+{
     pub fn new(warehouses: W, stocks: S, movements: M, catalog: C) -> Self {
-        Self { warehouses, stocks, movements, catalog }
+        Self {
+            warehouses,
+            stocks,
+            movements,
+            catalog,
+        }
     }
 
-    pub async fn execute(&self, warehouse_id: Uuid, request: StockExitRequest) -> Result<Vec<StockMovementResponse>, StockError> {
+    pub async fn execute(
+        &self,
+        warehouse_id: Uuid,
+        request: StockExitRequest,
+    ) -> Result<Vec<StockMovementResponse>, StockError> {
         let warehouse = self
             .warehouses
             .find_by_id(warehouse_id)
@@ -42,7 +58,9 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
         let mut items = Vec::new();
         for raw in raw_items {
             let product_id = parse_uuid(raw.product_id, "Product ID is required", "product")?;
-            let quantity = raw.quantity.ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
+            let quantity = raw
+                .quantity
+                .ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
             if quantity <= Decimal::from(0_i64) {
                 return Err(StockError::Validation("Quantity must be at least 0.0001".into()));
             }
@@ -58,7 +76,10 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
                 .stocks
                 .find_by_warehouse_id_and_product_id_for_update(warehouse_id, product.id)
                 .await?
-                .ok_or(StockError::ProductNotInWarehouse { product_id: product.id, warehouse_id })?;
+                .ok_or(StockError::ProductNotInWarehouse {
+                    product_id: product.id,
+                    warehouse_id,
+                })?;
             let available = stock.quantity();
             if available < quantity.clone() {
                 return Err(StockError::InsufficientStock {
@@ -77,7 +98,10 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
                 .stocks
                 .find_by_warehouse_id_and_product_id_for_update(warehouse_id, product.id)
                 .await?
-                .ok_or(StockError::ProductNotInWarehouse { product_id: product.id, warehouse_id })?;
+                .ok_or(StockError::ProductNotInWarehouse {
+                    product_id: product.id,
+                    warehouse_id,
+                })?;
             let previous = stock.quantity();
             stock.remove_stock(quantity.clone())?;
             let saved_stock = self.stocks.save(&stock).await?;

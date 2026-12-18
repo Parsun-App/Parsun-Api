@@ -12,9 +12,17 @@ use crate::features::finance::treasury::shared::utils::current_timestamp;
 pub struct ApprovePaymentUseCase;
 
 impl ApprovePaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, id: Uuid, request: ApprovePaymentRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResponse> {
+    pub async fn execute(
+        &self,
+        id: Uuid,
+        request: ApprovePaymentRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let allocations = PaymentAllocationRepositoryAdapter::new();
         let mut payment = repository
@@ -28,7 +36,9 @@ impl ApprovePaymentUseCase {
             .target_invoice_id
             .ok_or_else(|| FinanceError::Conflict(format!("Payment has no target invoice: {id}")))?;
         if repository.invoice_snapshot(target_invoice_id).await?.is_none() {
-            return Err(FinanceError::Validation(format!("Invoice not found: {target_invoice_id}")));
+            return Err(FinanceError::Validation(format!(
+                "Invoice not found: {target_invoice_id}"
+            )));
         }
         let allocation = PaymentAllocation::create(payment.id, target_invoice_id, payment.amount.clone(), now.clone())?;
         allocations.save(&allocation).await?;

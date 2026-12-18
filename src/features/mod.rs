@@ -3,12 +3,12 @@ pub mod catalog;
 pub mod finance;
 pub mod inventory;
 pub mod partners;
+pub mod permissions;
 pub mod platform;
 pub mod portal;
 pub mod procurement;
-pub mod sales;
-pub mod permissions;
 pub mod routes;
+pub mod sales;
 
 pub fn register_business_messages() {
     static REGISTERED: std::sync::OnceLock<()> = std::sync::OnceLock::new();

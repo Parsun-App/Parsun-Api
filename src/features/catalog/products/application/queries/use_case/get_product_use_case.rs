@@ -30,11 +30,7 @@ impl<R: ProductRepository> GetProductUseCase<R> {
             .unwrap_or_default();
         let mut component_products = HashMap::new();
         for component in product.components() {
-            if let Some(target) = self
-                .repository
-                .find_by_id(component.component_product_id())
-                .await?
-            {
+            if let Some(target) = self.repository.find_by_id(component.component_product_id()).await? {
                 component_products.insert(target.id(), target);
             }
         }

@@ -5,7 +5,9 @@ use app::features::partners::customers::profile::application::list::use_case::li
     ListCustomersCommand, ListCustomersUseCase,
 };
 use app::features::partners::customers::profile::domain::entity::customer::{Customer, CustomerError};
-use app::features::partners::customers::profile::domain::repository::customer_repository::{CustomerFilters, CustomerRepository};
+use app::features::partners::customers::profile::domain::repository::customer_repository::{
+    CustomerFilters, CustomerRepository,
+};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 

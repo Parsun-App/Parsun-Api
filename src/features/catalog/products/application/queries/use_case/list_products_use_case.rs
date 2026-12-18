@@ -18,10 +18,7 @@ impl<R: ProductRepository> ListProductsUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        query: ListProductsQuery,
-    ) -> Result<PageResponse<ProductListResponse>, ProductError> {
+    pub async fn execute(&self, query: ListProductsQuery) -> Result<PageResponse<ProductListResponse>, ProductError> {
         let search = normalize_search(query.search);
         let page = query.page.unwrap_or(0).max(0);
         let size = normalize_size(query.size, 10);
@@ -43,17 +40,10 @@ impl<R: ProductRepository> ListProductsUseCase<R> {
                     order_dir,
                 )
                 .await?;
-            let filtered = all
-                .into_iter()
-                .filter(|item| item.deletable)
-                .collect::<Vec<_>>();
+            let filtered = all.into_iter().filter(|item| item.deletable).collect::<Vec<_>>();
             let total = filtered.len() as i64;
             let start = (page * size).max(0) as usize;
-            let content = filtered
-                .into_iter()
-                .skip(start)
-                .take(size as usize)
-                .collect::<Vec<_>>();
+            let content = filtered.into_iter().skip(start).take(size as usize).collect::<Vec<_>>();
             return Ok(PageResponse::new(content, total, size, page));
         }
 
@@ -145,21 +135,14 @@ impl<R: ProductRepository> ListProductsUseCase<R> {
         let low_stock_ids_for_page = if product_ids.is_empty() {
             HashSet::new()
         } else {
-            self.repository
-                .find_low_stock_ids_for_products(&product_ids)
-                .await?
+            self.repository.find_low_stock_ids_for_products(&product_ids).await?
         };
         let content = rows
             .into_iter()
             .map(|row| {
                 let deletable = !references.contains(&row.product.id());
                 let low_stock_flag = low_stock_ids_for_page.contains(&row.product.id());
-                ProductMapper::to_list_response(
-                    &row.product,
-                    &row.category_name,
-                    deletable,
-                    low_stock_flag,
-                )
+                ProductMapper::to_list_response(&row.product, &row.category_name, deletable, low_stock_flag)
             })
             .collect();
         Ok((content, total))

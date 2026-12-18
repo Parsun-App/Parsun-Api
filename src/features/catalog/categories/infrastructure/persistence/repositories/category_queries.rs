@@ -19,17 +19,24 @@ pub struct CategoryListRow {
 pub struct CategoryQueries;
 
 impl CategoryQueries {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn exists_by_name(&self, name: &str) -> Result<bool, CategoryError> {
         let count: i64 = db::query!("SELECT COUNT(*) FROM categories WHERE lower(name) = lower({name})")
-            .scalar::<i64>().await?.unwrap_or(0);
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 
     pub async fn exists_by_name_and_id_not(&self, name: &str, exclude: Uuid) -> Result<bool, CategoryError> {
-        let count: i64 = db::query!("SELECT COUNT(*) FROM categories WHERE lower(name) = lower({name}) AND id <> {exclude}")
-            .scalar::<i64>().await?.unwrap_or(0);
+        let count: i64 =
+            db::query!("SELECT COUNT(*) FROM categories WHERE lower(name) = lower({name}) AND id <> {exclude}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0);
         Ok(count > 0)
     }
 
@@ -39,11 +46,16 @@ impl CategoryQueries {
                     to_char(c.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(c.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM categories c WHERE c.id = {id}"
-        ).select_one_as().await?;
+        )
+        .select_one_as()
+        .await?;
         Ok(row)
     }
 
-    pub async fn insert(&self, category: &crate::features::catalog::categories::domain::entity::Category) -> Result<CategoryEntity, CategoryError> {
+    pub async fn insert(
+        &self,
+        category: &crate::features::catalog::categories::domain::entity::Category,
+    ) -> Result<CategoryEntity, CategoryError> {
         let id = category.id();
         let name = category.name();
         let description = category.description();
@@ -53,11 +65,16 @@ impl CategoryQueries {
              RETURNING id, name, description, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
-        ).insert_returning_as().await?;
+        )
+        .insert_returning_as()
+        .await?;
         row.ok_or_else(|| CategoryError::Infrastructure("Unable to create category".into()))
     }
 
-    pub async fn update(&self, category: &crate::features::catalog::categories::domain::entity::Category) -> Result<CategoryEntity, CategoryError> {
+    pub async fn update(
+        &self,
+        category: &crate::features::catalog::categories::domain::entity::Category,
+    ) -> Result<CategoryEntity, CategoryError> {
         let id = category.id();
         let name = category.name();
         let description = category.description();
@@ -69,13 +86,17 @@ impl CategoryQueries {
              RETURNING id, name, description, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
-        ).update_returning_as().await?;
+        )
+        .update_returning_as()
+        .await?;
         row.ok_or(CategoryError::NotFound(id))
     }
 
     pub async fn count_active_products(&self, id: Uuid) -> Result<i64, CategoryError> {
         let count: i64 = db::query!("SELECT COUNT(*) FROM products WHERE category_id = {id} AND active")
-            .scalar::<i64>().await?.unwrap_or(0);
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count)
     }
 
@@ -97,8 +118,13 @@ impl CategoryQueries {
         }
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM categories c {where_sql}");
-        let total: i64 = connection.query(AssertSqlSafe(count_sql)).bind(search.clone()).bind(active)
-            .scalar::<i64>().await?.unwrap_or(0);
+        let total: i64 = connection
+            .query(AssertSqlSafe(count_sql))
+            .bind(search.clone())
+            .bind(active)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         let offset = page * size;
         let rows_sql = format!(
             "SELECT c.id, c.name, c.description, c.active,
@@ -107,8 +133,14 @@ impl CategoryQueries {
                     to_char(c.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM categories c {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
         );
-        let rows: Vec<CategoryListRow> = connection.query(AssertSqlSafe(rows_sql)).bind(search).bind(active)
-            .bind(size).bind(offset).select_as().await?;
+        let rows: Vec<CategoryListRow> = connection
+            .query(AssertSqlSafe(rows_sql))
+            .bind(search)
+            .bind(active)
+            .bind(size)
+            .bind(offset)
+            .select_as()
+            .await?;
         Ok((rows, total))
     }
 }

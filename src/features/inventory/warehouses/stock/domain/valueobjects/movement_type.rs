@@ -48,10 +48,16 @@ impl MovementType {
     }
 
     pub fn is_entry(&self) -> bool {
-        matches!(self, Self::Entry | Self::TransferIn | Self::ReturnEntry | Self::CancelEntry)
+        matches!(
+            self,
+            Self::Entry | Self::TransferIn | Self::ReturnEntry | Self::CancelEntry
+        )
     }
 
     pub fn is_exit(&self) -> bool {
-        matches!(self, Self::Exit | Self::TransferOut | Self::ComponentExit | Self::SaleExit | Self::PurchaseReturnExit)
+        matches!(
+            self,
+            Self::Exit | Self::TransferOut | Self::ComponentExit | Self::SaleExit | Self::PurchaseReturnExit
+        )
     }
 }

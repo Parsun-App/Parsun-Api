@@ -9,11 +9,11 @@ use crate::features::platform::company::settings::application::update::use_case:
 use crate::features::platform::company::settings::infrastructure::persistence::adapters::postgres_company_settings_repository::PostgresCompanySettingsRepository;
 use crate::shared::infrastructure::security::JwtUser;
 
-fn repository() -> PostgresCompanySettingsRepository { PostgresCompanySettingsRepository::new() }
+fn repository() -> PostgresCompanySettingsRepository {
+    PostgresCompanySettingsRepository::new()
+}
 
-pub async fn get(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<CompanySettingsResponse>> {
+pub async fn get(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<CompanySettingsResponse>> {
     Ok(Json(get_company_settings_use_case::get(&repository()).await?))
 }
 
@@ -21,5 +21,7 @@ pub async fn update(
     Authenticated(_user): Authenticated<JwtUser>,
     Json(request): Json<UpdateCompanySettingsRequest>,
 ) -> laravel::Result<Json<CompanySettingsResponse>> {
-    Ok(Json(update_company_settings_use_case::execute(&repository(), request).await?))
+    Ok(Json(
+        update_company_settings_use_case::execute(&repository(), request).await?,
+    ))
 }

@@ -69,14 +69,16 @@ async fn rejects_locked_quote_before_building_lines() {
         None,
         None,
         None,
-        vec![app::features::sales::quotes::domain::entity::quote_line::QuoteLine::create(
-            Uuid::new_v4(),
-            "Harina".into(),
-            "P-001".into(),
-            None,
-            1.0,
-            10.0,
-        )],
+        vec![
+            app::features::sales::quotes::domain::entity::quote_line::QuoteLine::create(
+                Uuid::new_v4(),
+                "Harina".into(),
+                "P-001".into(),
+                None,
+                1.0,
+                10.0,
+            ),
+        ],
     )
     .expect("quote");
     quote.cancel("motivo").expect("cancel");

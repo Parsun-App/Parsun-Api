@@ -36,9 +36,19 @@ impl QuoteAllocation {
         }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn product_id(&self) -> Uuid { self.product_id }
-    pub fn warehouse_id(&self) -> Uuid { self.warehouse_id }
-    pub fn warehouse_name(&self) -> &str { &self.warehouse_name }
-    pub fn allocated_quantity(&self) -> f64 { self.allocated_quantity }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn product_id(&self) -> Uuid {
+        self.product_id
+    }
+    pub fn warehouse_id(&self) -> Uuid {
+        self.warehouse_id
+    }
+    pub fn warehouse_name(&self) -> &str {
+        &self.warehouse_name
+    }
+    pub fn allocated_quantity(&self) -> f64 {
+        self.allocated_quantity
+    }
 }

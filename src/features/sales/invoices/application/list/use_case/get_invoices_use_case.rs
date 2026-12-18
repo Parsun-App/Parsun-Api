@@ -1,9 +1,7 @@
 use crate::features::sales::invoices::application::dto::response::invoice_list_response::InvoiceListResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
 use crate::features::sales::invoices::domain::{
-    entity::invoice::InvoiceListFilters,
-    exceptions::InvoiceError,
-    repository::invoice_repository::InvoiceRepository,
+    entity::invoice::InvoiceListFilters, exceptions::InvoiceError, repository::invoice_repository::InvoiceRepository,
 };
 use crate::shared::dto::PageResponse;
 
@@ -52,17 +50,11 @@ impl<R: InvoiceRepository> GetInvoicesUseCase<R> {
                 "EDIT" | "CONFIRM" | "DELETE" => vec!["DRAFT"],
                 "CANCEL" => vec!["PENDING_PAYMENT", "PARTIALLY_PAID"],
                 "DUPLICATE" => ALL_STATUSES.to_vec(),
-                other => {
-                    return Err(InvoiceError::Validation(format!(
-                        "Unsupported invoice action: {other}"
-                    )))
-                }
+                other => return Err(InvoiceError::Validation(format!("Unsupported invoice action: {other}"))),
             };
             let selected = match statuses.as_ref() {
                 None => eligible,
-                Some(list) if list.is_empty() || list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => {
-                    eligible
-                }
+                Some(list) if list.is_empty() || list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => eligible,
                 Some(list) => eligible
                     .into_iter()
                     .filter(|status| list.iter().any(|item| item.eq_ignore_ascii_case(status)))
@@ -75,12 +67,8 @@ impl<R: InvoiceRepository> GetInvoicesUseCase<R> {
         } else {
             match statuses {
                 None => Some("DRAFT,PENDING_PAYMENT,PARTIALLY_PAID".to_owned()),
-                Some(list) if list.is_empty() => {
-                    Some("DRAFT,PENDING_PAYMENT,PARTIALLY_PAID".to_owned())
-                }
-                Some(list) if list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => {
-                    Some(ALL_STATUSES.join(","))
-                }
+                Some(list) if list.is_empty() => Some("DRAFT,PENDING_PAYMENT,PARTIALLY_PAID".to_owned()),
+                Some(list) if list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => Some(ALL_STATUSES.join(",")),
                 Some(list) => Some(list.join(",")),
             }
         };

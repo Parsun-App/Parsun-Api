@@ -10,7 +10,9 @@ use crate::features::platform::auth::user::application::email::use_case::update_
 use crate::features::platform::auth::user::application::exceptions::UserError;
 use crate::features::platform::auth::user::application::password::request::update_user_password_request::UpdateUserPasswordRequest;
 use crate::features::platform::auth::user::application::password::use_case::update_user_password_use_case;
-use crate::features::platform::auth::user::application::queries::use_case::get_all_users_use_case::{self, ListUsersInput};
+use crate::features::platform::auth::user::application::queries::use_case::get_all_users_use_case::{
+    self, ListUsersInput,
+};
 use crate::features::platform::auth::user::application::queries::use_case::get_user_by_id_use_case;
 use crate::features::platform::auth::user::application::register::request::register_user_request::RegisterUserRequest;
 use crate::features::platform::auth::user::application::register::use_case::register_user_use_case;
@@ -42,7 +44,9 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
+fn repository() -> PostgresUserRepository {
+    PostgresUserRepository::new()
+}
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

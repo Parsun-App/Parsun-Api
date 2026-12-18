@@ -11,7 +11,9 @@ fn base_path() -> PathBuf {
 }
 
 impl FilesystemCompanyMediaStorage {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl CompanyMediaStorage for FilesystemCompanyMediaStorage {

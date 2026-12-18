@@ -13,9 +13,9 @@ use crate::features::procurement::purchases::application::services::purchase_det
 use crate::features::procurement::purchases::domain::entity::purchase::Purchase;
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
+use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
 use crate::features::procurement::purchases::domain::valueobjects::payment_type::PaymentType;
 use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
-use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
 
 pub struct ConfirmPurchaseUseCase<R, IG, W, PAY, SCG, AG, RR> {
     purchase_repository: R,
@@ -95,8 +95,7 @@ where
             .filter(|value| !value.is_empty())
             .ok_or_else(|| {
                 PurchaseError::Validation(
-                    "Se requiere contrasena para confirmar compras que exceden el limite de credito"
-                        .into(),
+                    "Se requiere contrasena para confirmar compras que exceden el limite de credito".into(),
                 )
             })?;
         let Some(user_id) = authenticated_user_id else {
@@ -137,16 +136,9 @@ where
         self.inventory_gateway.receive(&command).await
     }
 
-    async fn returned_quantities(
-        &self,
-        purchase_id: Uuid,
-    ) -> Result<HashMap<String, f64>, PurchaseError> {
+    async fn returned_quantities(&self, purchase_id: Uuid) -> Result<HashMap<String, f64>, PurchaseError> {
         let mut quantities = HashMap::new();
-        for purchase_return in self
-            .purchase_return_repository
-            .find_by_purchase_id(purchase_id)
-            .await?
-        {
+        for purchase_return in self.purchase_return_repository.find_by_purchase_id(purchase_id).await? {
             for line in purchase_return.lines() {
                 for allocation in line.allocations() {
                     let key = format!("{}:{}", line.purchase_line_id(), allocation.warehouse_id());

@@ -14,10 +14,19 @@ use crate::features::finance::treasury::shared::utils::{current_date, current_ti
 pub struct RegisterSupplierPaymentUseCase;
 
 impl RegisterSupplierPaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, request: CreateSupplierPaymentRequest, actor_id: Option<Uuid>, actor_name: &str) -> FinanceResult<SupplierPaymentResponse> {
-        let supplier_id = request.supplier_id.ok_or_else(|| FinanceError::Validation("Supplier is required".into()))?;
+    pub async fn execute(
+        &self,
+        request: CreateSupplierPaymentRequest,
+        actor_id: Option<Uuid>,
+        actor_name: &str,
+    ) -> FinanceResult<SupplierPaymentResponse> {
+        let supplier_id = request
+            .supplier_id
+            .ok_or_else(|| FinanceError::Validation("Supplier is required".into()))?;
         let amount = require_positive_amount(request.amount, "Amount")?;
         let payment_date = match request.payment_date {
             Some(value) => value,

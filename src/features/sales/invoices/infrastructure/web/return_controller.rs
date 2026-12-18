@@ -41,7 +41,10 @@ fn to_http(error: ReturnError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, ReturnError::Validation(format!("Invalid return id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            ReturnError::Validation(format!("Invalid return id: {raw}")),
+        )
     })
 }
 
@@ -104,12 +107,7 @@ pub async fn get(
     let invoice_id = parse_invoice_id(invoice_id)?;
     let id = parse_id(id)?;
     let use_case = GetReturnByIdUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(invoice_id, id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(invoice_id, id).await.map_err(to_http)?))
 }
 
 pub async fn delete(

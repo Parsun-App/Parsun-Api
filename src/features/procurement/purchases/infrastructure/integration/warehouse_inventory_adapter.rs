@@ -110,7 +110,6 @@ impl InventoryGateway for WarehouseInventoryAdapter {
     }
 
     async fn reverse_receipt(&self, command: &PurchaseStockCommand) -> Result<(), PurchaseError> {
-        self.mutate(command, false, "CANCEL_ENTRY", "Compra cancelada")
-            .await
+        self.mutate(command, false, "CANCEL_ENTRY", "Compra cancelada").await
     }
 }

@@ -35,7 +35,13 @@ impl OrderRepository for FakeOrderRepository {
     async fn find_page(
         &self,
         filters: &OrderListFilters,
-    ) -> Result<(Vec<app::features::sales::orders::domain::entity::order::OrderListProjection>, i64), OrderError> {
+    ) -> Result<
+        (
+            Vec<app::features::sales::orders::domain::entity::order::OrderListProjection>,
+            i64,
+        ),
+        OrderError,
+    > {
         *self.last_filters.lock().expect("lock") =
             Some((filters.status.clone(), filters.size, filters.order_by.clone()));
         Ok((Vec::new(), 0))

@@ -19,7 +19,9 @@ struct PreferencesRow {
 pub struct PostgresUserPreferencesRepository;
 
 impl PostgresUserPreferencesRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl UserPreferencesRepository for PostgresUserPreferencesRepository {
@@ -71,11 +73,10 @@ impl UserPreferencesRepository for PostgresUserPreferencesRepository {
             language: String,
         }
         let ids = user_ids.to_vec();
-        let rows: Vec<LanguageRow> = db::query!(
-            "SELECT user_id, language FROM auth_user_preferences WHERE user_id IN ({...ids})"
-        )
-        .select_as()
-        .await?;
+        let rows: Vec<LanguageRow> =
+            db::query!("SELECT user_id, language FROM auth_user_preferences WHERE user_id IN ({...ids})")
+                .select_as()
+                .await?;
         Ok(rows.into_iter().map(|row| (row.user_id, row.language)).collect())
     }
 }

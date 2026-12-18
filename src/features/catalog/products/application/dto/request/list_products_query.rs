@@ -25,7 +25,12 @@ impl ListProductsQuery {
         let Some(customer_id) = self.customer_id else {
             return Ok(None);
         };
-        let ids = match self.customer_ids.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+        let ids = match self
+            .customer_ids
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
             Some(raw) => raw
                 .split(',')
                 .map(str::trim)

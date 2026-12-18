@@ -1,8 +1,6 @@
 use crate::features::sales::quotes::application::dto::response::{
-    quote_allocation_detail_response::QuoteAllocationDetailResponse,
-    quote_detail_response::QuoteDetailResponse,
-    quote_line_detail_response::QuoteLineDetailResponse,
-    quote_list_response::QuoteListResponse,
+    quote_allocation_detail_response::QuoteAllocationDetailResponse, quote_detail_response::QuoteDetailResponse,
+    quote_line_detail_response::QuoteLineDetailResponse, quote_list_response::QuoteListResponse,
     warehouse_stock_info_response::WarehouseStockInfoResponse,
 };
 use crate::features::sales::quotes::domain::entity::quote::{Quote, QuoteListProjection};

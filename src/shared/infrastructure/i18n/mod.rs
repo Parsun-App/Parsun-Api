@@ -33,13 +33,19 @@ const DETAIL_KEYS: &[(&str, &str)] = &[
     ("Current password is required", "validation.current_password_required"),
     ("Current password is incorrect", "validation.current_password_incorrect"),
     ("Select active role and department", "access.active_assignments"),
-    ("At least one active system administrator must remain", "access.keep_administrator"),
+    (
+        "At least one active system administrator must remain",
+        "access.keep_administrator",
+    ),
     ("Protected system role cannot be changed", "access.protected_role"),
     ("Role name already exists", "access.duplicate_role"),
     ("Reassign users before deactivating role", "access.role_reassign"),
     ("Protected or referenced role cannot be deleted", "access.role_delete"),
     ("Department name already exists", "access.duplicate_department"),
-    ("Reassign users before deactivating department", "access.department_reassign"),
+    (
+        "Reassign users before deactivating department",
+        "access.department_reassign",
+    ),
     ("Reassign users before deleting department", "access.department_delete"),
     ("Record changed; reload and retry", "access.changed"),
     ("Quantity must be greater than zero", "validation.quantity_positive"),
@@ -85,12 +91,8 @@ pub fn translate_detail(source: &str) -> Option<String> {
         return Some(text("validation.email_format").to_owned());
     }
     if source.contains("requested=") {
-        let available = source
-            .split_once("available=")
-            .map(|(_, rest)| number_at(rest));
-        let reserved = source
-            .split_once("reserved=")
-            .map(|(_, rest)| number_at(rest));
+        let available = source.split_once("available=").map(|(_, rest)| number_at(rest));
+        let reserved = source.split_once("reserved=").map(|(_, rest)| number_at(rest));
         let requested = after_marker(source, "requested=");
         if let Some(requested) = requested {
             if let Some(available) = available.or(reserved) {
@@ -99,10 +101,7 @@ pub fn translate_detail(source: &str) -> Option<String> {
                 } else {
                     "validation.stock_quantity"
                 };
-                return Some(text_args(
-                    key,
-                    &[available.to_owned(), requested.to_owned()],
-                ));
+                return Some(text_args(key, &[available.to_owned(), requested.to_owned()]));
             }
         }
     }
@@ -116,10 +115,7 @@ pub fn translate_detail(source: &str) -> Option<String> {
     }
     if source.starts_with("Password must be at least ") {
         if let Some(rest) = source.strip_prefix("Password must be at least ") {
-            return Some(text_args(
-                "validation.password_length",
-                &[number_at(rest).to_owned()],
-            ));
+            return Some(text_args("validation.password_length", &[number_at(rest).to_owned()]));
         }
     }
     if let Some((first, second)) = between_parens(source) {
@@ -142,17 +138,18 @@ pub fn translate_detail(source: &str) -> Option<String> {
         } else {
             "must be at least "
         };
-        let suffix = if marker == "cannot exceed " { "maximum" } else { "minimum" };
+        let suffix = if marker == "cannot exceed " {
+            "maximum"
+        } else {
+            "minimum"
+        };
         if let Some(value) = after_marker(source, marker) {
             return Some(text_args(&format!("{prefix}{suffix}"), &[value.to_owned()]));
         }
     }
     if source.starts_with("Search must not exceed ") {
         if let Some(rest) = source.strip_prefix("Search must not exceed ") {
-            return Some(text_args(
-                "validation.search_maximum",
-                &[number_at(rest).to_owned()],
-            ));
+            return Some(text_args("validation.search_maximum", &[number_at(rest).to_owned()]));
         }
     }
     if source.starts_with("Size must be between ") {

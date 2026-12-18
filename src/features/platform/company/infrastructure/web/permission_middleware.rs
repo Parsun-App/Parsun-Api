@@ -1,9 +1,9 @@
 use laravel::http::{Middleware, Next, Request, Response};
 
-use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{enforce, RoutePermission};
+use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{RoutePermission, enforce};
 
 const ROUTES: &[RoutePermission] = &[
-RoutePermission::new("GET", "/api/company", Some("COMPANY_VIEW")),
+    RoutePermission::new("GET", "/api/company", Some("COMPANY_VIEW")),
     RoutePermission::new("PUT", "/api/company", Some("COMPANY_EDIT")),
     RoutePermission::new("POST", "/api/company/logo", Some("COMPANY_EDIT")),
     RoutePermission::new("DELETE", "/api/company/logo", Some("COMPANY_EDIT")),

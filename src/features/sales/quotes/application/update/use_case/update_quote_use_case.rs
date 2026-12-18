@@ -30,20 +30,10 @@ impl<R: QuoteRepository> UpdateQuoteUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        id: Uuid,
-        request: UpdateQuoteRequest,
-    ) -> Result<QuoteDetailResponse, QuoteError> {
-        let mut quote = self
-            .repository
-            .find_by_id(id)
-            .await?
-            .ok_or(QuoteError::NotFound(id))?;
+    pub async fn execute(&self, id: Uuid, request: UpdateQuoteRequest) -> Result<QuoteDetailResponse, QuoteError> {
+        let mut quote = self.repository.find_by_id(id).await?.ok_or(QuoteError::NotFound(id))?;
         if !quote.can_be_modified() {
-            return Err(QuoteError::State(
-                "Quote can only be modified in DRAFT status".into(),
-            ));
+            return Err(QuoteError::State("Quote can only be modified in DRAFT status".into()));
         }
         let lines = self.build_lines(request.lines.unwrap_or_default()).await?;
         quote.replace_lines(lines)?;
@@ -104,18 +94,13 @@ impl<R: QuoteRepository> UpdateQuoteUseCase<R> {
                 let warehouse_id = allocation_request
                     .warehouse_id
                     .ok_or_else(|| QuoteError::Validation("Warehouse is required".into()))?;
-                let allocated_quantity = allocation_request
-                    .allocated_quantity
-                    .unwrap_or(0.0);
-                let warehouse_name: Option<String> = db::query!(
-                    "SELECT name FROM warehouses WHERE id = {warehouse_id}"
-                )
-                .scalar::<String>()
-                .await?;
+                let allocated_quantity = allocation_request.allocated_quantity.unwrap_or(0.0);
+                let warehouse_name: Option<String> =
+                    db::query!("SELECT name FROM warehouses WHERE id = {warehouse_id}")
+                        .scalar::<String>()
+                        .await?;
                 let Some(warehouse_name) = warehouse_name else {
-                    return Err(QuoteError::Validation(format!(
-                        "Warehouse not found: {warehouse_id}"
-                    )));
+                    return Err(QuoteError::Validation(format!("Warehouse not found: {warehouse_id}")));
                 };
                 line.add_allocation(QuoteAllocation::create(
                     product_id,

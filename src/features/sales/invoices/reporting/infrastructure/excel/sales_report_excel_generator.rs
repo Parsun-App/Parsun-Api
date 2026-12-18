@@ -8,7 +8,9 @@ use crate::shared::infrastructure::report::xlsx;
 pub struct SalesReportExcelGenerator;
 
 impl SalesReportExcelGenerator {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 fn fmt_num(value: &str) -> String {
@@ -23,12 +25,17 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
             messages::text("sales.invoices.reports.quantitySold"),
             messages::text("sales.invoices.reports.totalLabel"),
         ];
-        let data: Vec<Vec<String>> = rows.iter().map(|row| vec![
-            row.group_label.clone(),
-            row.invoice_count.clone(),
-            fmt_num(&row.quantity),
-            fmt_num(&row.total),
-        ]).collect();
+        let data: Vec<Vec<String>> = rows
+            .iter()
+            .map(|row| {
+                vec![
+                    row.group_label.clone(),
+                    row.invoice_count.clone(),
+                    fmt_num(&row.quantity),
+                    fmt_num(&row.total),
+                ]
+            })
+            .collect();
         xlsx::render(&headers, &data)
     }
 
@@ -44,20 +51,26 @@ impl SalesReportExcelPort for SalesReportExcelGenerator {
             messages::text("sales.invoices.reports.returns"),
             messages::text("sales.invoices.reports.netTotal"),
         ];
-        let data: Vec<Vec<String>> = rows.iter().enumerate().map(|(index, row)| vec![
-            (index + 1).to_string(),
-            match &row.code {
-                Some(code) if !code.trim().is_empty() => format!("{} · {}", code.trim(), row.name),
-                _ => row.name.clone(),
-            },
-            row.invoice_count.clone(),
-            messages::decimal_es(row.stock_quantity.parse::<f64>().unwrap_or(0.0), 2),
-            messages::decimal_es(row.quantity.parse::<f64>().unwrap_or(0.0), 2),
-            messages::decimal_es(row.returned_quantity.parse::<f64>().unwrap_or(0.0), 2),
-            fmt_num(&row.gross_total),
-            fmt_num("0"),
-            fmt_num(&row.gross_total),
-        ]).collect();
+        let data: Vec<Vec<String>> = rows
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                vec![
+                    (index + 1).to_string(),
+                    match &row.code {
+                        Some(code) if !code.trim().is_empty() => format!("{} · {}", code.trim(), row.name),
+                        _ => row.name.clone(),
+                    },
+                    row.invoice_count.clone(),
+                    messages::decimal_es(row.stock_quantity.parse::<f64>().unwrap_or(0.0), 2),
+                    messages::decimal_es(row.quantity.parse::<f64>().unwrap_or(0.0), 2),
+                    messages::decimal_es(row.returned_quantity.parse::<f64>().unwrap_or(0.0), 2),
+                    fmt_num(&row.gross_total),
+                    fmt_num("0"),
+                    fmt_num(&row.gross_total),
+                ]
+            })
+            .collect();
         xlsx::render(&headers, &data)
     }
 }

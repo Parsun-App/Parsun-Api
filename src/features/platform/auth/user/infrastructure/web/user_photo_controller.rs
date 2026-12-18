@@ -28,18 +28,15 @@ fn photo_response(bytes: Vec<u8>) -> Response {
 }
 
 async fn upload_bytes(mut form: PhotoUpload) -> laravel::Result<Vec<u8>> {
-    let file = form
-        .file
-        .take()
-        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(400, UserError::Validation("Upload a PNG or JPEG image".into())))?;
+    let file = form.file.take().ok_or_else(|| {
+        crate::shared::infrastructure::i18n::http_error(400, UserError::Validation("Upload a PNG or JPEG image".into()))
+    })?;
     file.bytes()
         .await
         .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error.to_string()))
 }
 
-pub async fn own_photo(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Response> {
+pub async fn own_photo(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     Ok(photo_response(user_photo_service::read_photo(user.id).await?))
 }
 
@@ -51,9 +48,7 @@ pub async fn upload_own_photo(
     user_photo_service::upload_photo(user.id, bytes).await.map(Json)
 }
 
-pub async fn delete_own_photo(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<UserResponse>> {
+pub async fn delete_own_photo(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<UserResponse>> {
     user_photo_service::remove_photo(user.id).await.map(Json)
 }
 

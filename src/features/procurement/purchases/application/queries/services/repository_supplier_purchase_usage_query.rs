@@ -19,10 +19,7 @@ impl<R: PurchaseRepository> SupplierPurchaseUsageQuery for RepositorySupplierPur
         self.purchases.exists_by_supplier_id(supplier_id).await
     }
 
-    async fn find_supplier_ids_with_purchases(
-        &self,
-        supplier_ids: &[Uuid],
-    ) -> Result<Vec<Uuid>, PurchaseError> {
+    async fn find_supplier_ids_with_purchases(&self, supplier_ids: &[Uuid]) -> Result<Vec<Uuid>, PurchaseError> {
         if supplier_ids.is_empty() {
             return Ok(Vec::new());
         }

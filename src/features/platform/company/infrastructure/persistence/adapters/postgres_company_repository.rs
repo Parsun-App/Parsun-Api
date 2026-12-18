@@ -49,7 +49,9 @@ impl CompanyRow {
 pub struct PostgresCompanyRepository;
 
 impl PostgresCompanyRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     async fn select(&self) -> laravel::Result<Option<CompanyRow>> {
         db::query!(

@@ -2,8 +2,8 @@ use laravel::db;
 use uuid::Uuid;
 
 use super::{
-    DUE_DATE, ISSUE_DATE, TS, admin_id, date, dec, id, product_aceite, product_agua, product_arroz,
-    product_refresco, purchase_main, supplier_central, ts, warehouse_main,
+    DUE_DATE, ISSUE_DATE, TS, admin_id, date, dec, id, product_aceite, product_agua, product_arroz, product_refresco,
+    purchase_main, supplier_central, ts, warehouse_main,
 };
 
 async fn insert_purchase_line(

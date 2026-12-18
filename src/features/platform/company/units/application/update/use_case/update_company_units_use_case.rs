@@ -13,7 +13,10 @@ pub async fn execute<R: CompanyUnitSettingsRepository>(
         .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error))?;
     let values = request.units.unwrap_or_default();
     if values.len() > 40 {
-        return Err(crate::shared::infrastructure::i18n::http_error(400, "Too many units selected"));
+        return Err(crate::shared::infrastructure::i18n::http_error(
+            400,
+            "Too many units selected",
+        ));
     }
     let mut units = Vec::new();
     for value in values {

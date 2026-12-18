@@ -2,9 +2,9 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use super::line_support::{current_year, zero};
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Payment;
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub struct CreatePaymentInput {
     pub status: String,
@@ -23,9 +23,7 @@ pub async fn create_payment<R: PortalRepository>(
     input: CreatePaymentInput,
 ) -> Result<Payment, PortalError> {
     if input.amount <= zero() {
-        return Err(PortalError::Validation(
-            "Amount must be greater than zero".into(),
-        ));
+        return Err(PortalError::Validation("Amount must be greater than zero".into()));
     }
     if input.payment_method_id.is_none() {
         return Err(PortalError::Validation(

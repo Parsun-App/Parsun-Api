@@ -27,7 +27,11 @@ fn normalize_language(language: Option<&str>) -> String {
     }
 }
 
-async fn issue<S: EmailVerificationStore>(store: &S, user: &User, _language: String) -> Result<(), EmailVerificationError> {
+async fn issue<S: EmailVerificationStore>(
+    store: &S,
+    user: &User,
+    _language: String,
+) -> Result<(), EmailVerificationError> {
     let raw = verification_tokens::generate();
     store.invalidate_active(user.id).await?;
     let token = VerificationToken {
@@ -85,7 +89,9 @@ pub async fn confirm<S: EmailVerificationStore, R: UserRepository>(
     raw_token: Option<&str>,
 ) -> Result<(), EmailVerificationError> {
     let Some(raw_token) = raw_token.map(str::trim).filter(|value| !value.is_empty()) else {
-        return Err(EmailVerificationError::InvalidToken("Verification token is invalid".into()));
+        return Err(EmailVerificationError::InvalidToken(
+            "Verification token is invalid".into(),
+        ));
     };
     let hash = verification_tokens::hash(raw_token);
     let token = store
@@ -100,13 +106,19 @@ pub async fn confirm<S: EmailVerificationStore, R: UserRepository>(
         return Ok(());
     }
     if token.used {
-        return Err(EmailVerificationError::UsedToken("Verification token has already been used".into()));
+        return Err(EmailVerificationError::UsedToken(
+            "Verification token has already been used".into(),
+        ));
     }
     if token.expired {
-        return Err(EmailVerificationError::ExpiredToken("Verification token has expired".into()));
+        return Err(EmailVerificationError::ExpiredToken(
+            "Verification token has expired".into(),
+        ));
     }
     if !store.mark_used(token.id).await? {
-        return Err(EmailVerificationError::UsedToken("Verification token has already been used".into()));
+        return Err(EmailVerificationError::UsedToken(
+            "Verification token has already been used".into(),
+        ));
     }
     user.email_verified = true;
     repository.save(&user, false).await?;

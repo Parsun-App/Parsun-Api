@@ -9,6 +9,9 @@ pub struct InvoiceRemainingBalance {
 
 impl InvoiceRemainingBalance {
     pub fn new(invoice_id: Uuid, remaining_amount: Decimal) -> Self {
-        Self { invoice_id, remaining_amount }
+        Self {
+            invoice_id,
+            remaining_amount,
+        }
     }
 }

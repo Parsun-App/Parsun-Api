@@ -65,7 +65,10 @@ pub async fn get<R: NotificationPreferencesRepository>(
             module,
         })
         .collect();
-    Ok(PreferencesView { enabled: preferences.enabled, modules })
+    Ok(PreferencesView {
+        enabled: preferences.enabled,
+        modules,
+    })
 }
 
 pub async fn update<R: NotificationPreferencesRepository>(
@@ -90,9 +93,7 @@ pub async fn update<R: NotificationPreferencesRepository>(
         .await?
         .unwrap_or_else(NotificationPreferences::defaults);
     let modules: HashMap<String, bool> = requested_modules.into_iter().collect();
-    repository
-        .save(user_id, &existing.with(enabled, modules))
-        .await?;
+    repository.save(user_id, &existing.with(enabled, modules)).await?;
     get(repository, user_id).await
 }
 
@@ -134,5 +135,7 @@ pub async fn update_from_request<R: NotificationPreferencesRepository>(
             modules.push((module, item.enabled));
         }
     }
-    Ok(to_response(update(repository, user_id, request.enabled, modules).await?))
+    Ok(to_response(
+        update(repository, user_id, request.enabled, modules).await?,
+    ))
 }

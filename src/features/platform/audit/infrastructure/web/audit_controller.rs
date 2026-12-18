@@ -20,7 +20,10 @@ fn to_http(error: AuditError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, AuditError::Validation(format!("Invalid audit event id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            AuditError::Validation(format!("Invalid audit event id: {raw}")),
+        )
     })
 }
 
@@ -29,9 +32,7 @@ pub async fn find(
     Query(query): Query<AuditListQuery>,
 ) -> laravel::Result<Json<PageResponse<AuditEventResponse>>> {
     let filter = use_case::filter_from_query(query).map_err(to_http)?;
-    let response = use_case::find(&AuditQueries::new(), filter)
-        .await
-        .map_err(to_http)?;
+    let response = use_case::find(&AuditQueries::new(), filter).await.map_err(to_http)?;
     Ok(Json(response))
 }
 
@@ -56,8 +57,6 @@ pub async fn get(
     Params(id): Params<String>,
 ) -> laravel::Result<Json<AuditEventResponse>> {
     let id = parse_id(id)?;
-    let response = use_case::get(&AuditQueries::new(), id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case::get(&AuditQueries::new(), id).await.map_err(to_http)?;
     Ok(Json(response))
 }

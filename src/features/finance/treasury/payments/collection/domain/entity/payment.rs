@@ -1,9 +1,9 @@
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_source::PaymentSource;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 #[derive(Debug, Clone)]
 pub struct Payment {
@@ -95,7 +95,9 @@ impl Payment {
         }
         let new_applied = self.applied_amount.clone() + amount;
         if new_applied > self.amount {
-            return Err(FinanceError::Validation("Applied amount cannot exceed payment total".into()));
+            return Err(FinanceError::Validation(
+                "Applied amount cannot exceed payment total".into(),
+            ));
         }
         self.applied_amount = new_applied;
         self.status = PaymentStatus::Applied;

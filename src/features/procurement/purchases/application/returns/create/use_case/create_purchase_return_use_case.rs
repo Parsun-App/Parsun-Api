@@ -92,11 +92,8 @@ where
 
         let already_returned = self.returned_quantities(purchase_id).await?;
         {
-            let purchase_lines: HashMap<Uuid, &PurchaseLine> = purchase
-                .lines()
-                .iter()
-                .map(|line| (line.id().value(), line))
-                .collect();
+            let purchase_lines: HashMap<Uuid, &PurchaseLine> =
+                purchase.lines().iter().map(|line| (line.id().value(), line)).collect();
             Self::validate_lines(&lines, &purchase_lines, &already_returned)?;
         }
 
@@ -134,10 +131,7 @@ where
         self.responses.to_response(&saved).await
     }
 
-    async fn returned_quantities(
-        &self,
-        purchase_id: Uuid,
-    ) -> Result<HashMap<Uuid, f64>, PurchaseReturnError> {
+    async fn returned_quantities(&self, purchase_id: Uuid) -> Result<HashMap<Uuid, f64>, PurchaseReturnError> {
         let mut quantities = HashMap::new();
         for existing in self.return_repository.find_by_purchase_id(purchase_id).await? {
             for line in existing.lines() {
@@ -165,10 +159,7 @@ where
                     line.purchase_line_id()
                 )));
             }
-            let returned = already_returned
-                .get(&line.purchase_line_id())
-                .copied()
-                .unwrap_or(0.0);
+            let returned = already_returned.get(&line.purchase_line_id()).copied().unwrap_or(0.0);
             let available = purchase_line.quantity() - returned;
             if line.quantity() > available + 0.0001 {
                 return Err(PurchaseReturnError::Validation(format!(
@@ -188,4 +179,3 @@ where
         Ok(())
     }
 }
-

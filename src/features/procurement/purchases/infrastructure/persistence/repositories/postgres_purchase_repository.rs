@@ -168,7 +168,12 @@ impl PostgresPurchaseRepository {
             .bind(supplier_id)
             .bind(product_id)
             .bind(category_id)
-            .bind(search.map(str::trim).filter(|v| !v.is_empty()).map(|v| format!("%{}%", v.to_lowercase())));
+            .bind(
+                search
+                    .map(str::trim)
+                    .filter(|v| !v.is_empty())
+                    .map(|v| format!("%{}%", v.to_lowercase())),
+            );
         for status in &statuses {
             count_query = count_query.bind(status.clone());
         }
@@ -192,7 +197,12 @@ impl PostgresPurchaseRepository {
             .bind(supplier_id)
             .bind(product_id)
             .bind(category_id)
-            .bind(search.map(str::trim).filter(|v| !v.is_empty()).map(|v| format!("%{}%", v.to_lowercase())));
+            .bind(
+                search
+                    .map(str::trim)
+                    .filter(|v| !v.is_empty())
+                    .map(|v| format!("%{}%", v.to_lowercase())),
+            );
         for status in &statuses {
             rows_query = rows_query.bind(status.clone());
         }
@@ -262,9 +272,7 @@ impl PostgresPurchaseRepository {
     }
 
     pub async fn delete_by_id(&self, id: Uuid) -> Result<(), PurchaseError> {
-        db::query!("DELETE FROM purchases WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM purchases WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -282,16 +290,11 @@ impl PostgresPurchaseRepository {
         Ok(exists.unwrap_or(false))
     }
 
-    pub async fn find_supplier_ids_with_purchases(
-        &self,
-        supplier_ids: &[Uuid],
-    ) -> Result<Vec<Uuid>, PurchaseError> {
+    pub async fn find_supplier_ids_with_purchases(&self, supplier_ids: &[Uuid]) -> Result<Vec<Uuid>, PurchaseError> {
         if supplier_ids.is_empty() {
             return Ok(Vec::new());
         }
-        let placeholders: Vec<String> = (0..supplier_ids.len())
-            .map(|i| format!("${}", i + 1))
-            .collect();
+        let placeholders: Vec<String> = (0..supplier_ids.len()).map(|i| format!("${}", i + 1)).collect();
         let in_list = placeholders.join(", ");
         let sql = format!(
             "SELECT DISTINCT supplier_id FROM (

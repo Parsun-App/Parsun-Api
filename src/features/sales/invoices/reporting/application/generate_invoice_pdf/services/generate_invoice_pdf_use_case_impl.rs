@@ -10,7 +10,9 @@ pub struct GenerateInvoicePdfUseCaseImpl<Q, P> {
 }
 
 impl<Q, P> GenerateInvoicePdfUseCaseImpl<Q, P> {
-    pub fn new(query: Q, pdf: P) -> Self { Self { query, pdf } }
+    pub fn new(query: Q, pdf: P) -> Self {
+        Self { query, pdf }
+    }
 }
 
 impl<Q, P> GenerateInvoicePdfUseCase for GenerateInvoicePdfUseCaseImpl<Q, P>

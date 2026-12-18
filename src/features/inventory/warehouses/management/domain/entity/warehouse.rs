@@ -82,9 +82,7 @@ impl Warehouse {
     fn validate_code(code: &str) -> Result<String, WarehouseError> {
         let trimmed = code.trim();
         if trimmed.is_empty() {
-            return Err(WarehouseError::Validation(
-                "Warehouse code cannot be blank".into(),
-            ));
+            return Err(WarehouseError::Validation("Warehouse code cannot be blank".into()));
         }
         if trimmed.chars().count() > 50 {
             return Err(WarehouseError::Validation(
@@ -97,9 +95,7 @@ impl Warehouse {
     fn validate_name(name: &str) -> Result<String, WarehouseError> {
         let trimmed = name.trim();
         if trimmed.is_empty() {
-            return Err(WarehouseError::Validation(
-                "Warehouse name cannot be blank".into(),
-            ));
+            return Err(WarehouseError::Validation("Warehouse name cannot be blank".into()));
         }
         if trimmed.chars().count() > 100 {
             return Err(WarehouseError::Validation(
@@ -109,12 +105,28 @@ impl Warehouse {
         Ok(trimmed.to_owned())
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn code(&self) -> &str { &self.code }
-    pub fn name(&self) -> &str { &self.name }
-    pub fn address(&self) -> Option<&str> { self.address.as_deref() }
-    pub fn postal_code(&self) -> Option<&str> { self.postal_code.as_deref() }
-    pub fn is_active(&self) -> bool { self.active }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn address(&self) -> Option<&str> {
+        self.address.as_deref()
+    }
+    pub fn postal_code(&self) -> Option<&str> {
+        self.postal_code.as_deref()
+    }
+    pub fn is_active(&self) -> bool {
+        self.active
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

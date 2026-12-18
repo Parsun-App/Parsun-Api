@@ -15,5 +15,7 @@ pub enum PriceTypeError {
 }
 
 impl From<laravel::Error> for PriceTypeError {
-    fn from(value: laravel::Error) -> Self { Self::Infrastructure(value.to_string()) }
+    fn from(value: laravel::Error) -> Self {
+        Self::Infrastructure(value.to_string())
+    }
 }

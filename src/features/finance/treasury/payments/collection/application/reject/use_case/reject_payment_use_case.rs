@@ -10,9 +10,17 @@ use crate::features::finance::treasury::shared::utils::current_timestamp;
 pub struct RejectPaymentUseCase;
 
 impl RejectPaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, id: Uuid, request: RejectPaymentRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResponse> {
+    pub async fn execute(
+        &self,
+        id: Uuid,
+        request: RejectPaymentRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let mut payment = repository
             .find_by_id(id)

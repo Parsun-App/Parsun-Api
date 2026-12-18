@@ -10,7 +10,11 @@ use crate::shared::infrastructure::report::pdf::{self, Align, Column, TableSecti
 
 #[derive(Clone, Default)]
 pub struct PurchaseInventoryReportPdfGenerator;
-impl PurchaseInventoryReportPdfGenerator { pub fn new() -> Self { Self } }
+impl PurchaseInventoryReportPdfGenerator {
+    pub fn new() -> Self {
+        Self
+    }
+}
 
 fn number(value: f64) -> String {
     messages::decimal_es(value, 2)
@@ -150,13 +154,41 @@ fn product_sections(data: &PurchaseInventoryReportData) -> Vec<TableSection> {
 fn metric_columns(first_header: &'static str, first_weight: f32) -> Vec<Column> {
     vec![
         Column::new(first_header, first_weight, Align::Left),
-        Column::new(messages::text("procurement.purchases.reports.invStock"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invMinimum"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invManufacturing"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invSent"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invReceiving"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invConfirmed"), 1.5, Align::Right),
-        Column::new(messages::text("procurement.purchases.reports.invReturned"), 1.5, Align::Right),
+        Column::new(
+            messages::text("procurement.purchases.reports.invStock"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invMinimum"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invManufacturing"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invSent"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invReceiving"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invConfirmed"),
+            1.5,
+            Align::Right,
+        ),
+        Column::new(
+            messages::text("procurement.purchases.reports.invReturned"),
+            1.5,
+            Align::Right,
+        ),
     ]
 }
 
@@ -207,11 +239,7 @@ impl PurchaseInventoryReportPdfPort for PurchaseInventoryReportPdfGenerator {
                 messages::text("procurement.purchases.reports.invTotalMinimum").trim(),
                 number(data.totals.minimum_stock),
                 messages::text("procurement.purchases.reports.invTotalPipeline").trim(),
-                number(
-                    data.totals.manufacturing
-                        + data.totals.sent
-                        + data.totals.receiving
-                )
+                number(data.totals.manufacturing + data.totals.sent + data.totals.receiving)
             ),
         ];
         let subtitle = format!(

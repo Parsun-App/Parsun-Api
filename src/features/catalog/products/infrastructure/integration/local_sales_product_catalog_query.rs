@@ -29,15 +29,10 @@ impl LocalSalesProductCatalogQuery {
 }
 
 impl SalesProductCatalogQuery for LocalSalesProductCatalogQuery {
-    async fn find_product_ids_by_current_category(
-        &self,
-        category_id: Uuid,
-    ) -> Result<HashSet<Uuid>, ProductError> {
-        let rows: Vec<IdRow> = db::query!(
-            "SELECT id FROM products WHERE category_id = {category_id}"
-        )
-        .select_as()
-        .await?;
+    async fn find_product_ids_by_current_category(&self, category_id: Uuid) -> Result<HashSet<Uuid>, ProductError> {
+        let rows: Vec<IdRow> = db::query!("SELECT id FROM products WHERE category_id = {category_id}")
+            .select_as()
+            .await?;
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
@@ -51,18 +46,9 @@ impl SalesProductCatalogQuery for LocalSalesProductCatalogQuery {
         page: i64,
         size: i64,
     ) -> Result<PageResponse<SalesProductCatalogEntry>, ProductError> {
-        let use_case =
-            GetProductsForTransactionUseCase::new(PostgresProductRepository::new());
+        let use_case = GetProductsForTransactionUseCase::new(PostgresProductRepository::new());
         let result = use_case
-            .execute_single(
-                customer_id,
-                search,
-                category_id,
-                composite,
-                with_stock,
-                page,
-                size,
-            )
+            .execute_single(customer_id, search, category_id, composite, with_stock, page, size)
             .await?;
         let content = result
             .content

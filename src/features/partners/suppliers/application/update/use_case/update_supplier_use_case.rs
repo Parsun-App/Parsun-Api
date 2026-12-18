@@ -116,10 +116,7 @@ fn apply_phones(supplier: &mut Supplier, phones: Vec<PhoneRequest>) -> Result<()
     Ok(())
 }
 
-fn apply_addresses(
-    supplier: &mut Supplier,
-    addresses: Vec<AddressRequest>,
-) -> Result<(), SupplierError> {
+fn apply_addresses(supplier: &mut Supplier, addresses: Vec<AddressRequest>) -> Result<(), SupplierError> {
     for address in addresses {
         let raw = required_text(address.address, "Address is required")?;
         let billing = address

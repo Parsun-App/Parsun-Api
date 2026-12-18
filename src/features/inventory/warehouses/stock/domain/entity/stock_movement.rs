@@ -121,18 +121,46 @@ impl StockMovement {
         }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn warehouse_id(&self) -> Uuid { self.warehouse_id }
-    pub fn product_id(&self) -> Uuid { self.product_id }
-    pub fn movement_type(&self) -> MovementType { self.movement_type }
-    pub fn quantity(&self) -> Decimal { self.quantity.clone() }
-    pub fn previous_stock(&self) -> Decimal { self.previous_stock.clone() }
-    pub fn new_stock(&self) -> Decimal { self.new_stock.clone() }
-    pub fn origin_movement_id(&self) -> Option<Uuid> { self.origin_movement_id }
-    pub fn transfer_batch_id(&self) -> Option<&str> { self.transfer_batch_id.as_deref() }
-    pub fn reference_type(&self) -> Option<ReferenceType> { self.reference_type }
-    pub fn reference_id(&self) -> Option<Uuid> { self.reference_id }
-    pub fn reference_number(&self) -> Option<&str> { self.reference_number.as_deref() }
-    pub fn notes(&self) -> Option<&str> { self.notes.as_deref() }
-    pub fn created_at(&self) -> &str { &self.created_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn warehouse_id(&self) -> Uuid {
+        self.warehouse_id
+    }
+    pub fn product_id(&self) -> Uuid {
+        self.product_id
+    }
+    pub fn movement_type(&self) -> MovementType {
+        self.movement_type
+    }
+    pub fn quantity(&self) -> Decimal {
+        self.quantity.clone()
+    }
+    pub fn previous_stock(&self) -> Decimal {
+        self.previous_stock.clone()
+    }
+    pub fn new_stock(&self) -> Decimal {
+        self.new_stock.clone()
+    }
+    pub fn origin_movement_id(&self) -> Option<Uuid> {
+        self.origin_movement_id
+    }
+    pub fn transfer_batch_id(&self) -> Option<&str> {
+        self.transfer_batch_id.as_deref()
+    }
+    pub fn reference_type(&self) -> Option<ReferenceType> {
+        self.reference_type
+    }
+    pub fn reference_id(&self) -> Option<Uuid> {
+        self.reference_id
+    }
+    pub fn reference_number(&self) -> Option<&str> {
+        self.reference_number.as_deref()
+    }
+    pub fn notes(&self) -> Option<&str> {
+        self.notes.as_deref()
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
 }

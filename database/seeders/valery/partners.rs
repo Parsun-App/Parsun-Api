@@ -5,8 +5,8 @@ use laravel::time::Timestamp;
 use uuid::Uuid;
 
 use super::csv::{
-    admin_user_id, date_or, int_value, is_valid_email, is_valid_rif, load, money, or_default,
-    seed_id, text, timestamp, trim,
+    admin_user_id, date_or, int_value, is_valid_email, is_valid_rif, load, money, or_default, seed_id, text, timestamp,
+    trim,
 };
 
 const TS_CUSTOMERS: &str = "2026-01-01T09:00:00Z";
@@ -46,13 +46,34 @@ struct CustomerRow {
     updated_at: Timestamp,
 }
 #[derive(Clone)]
-struct EmailRow { id: Uuid, customer_id: Uuid, email: String }
+struct EmailRow {
+    id: Uuid,
+    customer_id: Uuid,
+    email: String,
+}
 #[derive(Clone)]
-struct PhoneRow { id: Uuid, customer_id: Uuid, phone: String }
+struct PhoneRow {
+    id: Uuid,
+    customer_id: Uuid,
+    phone: String,
+}
 #[derive(Clone)]
-struct AddressRow { id: Uuid, customer_id: Uuid, address: String, billing: bool, active: bool, created_at: Timestamp }
+struct AddressRow {
+    id: Uuid,
+    customer_id: Uuid,
+    address: String,
+    billing: bool,
+    active: bool,
+    created_at: Timestamp,
+}
 #[derive(Clone)]
-struct BalanceRow { id: Uuid, customer_id: Uuid, total_balance: Decimal, created_at: Timestamp, updated_at: Timestamp }
+struct BalanceRow {
+    id: Uuid,
+    customer_id: Uuid,
+    total_balance: Decimal,
+    created_at: Timestamp,
+    updated_at: Timestamp,
+}
 
 #[derive(Clone)]
 struct SupplierRow {
@@ -70,14 +91,35 @@ struct SupplierRow {
     updated_at: Timestamp,
 }
 #[derive(Clone)]
-struct SupplierEmailRow { id: Uuid, supplier_id: Uuid, email: String }
+struct SupplierEmailRow {
+    id: Uuid,
+    supplier_id: Uuid,
+    email: String,
+}
 #[derive(Clone)]
-struct SupplierPhoneRow { id: Uuid, supplier_id: Uuid, phone: String }
+struct SupplierPhoneRow {
+    id: Uuid,
+    supplier_id: Uuid,
+    phone: String,
+}
 #[derive(Clone)]
-struct SupplierAddressRow { id: Uuid, supplier_id: Uuid, address: String, billing: bool, active: bool, created_at: Timestamp }
+struct SupplierAddressRow {
+    id: Uuid,
+    supplier_id: Uuid,
+    address: String,
+    billing: bool,
+    active: bool,
+    created_at: Timestamp,
+}
 
 #[derive(Clone)]
-struct AccessRow { id: Uuid, customer_id: Uuid, warehouse_id: Uuid, granted_at: Timestamp, granted_by: Uuid }
+struct AccessRow {
+    id: Uuid,
+    customer_id: Uuid,
+    warehouse_id: Uuid,
+    granted_at: Timestamp,
+    granted_by: Uuid,
+}
 
 fn valery_address(index: i64) -> String {
     let position = index.rem_euclid(12) as usize;
@@ -175,7 +217,10 @@ pub async fn valery_customers() -> laravel::Result<()> {
             String::new()
         };
         if rif.is_empty() || !used_rifs.insert(rif.clone()) {
-            let business = raw_rif.starts_with('J') || raw_rif.starts_with('G') || raw_rif.starts_with('E') || raw_rif.starts_with('P');
+            let business = raw_rif.starts_with('J')
+                || raw_rif.starts_with('G')
+                || raw_rif.starts_with('E')
+                || raw_rif.starts_with('P');
             rif = synthetic_rif(code, &mut used_rifs, business);
         }
         let mut legal_name = trim(text(row, 1), 200);
@@ -210,7 +255,10 @@ pub async fn valery_customers() -> laravel::Result<()> {
                 });
             }
         }
-        for (counter, part) in text(row, 3).split(|c| c == ',' || c == ';' || c == '/' || c == '|').enumerate() {
+        for (counter, part) in text(row, 3)
+            .split(|c| c == ',' || c == ';' || c == '/' || c == '|')
+            .enumerate()
+        {
             if counter >= 3 {
                 break;
             }
@@ -259,25 +307,33 @@ pub async fn valery_customers() -> laravel::Result<()> {
         db::query!(
             "INSERT INTO customer_emails (id, customer_id, email)
              VALUES {...chunk(id, customer_id, email)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     for chunk in phones.chunks(500) {
         db::query!(
             "INSERT INTO customer_phones (id, customer_id, phone)
              VALUES {...chunk(id, customer_id, phone)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     for chunk in addresses.chunks(500) {
         db::query!(
             "INSERT INTO customer_addresses (id, customer_id, address, billing, active, created_at)
              VALUES {...chunk(id, customer_id, address, billing, active, created_at)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     for chunk in balances.chunks(500) {
         db::query!(
             "INSERT INTO customer_balances (id, customer_id, total_balance, created_at, updated_at)
              VALUES {...chunk(id, customer_id, total_balance, created_at, updated_at)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     Ok(())
 }
@@ -326,11 +382,19 @@ pub async fn valery_suppliers() -> laravel::Result<()> {
         });
         let email = trim(text(row, 4), 255).to_lowercase();
         if !email.is_empty() && is_valid_email(&email) {
-            emails.push(SupplierEmailRow { id: seed_id(&format!("valery.supplier-email.{code}")), supplier_id: id, email });
+            emails.push(SupplierEmailRow {
+                id: seed_id(&format!("valery.supplier-email.{code}")),
+                supplier_id: id,
+                email,
+            });
         }
         let phone = trim(text(row, 3), 50);
         if !phone.is_empty() {
-            phones.push(SupplierPhoneRow { id: seed_id(&format!("valery.supplier-phone.{code}.p")), supplier_id: id, phone });
+            phones.push(SupplierPhoneRow {
+                id: seed_id(&format!("valery.supplier-phone.{code}.p")),
+                supplier_id: id,
+                phone,
+            });
         }
         addresses.push(SupplierAddressRow {
             id: seed_id(&format!("valery.supplier-address.{code}.0")),
@@ -353,19 +417,25 @@ pub async fn valery_suppliers() -> laravel::Result<()> {
         db::query!(
             "INSERT INTO supplier_emails (id, supplier_id, email)
              VALUES {...chunk(id, supplier_id, email)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     for chunk in phones.chunks(500) {
         db::query!(
             "INSERT INTO supplier_phones (id, supplier_id, phone)
              VALUES {...chunk(id, supplier_id, phone)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     for chunk in addresses.chunks(500) {
         db::query!(
             "INSERT INTO supplier_addresses (id, supplier_id, address, billing, active, created_at)
              VALUES {...chunk(id, supplier_id, address, billing, active, created_at)} ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     Ok(())
 }
@@ -402,10 +472,15 @@ pub async fn valery_customer_access() -> laravel::Result<()> {
             "INSERT INTO customer_warehouse_access (id, customer_id, warehouse_id, granted_at, granted_by)
              VALUES {...chunk(id, customer_id, warehouse_id, granted_at, granted_by)}
              ON CONFLICT DO NOTHING"
-        ).insert().await?;
+        )
+        .insert()
+        .await?;
     }
     Ok(())
 }
 
 #[allow(dead_code)]
-fn _keep(_: fn(&str) -> i32) { let _ = date_or; let _ = super::csv::decimal; }
+fn _keep(_: fn(&str) -> i32) {
+    let _ = date_or;
+    let _ = super::csv::decimal;
+}

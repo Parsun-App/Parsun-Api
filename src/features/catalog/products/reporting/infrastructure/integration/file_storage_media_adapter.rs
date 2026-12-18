@@ -12,7 +12,9 @@ impl FileStorageMediaAdapter {
         let root = std::env::var("STORAGE_LOCAL_PATH")
             .or_else(|_| std::env::var("STORAGE_LOCATION"))
             .unwrap_or_else(|_| "./uploads".to_owned());
-        Self { root: PathBuf::from(root) }
+        Self {
+            root: PathBuf::from(root),
+        }
     }
 }
 

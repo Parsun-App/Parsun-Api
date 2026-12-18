@@ -2,11 +2,11 @@ use uuid::Uuid;
 
 use super::get_portal_quote_use_case::find_owned_quote;
 use super::line_support::{build_quote_lines, zero};
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::UpdatePortalQuoteRequest;
 use crate::features::portal::application::dto::response::QuoteDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::quote_response_mapper::QuoteResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct UpdatePortalQuoteUseCase<R: PortalRepository> {
     repository: R,
@@ -17,7 +17,12 @@ impl<R: PortalRepository> UpdatePortalQuoteUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, id: Uuid, request: UpdatePortalQuoteRequest) -> Result<QuoteDetailResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        request: UpdatePortalQuoteRequest,
+    ) -> Result<QuoteDetailResponse, PortalError> {
         let mut quote = find_owned_quote(&self.repository, customer_id, id).await?;
         if quote.status != "DRAFT" && quote.status != "CUSTOMER_DRAFT" {
             return Err(PortalError::Validation(

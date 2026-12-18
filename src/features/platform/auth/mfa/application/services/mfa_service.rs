@@ -1,5 +1,5 @@
-use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Serialize;
+use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
 use crate::features::platform::auth::authentication::application::dto::response::authenticated_entity_response::AuthenticatedEntityResponse;
@@ -51,11 +51,9 @@ async fn load_user_credentials(user_id: Uuid) -> Result<(String, String, bool), 
         email: String,
         active: bool,
     }
-    let row: Option<CredentialsRow> = db::query!(
-        "SELECT password_hash, email, active FROM users WHERE id = {user_id}"
-    )
-    .select_one_as()
-    .await?;
+    let row: Option<CredentialsRow> = db::query!("SELECT password_hash, email, active FROM users WHERE id = {user_id}")
+        .select_one_as()
+        .await?;
     let row = row.ok_or_else(|| MfaError::InvalidCredentials("Invalid credentials".into()))?;
     Ok((row.password_hash, row.email, row.active))
 }
@@ -63,7 +61,9 @@ async fn load_user_credentials(user_id: Uuid) -> Result<(String, String, bool), 
 async fn reauthenticate(user_id: Uuid, password: &str) -> Result<(String, String), MfaError> {
     let (hash, email, active) = load_user_credentials(user_id).await?;
     if !active || !laravel::hash::check(password, &hash).await {
-        return Err(MfaError::InvalidCredentials("Invalid MFA code or current password".into()));
+        return Err(MfaError::InvalidCredentials(
+            "Invalid MFA code or current password".into(),
+        ));
     }
     Ok((hash, email))
 }
@@ -80,9 +80,16 @@ pub async fn status<S: MfaStore>(store: &S, user_id: Uuid) -> Result<MfaStatus, 
     match store.find(&subject_id).await? {
         Some(account) => Ok(MfaStatus {
             enabled: account.enabled,
-            recovery_codes_remaining: if account.enabled { account.recovery_hashes.len() as i64 } else { 0 },
+            recovery_codes_remaining: if account.enabled {
+                account.recovery_hashes.len() as i64
+            } else {
+                0
+            },
         }),
-        None => Ok(MfaStatus { enabled: false, recovery_codes_remaining: 0 }),
+        None => Ok(MfaStatus {
+            enabled: false,
+            recovery_codes_remaining: 0,
+        }),
     }
 }
 
@@ -103,10 +110,12 @@ pub async fn setup<S: MfaStore>(store: &S, user_id: Uuid, password: &str) -> Res
     account.setup_expires_at = Some(now_epoch() + SETUP_SECONDS);
     account.last_step = -1;
     store.save(&account).await?;
-    let uri = format!(
-        "otpauth://totp/Parsun:{email}?secret={secret}&issuer=Parsun&algorithm=SHA1&digits=6&period=30"
-    );
-    Ok(MfaSetup { secret, otpauth_uri: uri, expires_in: SETUP_SECONDS })
+    let uri = format!("otpauth://totp/Parsun:{email}?secret={secret}&issuer=Parsun&algorithm=SHA1&digits=6&period=30");
+    Ok(MfaSetup {
+        secret,
+        otpauth_uri: uri,
+        expires_in: SETUP_SECONDS,
+    })
 }
 
 pub async fn enable<S: MfaStore>(store: &S, user_id: Uuid, code: &str) -> Result<RecoveryCodes, MfaError> {
@@ -114,10 +123,11 @@ pub async fn enable<S: MfaStore>(store: &S, user_id: Uuid, code: &str) -> Result
     let subject_id = user_id.to_string();
     let mut account = store.lock(&subject_id).await?;
     let now = now_epoch();
-    let setup_valid = account.secret.is_some()
-        && account.setup_expires_at.is_some_and(|expires| expires > now);
+    let setup_valid = account.secret.is_some() && account.setup_expires_at.is_some_and(|expires| expires > now);
     if account.enabled || !setup_valid {
-        return Err(MfaError::InvalidCredentials("MFA setup has expired; start again".into()));
+        return Err(MfaError::InvalidCredentials(
+            "MFA setup has expired; start again".into(),
+        ));
     }
     let mut recovery_codes = Vec::new();
     let mut recovery_hashes = Vec::new();
@@ -147,7 +157,9 @@ pub async fn disable<S: MfaStore>(store: &S, user_id: Uuid, password: &str, code
     let mut account = store.lock(&subject_id).await?;
     reauthenticate(user_id, password).await?;
     if !account.enabled {
-        return Err(MfaError::InvalidCredentials("Invalid MFA code or current password".into()));
+        return Err(MfaError::InvalidCredentials(
+            "Invalid MFA code or current password".into(),
+        ));
     }
     account.enabled = false;
     account.secret = None;
@@ -163,11 +175,9 @@ pub async fn disable<S: MfaStore>(store: &S, user_id: Uuid, password: &str, code
 }
 
 async fn revoke_refresh_tokens(user_id: Uuid) -> Result<(), MfaError> {
-    db::query!(
-        "UPDATE refresh_tokens SET revoked = true WHERE subject_id = {user_id}"
-    )
-    .update()
-    .await?;
+    db::query!("UPDATE refresh_tokens SET revoked = true WHERE subject_id = {user_id}")
+        .update()
+        .await?;
     Ok(())
 }
 

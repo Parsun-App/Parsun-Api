@@ -12,6 +12,10 @@ impl PayablePurchase {
     pub fn balance_total(&self) -> Decimal {
         let returned = self.returned_total.clone().unwrap_or_else(|| Decimal::from(0));
         let balance = self.subtotal.clone() - returned;
-        if balance < Decimal::from(0) { Decimal::from(0) } else { balance }
+        if balance < Decimal::from(0) {
+            Decimal::from(0)
+        } else {
+            balance
+        }
     }
 }

@@ -23,7 +23,9 @@ fn parse_id(raw: String) -> laravel::Result<Uuid> {
     })
 }
 
-fn repository() -> PostgresAccessRepository { PostgresAccessRepository::new() }
+fn repository() -> PostgresAccessRepository {
+    PostgresAccessRepository::new()
+}
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,
@@ -35,9 +37,7 @@ pub async fn list(
     Ok(Json(items.iter().map(use_case::role_value).collect()))
 }
 
-pub async fn options(
-    Authenticated(user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<Vec<use_case::RoleOption>>> {
+pub async fn options(Authenticated(user): Authenticated<JwtUser>) -> laravel::Result<Json<Vec<use_case::RoleOption>>> {
     let items = use_case::options(&repository(), user.id).await.map_err(to_http)?;
     Ok(Json(items))
 }

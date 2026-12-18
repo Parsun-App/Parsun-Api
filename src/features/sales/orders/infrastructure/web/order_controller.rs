@@ -140,12 +140,7 @@ pub async fn convert_to_invoice(
 ) -> laravel::Result<Json<ConvertToInvoiceResponse>> {
     let id = parse_id(id)?;
     let use_case = ConvertToInvoiceUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(id, request, user.id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(id, request, user.id).await.map_err(to_http)?))
 }
 
 pub async fn delete(

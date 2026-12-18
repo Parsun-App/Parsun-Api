@@ -17,21 +17,14 @@ where
     RR: PurchaseReturnRepository,
     P: PurchaseReturnProjectionQueryGateway,
 {
-    pub fn new(
-        return_repository: RR,
-        responses: PurchaseReturnResponseAssembler<P>,
-    ) -> Self {
+    pub fn new(return_repository: RR, responses: PurchaseReturnResponseAssembler<P>) -> Self {
         Self {
             return_repository,
             responses,
         }
     }
 
-    pub async fn execute(
-        &self,
-        purchase_id: Uuid,
-        id: Uuid,
-    ) -> Result<PurchaseReturnResponse, PurchaseReturnError> {
+    pub async fn execute(&self, purchase_id: Uuid, id: Uuid) -> Result<PurchaseReturnResponse, PurchaseReturnError> {
         let purchase_return = self
             .return_repository
             .find_by_id(PurchaseReturnId::of(id))

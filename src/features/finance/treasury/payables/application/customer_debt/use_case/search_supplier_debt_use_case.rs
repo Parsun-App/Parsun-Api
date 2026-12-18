@@ -1,7 +1,7 @@
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payables::application::customer_debt::use_case::supplier_debt_action::SupplierDebtAction;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_list_response::SupplierDebtListResponse;
 use crate::features::finance::treasury::payables::infrastructure::persistence::adapters::payables_repository_adapter::PayablesRepositoryAdapter;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::shared::dto::PageResponse;
 
 #[laravel::query]
@@ -17,9 +17,14 @@ pub struct SearchSupplierDebtQuery {
 pub struct SearchSupplierDebtUseCase;
 
 impl SearchSupplierDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, query: SearchSupplierDebtQuery) -> FinanceResult<PageResponse<SupplierDebtListResponse>> {
+    pub async fn execute(
+        &self,
+        query: SearchSupplierDebtQuery,
+    ) -> FinanceResult<PageResponse<SupplierDebtListResponse>> {
         let action = match query.action.as_deref() {
             Some(value) if !value.is_empty() => Some(
                 SupplierDebtAction::parse(value)

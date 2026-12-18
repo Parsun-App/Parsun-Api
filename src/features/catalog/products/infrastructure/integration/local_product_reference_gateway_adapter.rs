@@ -20,10 +20,7 @@ impl LocalProductReferenceGatewayAdapter {
 }
 
 impl ProductReferenceGateway for LocalProductReferenceGatewayAdapter {
-    async fn find_referenced_product_ids(
-        &self,
-        ids: &[Uuid],
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn find_referenced_product_ids(&self, ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
         if ids.is_empty() {
             return Ok(HashSet::new());
         }

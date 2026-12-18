@@ -16,19 +16,35 @@ use crate::features::inventory::warehouses::stock::domain::repository::warehouse
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::reference_type::ReferenceType;
 
-pub struct TransferStockUseCase<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> {
+pub struct TransferStockUseCase<
+    W: WarehouseRepository,
+    S: WarehouseStockRepository,
+    M: StockMovementRepository,
+    C: StockCatalogGateway,
+> {
     warehouses: W,
     stocks: S,
     movements: M,
     catalog: C,
 }
 
-impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> TransferStockUseCase<W, S, M, C> {
+impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway>
+    TransferStockUseCase<W, S, M, C>
+{
     pub fn new(warehouses: W, stocks: S, movements: M, catalog: C) -> Self {
-        Self { warehouses, stocks, movements, catalog }
+        Self {
+            warehouses,
+            stocks,
+            movements,
+            catalog,
+        }
     }
 
-    pub async fn execute(&self, source_warehouse_id: Uuid, request: TransferStockRequest) -> Result<Vec<StockMovementResponse>, StockError> {
+    pub async fn execute(
+        &self,
+        source_warehouse_id: Uuid,
+        request: TransferStockRequest,
+    ) -> Result<Vec<StockMovementResponse>, StockError> {
         let source = self
             .warehouses
             .find_by_id(source_warehouse_id)
@@ -44,7 +60,9 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
             "Destination warehouse ID is required",
             "warehouse",
         )?;
-        let quantity = request.quantity.ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
+        let quantity = request
+            .quantity
+            .ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
         if quantity <= Decimal::from(0_i64) {
             return Err(StockError::Validation("Quantity must be at least 0.0001".into()));
         }
@@ -148,20 +166,8 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
         let saved_in = self.movements.save(&in_movement).await?;
 
         Ok(vec![
-            StockMovementResponse::from_movement(
-                &saved_out,
-                None,
-                product.code.clone(),
-                product.name.clone(),
-                None,
-            ),
-            StockMovementResponse::from_movement(
-                &saved_in,
-                None,
-                product.code.clone(),
-                product.name.clone(),
-                None,
-            ),
+            StockMovementResponse::from_movement(&saved_out, None, product.code.clone(), product.name.clone(), None),
+            StockMovementResponse::from_movement(&saved_in, None, product.code.clone(), product.name.clone(), None),
         ])
     }
 }

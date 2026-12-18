@@ -55,9 +55,7 @@ impl CustomerBalance {
 
     pub fn add_to_balance(&mut self, amount: &Decimal) -> Result<(), BalanceError> {
         if *amount <= Decimal::from(0i64) {
-            return Err(BalanceError::Validation(
-                "Amount must be greater than zero".into(),
-            ));
+            return Err(BalanceError::Validation("Amount must be greater than zero".into()));
         }
         self.total_balance = self.total_balance.clone() + amount.clone();
         Ok(())
@@ -65,14 +63,10 @@ impl CustomerBalance {
 
     pub fn consume_from_balance(&mut self, amount: &Decimal) -> Result<(), BalanceError> {
         if *amount <= Decimal::from(0i64) {
-            return Err(BalanceError::Validation(
-                "Amount must be greater than zero".into(),
-            ));
+            return Err(BalanceError::Validation("Amount must be greater than zero".into()));
         }
         if *amount > self.total_balance {
-            return Err(BalanceError::Validation(
-                "Amount exceeds current balance".into(),
-            ));
+            return Err(BalanceError::Validation("Amount exceeds current balance".into()));
         }
         self.total_balance = self.total_balance.clone() - amount.clone();
         Ok(())

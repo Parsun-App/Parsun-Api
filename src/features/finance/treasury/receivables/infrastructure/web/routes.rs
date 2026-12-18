@@ -8,12 +8,24 @@ pub fn public_routes(_route: &mut Router) {}
 
 pub fn protected_routes(route: &mut Router) {
     route.middleware(PermissionMiddleware).group(|route| {
-            route.get("/receivables/summary", receivables_controller::get_summary);
-            route.get("/receivables/customers", receivables_controller::get_customers_with_debt);
-            route.get("/receivables/customers/{id}", receivables_controller::get_customer_debt);
-            route.get("/receivables/customers/{id}/invoices", receivables_controller::get_customer_invoices);
-            route.get("/receivables/payments/history", receivables_controller::get_payment_history);
-            route.get("/receivables/customers/{id}/payment-history", receivables_controller::get_customer_payment_history);
-            receivables_reports_controller::protected_routes(route);
+        route.get("/receivables/summary", receivables_controller::get_summary);
+        route.get(
+            "/receivables/customers",
+            receivables_controller::get_customers_with_debt,
+        );
+        route.get("/receivables/customers/{id}", receivables_controller::get_customer_debt);
+        route.get(
+            "/receivables/customers/{id}/invoices",
+            receivables_controller::get_customer_invoices,
+        );
+        route.get(
+            "/receivables/payments/history",
+            receivables_controller::get_payment_history,
+        );
+        route.get(
+            "/receivables/customers/{id}/payment-history",
+            receivables_controller::get_customer_payment_history,
+        );
+        receivables_reports_controller::protected_routes(route);
     });
 }

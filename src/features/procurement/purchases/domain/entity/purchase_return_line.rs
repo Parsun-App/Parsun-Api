@@ -64,10 +64,22 @@ impl PurchaseReturnLine {
         self.allocations.iter().map(|a| a.allocated()).sum()
     }
 
-    pub fn purchase_line_id(&self) -> Uuid { self.purchase_line_id }
-    pub fn product_id(&self) -> Uuid { self.product_id }
-    pub fn quantity(&self) -> f64 { self.quantity }
-    pub fn unit_cost(&self) -> f64 { self.unit_cost }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn allocations(&self) -> &[PurchaseReturnLineAllocation] { &self.allocations }
+    pub fn purchase_line_id(&self) -> Uuid {
+        self.purchase_line_id
+    }
+    pub fn product_id(&self) -> Uuid {
+        self.product_id
+    }
+    pub fn quantity(&self) -> f64 {
+        self.quantity
+    }
+    pub fn unit_cost(&self) -> f64 {
+        self.unit_cost
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn allocations(&self) -> &[PurchaseReturnLineAllocation] {
+        &self.allocations
+    }
 }

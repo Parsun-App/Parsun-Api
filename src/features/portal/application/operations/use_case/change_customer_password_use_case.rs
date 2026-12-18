@@ -1,10 +1,10 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 use crate::features::portal::application::dto::request::ChangeCustomerPasswordRequest;
 use crate::features::portal::application::dto::response::CustomerSummaryResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::domain::repository::*;
-use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 
 pub struct ChangeCustomerPasswordUseCase<R: PortalRepository> {
     repository: R,
@@ -45,9 +45,7 @@ impl<R: PortalRepository> ChangeCustomerPasswordUseCase<R> {
         }
 
         let encoded = laravel::hash::make(&new_password).await?.into_string();
-        self.repository
-            .update_customer_password(customer_id, &encoded)
-            .await?;
+        self.repository.update_customer_password(customer_id, &encoded).await?;
 
         Ok(CustomerSummaryResponse {
             id: customer_id,

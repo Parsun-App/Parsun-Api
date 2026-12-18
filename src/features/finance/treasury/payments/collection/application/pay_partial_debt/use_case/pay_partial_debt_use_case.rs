@@ -17,9 +17,17 @@ use crate::features::finance::treasury::shared::utils::require_positive_amount;
 pub struct PayPartialDebtUseCase;
 
 impl PayPartialDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, customer_id: Uuid, request: PayPartialDebtRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResultResponse> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: PayPartialDebtRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResultResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let allocations = PaymentAllocationRepositoryAdapter::new();
         let amount = require_positive_amount(request.amount.clone(), "Amount")?;
@@ -29,11 +37,15 @@ impl PayPartialDebtUseCase {
             Decimal::from(0)
         };
         if balance_used > amount {
-            return Err(FinanceError::Validation("Balance amount cannot exceed payment amount".into()));
+            return Err(FinanceError::Validation(
+                "Balance amount cannot exceed payment amount".into(),
+            ));
         }
         let payment_amount = amount.clone() - balance_used.clone();
         if payment_amount <= Decimal::from(0) && balance_used <= Decimal::from(0) {
-            return Err(FinanceError::Validation("Payment amount must be greater than zero".into()));
+            return Err(FinanceError::Validation(
+                "Payment amount must be greater than zero".into(),
+            ));
         }
         if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
@@ -43,7 +55,9 @@ impl PayPartialDebtUseCase {
         let (remaining_balances, allocated_by_invoice) =
             load_remaining_balances(&repository, &allocations, customer_id).await?;
         if remaining_balances.is_empty() {
-            return Err(FinanceError::Validation(format!("Customer has no unpaid invoices: {customer_id}")));
+            return Err(FinanceError::Validation(format!(
+                "Customer has no unpaid invoices: {customer_id}"
+            )));
         }
         let total_remaining: Decimal = remaining_balances
             .iter()
@@ -54,10 +68,18 @@ impl PayPartialDebtUseCase {
                 "Payment amount exceeds customer's outstanding debt".into(),
             ));
         }
-        let payment_date = request.payment_date.ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let payment_date = request
+            .payment_date
+            .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
         if balance_used > Decimal::from(0) {
             repository
-                .consume_customer_balance(customer_id, balance_used.clone(), None, Some("Pago parcial de deuda".to_owned()), Some(user_id))
+                .consume_customer_balance(
+                    customer_id,
+                    balance_used.clone(),
+                    None,
+                    Some("Pago parcial de deuda".to_owned()),
+                    Some(user_id),
+                )
                 .await?;
         }
         let mut paid_by_invoice = HashMap::new();
@@ -95,9 +117,17 @@ impl PayPartialDebtUseCase {
         )
         .await?;
         if cash_allocated != payment_amount || balance_allocated != balance_used {
-            return Err(FinanceError::Conflict("Payment could not be fully allocated to invoices".into()));
+            return Err(FinanceError::Conflict(
+                "Payment could not be fully allocated to invoices".into(),
+            ));
         }
-        update_invoice_statuses(&repository, &remaining_balances, &allocated_by_invoice, &paid_by_invoice).await?;
+        update_invoice_statuses(
+            &repository,
+            &remaining_balances,
+            &allocated_by_invoice,
+            &paid_by_invoice,
+        )
+        .await?;
         Ok(PaymentResultResponse {
             id: None,
             status: "APPLIED".to_owned(),

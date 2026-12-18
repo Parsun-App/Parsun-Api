@@ -1,8 +1,8 @@
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payment_methods::application::dto::response::payment_method_response::PaymentMethodResponse;
 use crate::features::finance::treasury::payment_methods::application::mappers::payment_method_mapper::PaymentMethodMapper;
 use crate::features::finance::treasury::payment_methods::domain::repository::payment_method_repository::PaymentMethodRepository;
 use crate::features::finance::treasury::payment_methods::infrastructure::persistence::adapters::PaymentMethodRepositoryAdapter;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::shared::dto::PageResponse;
 
 #[laravel::query]
@@ -25,7 +25,10 @@ impl ListPaymentMethodsUseCase {
     }
 
     pub async fn execute(&self, query: ListPaymentMethodsQuery) -> FinanceResult<PageResponse<PaymentMethodResponse>> {
-        let search = query.search.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty());
+        let search = query
+            .search
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty());
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
         let size = if size <= 0 { 10 } else { size.min(1000) };

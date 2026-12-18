@@ -50,9 +50,7 @@ pub fn require_module_roots(codes: &[String]) -> Result<(), String> {
         };
         if valid.contains(&"VIEW_LIST") && !actions.contains("VIEW_LIST") {
             let child = actions.iter().min().copied().unwrap_or("");
-            return Err(format!(
-                "{module}_{child} requires {module}_VIEW_LIST"
-            ));
+            return Err(format!("{module}_{child} requires {module}_VIEW_LIST"));
         }
     }
     Ok(())

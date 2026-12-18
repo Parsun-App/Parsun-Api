@@ -63,17 +63,13 @@ impl Return {
         lines: Vec<ReturnLine>,
     ) -> Result<Self, ReturnError> {
         if return_type != "AUTOMATIC" && return_type != "MANUAL" {
-            return Err(ReturnError::Validation(format!(
-                "Invalid return type: {return_type}"
-            )));
+            return Err(ReturnError::Validation(format!("Invalid return type: {return_type}")));
         }
         if reason.trim().is_empty() {
             return Err(ReturnError::Validation("Reason is required".into()));
         }
         if lines.is_empty() {
-            return Err(ReturnError::Validation(
-                "At least one return line is required".into(),
-            ));
+            return Err(ReturnError::Validation("At least one return line is required".into()));
         }
         Ok(Self {
             id: Uuid::new_v4(),
@@ -122,16 +118,40 @@ impl Return {
         }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn return_number(&self) -> &str { &self.return_number }
-    pub fn invoice_id(&self) -> Uuid { self.invoice_id }
-    pub fn customer_id(&self) -> Uuid { self.customer_id }
-    pub fn return_type(&self) -> &str { &self.return_type }
-    pub fn reason(&self) -> &str { &self.reason }
-    pub fn total(&self) -> f64 { self.total }
-    pub fn created_by(&self) -> Uuid { self.created_by }
-    pub fn created_by_name(&self) -> &str { &self.created_by_name }
-    pub fn lines(&self) -> &[ReturnLine] { &self.lines }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn return_number(&self) -> &str {
+        &self.return_number
+    }
+    pub fn invoice_id(&self) -> Uuid {
+        self.invoice_id
+    }
+    pub fn customer_id(&self) -> Uuid {
+        self.customer_id
+    }
+    pub fn return_type(&self) -> &str {
+        &self.return_type
+    }
+    pub fn reason(&self) -> &str {
+        &self.reason
+    }
+    pub fn total(&self) -> f64 {
+        self.total
+    }
+    pub fn created_by(&self) -> Uuid {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> &str {
+        &self.created_by_name
+    }
+    pub fn lines(&self) -> &[ReturnLine] {
+        &self.lines
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

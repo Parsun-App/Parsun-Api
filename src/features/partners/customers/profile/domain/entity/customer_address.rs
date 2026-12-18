@@ -11,12 +11,7 @@ pub struct CustomerAddress {
 }
 
 impl CustomerAddress {
-    pub fn create(
-        customer_id: Uuid,
-        address: String,
-        billing: bool,
-        active: bool,
-    ) -> Self {
+    pub fn create(customer_id: Uuid, address: String, billing: bool, active: bool) -> Self {
         Self {
             id: Uuid::new_v4(),
             customer_id,

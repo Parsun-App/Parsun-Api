@@ -2,7 +2,9 @@ use laravel::prelude::*;
 use uuid::Uuid;
 
 use crate::features::inventory::warehouses::reporting::application::ReportError;
-use crate::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::{StockGroupBy, StockPdfQuery};
+use crate::features::inventory::warehouses::reporting::application::dto::query::model::stock_pdf_query::{
+    StockGroupBy, StockPdfQuery,
+};
 
 #[laravel::query]
 #[serde(rename_all = "camelCase")]
@@ -15,11 +17,15 @@ pub struct StockReportQueryParams {
 }
 
 fn parse_uuid_list(raw: Option<String>, parameter: &str) -> Result<Vec<Uuid>, ReportError> {
-    let Some(raw) = raw else { return Ok(Vec::new()); };
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
     let mut result = Vec::new();
     for value in raw.split(',') {
         let trimmed = value.trim();
-        if trimmed.is_empty() { continue; }
+        if trimmed.is_empty() {
+            continue;
+        }
         let id = Uuid::parse_str(trimmed).map_err(|_| {
             ReportError::Validation(format!(
                 "Invalid value '{trimmed}' for parameter '{parameter}'. Expected a valid UUID."

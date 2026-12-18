@@ -31,11 +31,16 @@ fn to_http(error: CategoryError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, CategoryError::Validation(format!("Invalid category id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            CategoryError::Validation(format!("Invalid category id: {raw}")),
+        )
     })
 }
 
-fn repository() -> PostgresCategoryRepository { PostgresCategoryRepository::new() }
+fn repository() -> PostgresCategoryRepository {
+    PostgresCategoryRepository::new()
+}
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,

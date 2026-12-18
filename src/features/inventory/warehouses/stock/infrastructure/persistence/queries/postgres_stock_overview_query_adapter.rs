@@ -3,7 +3,9 @@ use uuid::Uuid;
 
 use crate::features::inventory::warehouses::stock::application::dto::response::stock_overview_group::StockOverviewGroup;
 use crate::features::inventory::warehouses::stock::application::dto::response::stock_overview_item::StockOverviewItem;
-use crate::features::inventory::warehouses::stock::application::dto::response::stock_overview_response::{StockOverviewOption, StockOverviewResponse, StockOverviewSummary};
+use crate::features::inventory::warehouses::stock::application::dto::response::stock_overview_response::{
+    StockOverviewOption, StockOverviewResponse, StockOverviewSummary,
+};
 use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
 use crate::features::inventory::warehouses::stock::application::ports::out::stock_overview_query_gateway::StockOverviewQueryGateway;
 use crate::features::inventory::warehouses::stock::application::queries::model::stock_overview_filter::StockOverviewFilter;
@@ -160,11 +162,14 @@ impl PostgresStockOverviewQueryAdapter {
     async fn fetch_options(&self, table: &str) -> Result<Vec<StockOverviewOption>, StockError> {
         let sql = format!("SELECT id, name FROM {table} ORDER BY name, id");
         let connection = db::default_connection()?;
-        let rows: Vec<OptionRow> = connection
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
-        Ok(rows.into_iter().map(|row| StockOverviewOption { id: row.id, name: row.name }).collect())
+        let rows: Vec<OptionRow> = connection.query(AssertSqlSafe(sql)).select_as().await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| StockOverviewOption {
+                id: row.id,
+                name: row.name,
+            })
+            .collect())
     }
 
     async fn fetch_groups(
@@ -178,8 +183,16 @@ impl PostgresStockOverviewQueryAdapter {
         } else {
             "w.id::text AS group_id, w.name AS group_name, NULL::text AS product_code, NULL::text AS category_name"
         };
-        let group_columns = if by_product { "p.id, p.name, p.code, c.name" } else { "w.id, w.name" };
-        let order = if by_product { "p.name, p.code, p.id" } else { "w.name, w.id" };
+        let group_columns = if by_product {
+            "p.id, p.name, p.code, c.name"
+        } else {
+            "w.id, w.name"
+        };
+        let order = if by_product {
+            "p.name, p.code, p.id"
+        } else {
+            "w.name, w.id"
+        };
         let sql = format!(
             r#"SELECT {columns},
             SUM(ws.quantity)::float8 AS quantity, SUM(ws.reserved)::float8 AS reserved,
@@ -210,7 +223,9 @@ impl StockOverviewQueryGateway for PostgresStockOverviewQueryAdapter {
         } else {
             Some(filter.search.to_lowercase())
         };
-        let totals = self.totals(filter.warehouse_id, filter.category_id, search.clone()).await?;
+        let totals = self
+            .totals(filter.warehouse_id, filter.category_id, search.clone())
+            .await?;
         let summary = StockOverviewSummary {
             product_count: totals.product_count,
             warehouse_count: totals.warehouse_count,
@@ -271,7 +286,11 @@ impl StockOverviewQueryGateway for PostgresStockOverviewQueryAdapter {
                 items,
             });
         }
-        let group_count = if by_product { summary.product_count } else { summary.warehouse_count };
+        let group_count = if by_product {
+            summary.product_count
+        } else {
+            summary.warehouse_count
+        };
         Ok(StockOverviewResponse {
             stock: None,
             summary,

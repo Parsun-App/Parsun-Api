@@ -1,6 +1,6 @@
 use super::{
-    CustomerRepository, InvoiceRepository, NotificationRepository, OrderRepository,
-    PaymentRepository, ProductRepository, QuoteRepository, RefreshTokenRepository,
+    CustomerRepository, InvoiceRepository, NotificationRepository, OrderRepository, PaymentRepository,
+    ProductRepository, QuoteRepository, RefreshTokenRepository,
 };
 
 pub trait PortalRepository:

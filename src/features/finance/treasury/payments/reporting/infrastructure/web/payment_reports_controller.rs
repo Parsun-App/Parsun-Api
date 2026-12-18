@@ -29,7 +29,15 @@ pub async fn payment_pdf(
         .execute(id)
         .await
         .map_err(FinanceError::into_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.paymentDocument", Some(&id.to_string()), "pdf"), bytes).content_type("application/pdf"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name(
+            "shared.reports.files.paymentDocument",
+            Some(&id.to_string()),
+            "pdf",
+        ),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn payment_history_pdf(
@@ -47,8 +55,15 @@ pub async fn payment_history_pdf(
         .await
         .map_err(FinanceError::into_http)?;
     let today = current_date().await.map_err(FinanceError::into_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.paymentHistoryReport", Some(&today), "pdf"), bytes)
-        .content_type("application/pdf"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name(
+            "shared.reports.files.paymentHistoryReport",
+            Some(&today),
+            "pdf",
+        ),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub fn protected_routes(route: &mut Router) {

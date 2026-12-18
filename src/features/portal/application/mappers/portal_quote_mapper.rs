@@ -1,8 +1,8 @@
+use crate::features::portal::application::domain::entity::Quote;
 use crate::features::portal::application::dto::response::{
     PortalQuoteDetailResponse, PortalQuoteItemResponse, PortalQuoteListResponse,
 };
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::entity::Quote;
 
 pub struct PortalQuoteMapper;
 

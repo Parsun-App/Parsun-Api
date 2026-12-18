@@ -3,11 +3,9 @@ use std::collections::HashMap;
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Order, OrderLine, OrderLineAllocation};
-use crate::features::portal::infrastructure::persistence::entities::{
-    OrderLineAllocationRow, OrderLineRow, OrderRow,
-};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
+use crate::features::portal::infrastructure::persistence::entities::{OrderLineAllocationRow, OrderLineRow, OrderRow};
 
 const ORDER_COLUMNS: &str = "o.id, o.order_number, o.customer_id, o.customer_name, o.customer_rif,
     o.created_by, o.created_by_name, o.status, o.notes, o.subtotal, o.invoice_id, o.invoice_number,
@@ -109,9 +107,8 @@ pub async fn list_orders(
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
     let offset = page * size;
-    let rows_sql = format!(
-        "SELECT {ORDER_COLUMNS} FROM orders o {where_sql} ORDER BY {order_by_sql} LIMIT $8 OFFSET $9"
-    );
+    let rows_sql =
+        format!("SELECT {ORDER_COLUMNS} FROM orders o {where_sql} ORDER BY {order_by_sql} LIMIT $8 OFFSET $9");
     let rows: Vec<OrderRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)
@@ -130,9 +127,7 @@ pub async fn list_orders(
 
 pub async fn list_all_orders_for_customer(customer_id: Uuid) -> Result<Vec<Order>, PortalError> {
     let connection = db::default_connection()?;
-    let sql = format!(
-        "SELECT {ORDER_COLUMNS} FROM orders o WHERE o.customer_id = $1 ORDER BY o.created_at DESC"
-    );
+    let sql = format!("SELECT {ORDER_COLUMNS} FROM orders o WHERE o.customer_id = $1 ORDER BY o.created_at DESC");
     let rows: Vec<OrderRow> = connection
         .query(AssertSqlSafe(sql))
         .bind(customer_id)
@@ -349,10 +344,8 @@ pub async fn cancel_order(id: Uuid, reason: &str) -> Result<(), PortalError> {
 }
 
 pub async fn confirm_order(id: Uuid) -> Result<(), PortalError> {
-    db::query!(
-        "UPDATE orders SET status = 'CONFIRMED', updated_at = CURRENT_TIMESTAMP WHERE id = {id}"
-    )
-    .update()
-    .await?;
+    db::query!("UPDATE orders SET status = 'CONFIRMED', updated_at = CURRENT_TIMESTAMP WHERE id = {id}")
+        .update()
+        .await?;
     Ok(())
 }

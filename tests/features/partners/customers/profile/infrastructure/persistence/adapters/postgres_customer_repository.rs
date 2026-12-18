@@ -2,7 +2,9 @@ use app::features::partners::customers::profile::domain::entity::customer::Custo
 use app::features::partners::customers::profile::domain::entity::customer_address::CustomerAddress;
 use app::features::partners::customers::profile::domain::entity::customer_email::CustomerEmail;
 use app::features::partners::customers::profile::domain::entity::customer_phone::CustomerPhone;
-use app::features::partners::customers::profile::domain::repository::customer_repository::{CustomerFilters, CustomerRepository};
+use app::features::partners::customers::profile::domain::repository::customer_repository::{
+    CustomerFilters, CustomerRepository,
+};
 use app::features::partners::customers::profile::infrastructure::persistence::adapters::postgres_customer_repository::PostgresCustomerRepository;
 use laravel::db;
 use laravel::numeric::Decimal;

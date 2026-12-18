@@ -17,8 +17,8 @@ impl ProductPrice {
         price: Option<Decimal>,
         profit_margin: Option<Decimal>,
     ) -> Result<Self, ProductError> {
-        let price_type_id = price_type_id
-            .ok_or_else(|| ProductError::Validation("Price type ID is required".into()))?;
+        let price_type_id =
+            price_type_id.ok_or_else(|| ProductError::Validation("Price type ID is required".into()))?;
         let price = price.ok_or_else(|| ProductError::Validation("Price is required".into()))?;
         Self::validate_price(price.clone())?;
         Self::validate_margin(profit_margin.as_ref())?;
@@ -30,12 +30,7 @@ impl ProductPrice {
         })
     }
 
-    pub fn reconstitute(
-        id: Uuid,
-        price_type_id: Uuid,
-        price: Decimal,
-        profit_margin: Option<Decimal>,
-    ) -> Self {
+    pub fn reconstitute(id: Uuid, price_type_id: Uuid, price: Decimal, profit_margin: Option<Decimal>) -> Self {
         Self {
             id: Some(id),
             price_type_id,

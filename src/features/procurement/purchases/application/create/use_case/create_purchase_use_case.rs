@@ -69,9 +69,7 @@ where
             .actor_gateway
             .find_by_id(authenticated_user_id)
             .await?
-            .ok_or_else(|| {
-                PurchaseError::Validation(format!("User not found: {authenticated_user_id}"))
-            })?;
+            .ok_or_else(|| PurchaseError::Validation(format!("User not found: {authenticated_user_id}")))?;
 
         let line_requests = request.lines.unwrap_or_default();
         if line_requests.is_empty() {
@@ -112,14 +110,8 @@ where
                     .ok_or_else(|| PurchaseError::Validation("Allocated quantity is required".into()))?;
                 allocations.push(PurchaseLineAllocation::create(warehouse_id, allocated_quantity)?);
             }
-            let mut line = PurchaseLine::create(
-                product.id,
-                product.name,
-                product.code,
-                quantity,
-                unit_cost,
-                allocations,
-            )?;
+            let mut line =
+                PurchaseLine::create(product.id, product.name, product.code, quantity, unit_cost, allocations)?;
             let base_quantity = if product.sell_by_lot {
                 product
                     .units_per_lot
@@ -128,7 +120,12 @@ where
             } else {
                 Some(quantity)
             };
-            line.apply_lot(product.sell_by_lot, product.lot_type, product.units_per_lot, base_quantity);
+            line.apply_lot(
+                product.sell_by_lot,
+                product.lot_type,
+                product.units_per_lot,
+                base_quantity,
+            );
             lines.push(line);
         }
 
@@ -141,9 +138,7 @@ where
         let due_date = request
             .due_date
             .unwrap_or_else(|| add_days_to_date(&issue_date, credit_days as i64));
-        let payment_type = PaymentType::parse(
-            request.payment_type.as_deref().unwrap_or("CREDIT"),
-        )?;
+        let payment_type = PaymentType::parse(request.payment_type.as_deref().unwrap_or("CREDIT"))?;
 
         let year = issue_date
             .split('-')

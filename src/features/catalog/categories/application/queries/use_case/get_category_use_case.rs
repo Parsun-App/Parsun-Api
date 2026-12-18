@@ -10,10 +10,16 @@ pub struct GetCategoryUseCase<R: CategoryRepository> {
 }
 
 impl<R: CategoryRepository> GetCategoryUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
 
     pub async fn execute(&self, id: Uuid) -> Result<CategoryDetailResponse, CategoryError> {
-        let category = self.repository.find_by_id(id).await?.ok_or(CategoryError::NotFound(id))?;
+        let category = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or(CategoryError::NotFound(id))?;
         let product_count = self.repository.count_active_products(id).await?;
         Ok(CategoryMapper::to_detail_response(&category, product_count))
     }

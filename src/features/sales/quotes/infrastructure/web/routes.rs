@@ -8,7 +8,7 @@ pub fn public_routes(_route: &mut Router) {}
 
 pub fn protected_routes(route: &mut Router) {
     route.middleware(PermissionMiddleware).group(|route| {
-            quote_controller::protected_routes(route);
-            quotes_report_controller::protected_routes(route);
+        quote_controller::protected_routes(route);
+        quotes_report_controller::protected_routes(route);
     });
 }

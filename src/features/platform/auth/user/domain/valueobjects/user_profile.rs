@@ -85,6 +85,11 @@ impl UserProfile {
             }
             None => None,
         };
-        Ok(Self { first_name, last_name, address, phone })
+        Ok(Self {
+            first_name,
+            last_name,
+            address,
+            phone,
+        })
     }
 }

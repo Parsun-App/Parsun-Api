@@ -10,7 +10,9 @@ use crate::features::finance::treasury::shared::utils::current_timestamp;
 pub struct UpdatePaymentUseCase;
 
 impl UpdatePaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, id: Uuid, request: UpdatePaymentRequest) -> FinanceResult<PaymentResponse> {
         let repository = PaymentRepositoryAdapter::new();

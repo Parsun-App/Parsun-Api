@@ -1,7 +1,7 @@
+use laravel::Application;
 use laravel::auth::Authenticate;
 use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
-use laravel::Application;
 use serde_json::json;
 
 use crate::features::platform::auth::authentication::infrastructure::security::JwtGuard;
@@ -21,10 +21,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_routing(|routing, _| {
-            routing
-                .api(api_routes)
-                .routes(health_routes::routes)
-                .health("/up");
+            routing.api(api_routes).routes(health_routes::routes).health("/up");
         })
 }
 

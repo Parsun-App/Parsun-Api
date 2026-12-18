@@ -23,9 +23,14 @@ pub struct ListSupplierPaymentsQuery {
 pub struct ListSupplierPaymentsUseCase;
 
 impl ListSupplierPaymentsUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute_page(&self, query: ListSupplierPaymentsQuery) -> FinanceResult<PageResponse<SupplierPaymentResponse>> {
+    pub async fn execute_page(
+        &self,
+        query: ListSupplierPaymentsQuery,
+    ) -> FinanceResult<PageResponse<SupplierPaymentResponse>> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
         let size = size.clamp(1, 200);

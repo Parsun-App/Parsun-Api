@@ -32,6 +32,13 @@ impl StockOverviewFilter {
         if search.chars().count() > 200 {
             return Err(StockError::Validation("Search must not exceed 200 characters".into()));
         }
-        Ok(Self { warehouse_id, category_id, search, page, size, group_by })
+        Ok(Self {
+            warehouse_id,
+            category_id,
+            search,
+            page,
+            size,
+            group_by,
+        })
     }
 }

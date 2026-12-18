@@ -1,9 +1,9 @@
 use laravel::http::{Middleware, Next, Request, Response};
 
-use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{enforce, RoutePermission};
+use crate::features::platform::auth::authorization::infrastructure::web::permission_guard::{RoutePermission, enforce};
 
 const ROUTES: &[RoutePermission] = &[
-RoutePermission::new("POST", "/api/purchases", Some("PURCHASES_CREATE")),
+    RoutePermission::new("POST", "/api/purchases", Some("PURCHASES_CREATE")),
     RoutePermission::new("GET", "/api/purchases", Some("PURCHASES_VIEW_LIST")),
     RoutePermission::new("GET", "/api/purchases/products", Some("PURCHASES_VIEW_LIST")),
     RoutePermission::new("GET", "/api/purchases/*", Some("PURCHASES_VIEW_DETAIL")),
@@ -18,8 +18,16 @@ RoutePermission::new("POST", "/api/purchases", Some("PURCHASES_CREATE")),
     RoutePermission::new("GET", "/api/purchases/*/returns", Some("PURCHASES_RETURNS_VIEW_LIST")),
     RoutePermission::new("GET", "/api/purchases/*/returns/*", Some("PURCHASES_RETURNS_VIEW_LIST")),
     RoutePermission::new("DELETE", "/api/purchases/*/returns/*", Some("PURCHASES_RETURNS_DELETE")),
-    RoutePermission::new("GET", "/api/reports/purchases/inventory/pdf", Some("PURCHASES_REPORT_PDF")),
-    RoutePermission::new("GET", "/api/reports/purchases/inventory/excel", Some("PURCHASES_REPORT_PDF")),
+    RoutePermission::new(
+        "GET",
+        "/api/reports/purchases/inventory/pdf",
+        Some("PURCHASES_REPORT_PDF"),
+    ),
+    RoutePermission::new(
+        "GET",
+        "/api/reports/purchases/inventory/excel",
+        Some("PURCHASES_REPORT_PDF"),
+    ),
     RoutePermission::new("GET", "/api/reports/purchases/pdf", Some("PURCHASES_REPORT_PDF")),
     RoutePermission::new("GET", "/api/reports/purchases/*/pdf", Some("PURCHASES_DOWNLOAD_PDF")),
 ];

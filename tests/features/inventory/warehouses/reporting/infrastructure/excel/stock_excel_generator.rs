@@ -5,16 +5,19 @@ use app::features::inventory::warehouses::reporting::infrastructure::excel::stoc
 
 #[test]
 fn generates_valid_stock_xlsx_workbook() {
-    let bytes = StockExcelGenerator::new().generate_excel(&[StockReportResponse {
-        warehouse_name: "Central".into(),
-        product_name: "Harina".into(),
-        sku: "H-1".into(),
-        category_name: "Alimentos".into(),
-        quantity: 5.0,
-        purchase_price: 2.0,
-        base_unit: "UNIT".into(),
-        status: "IN_STOCK".into(),
-    }], StockGroupBy::Warehouse);
+    let bytes = StockExcelGenerator::new().generate_excel(
+        &[StockReportResponse {
+            warehouse_name: "Central".into(),
+            product_name: "Harina".into(),
+            sku: "H-1".into(),
+            category_name: "Alimentos".into(),
+            quantity: 5.0,
+            purchase_price: 2.0,
+            base_unit: "UNIT".into(),
+            status: "IN_STOCK".into(),
+        }],
+        StockGroupBy::Warehouse,
+    );
     assert!(bytes.starts_with(b"PK\x03\x04"));
     assert!(bytes.len() > 100);
 }

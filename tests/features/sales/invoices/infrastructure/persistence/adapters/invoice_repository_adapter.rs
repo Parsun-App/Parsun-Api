@@ -97,7 +97,6 @@ async fn generates_increasing_sequences_per_year(_app: Application) {
     assert_eq!(second, first + 1);
 }
 
-
 #[laravel::test]
 async fn find_by_id_loads_credit_debit_notes_and_returns(app: Application) {
     let fixture = create_sales_fixture(&app).await;

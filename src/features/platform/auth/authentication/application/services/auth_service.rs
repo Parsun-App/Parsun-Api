@@ -5,9 +5,7 @@ use serde::Serialize;
 use crate::features::platform::auth::authentication::application::dto::response::{
     Address, AuthenticatedEntityResponse, AuthenticationResponse, UserResponse,
 };
-use crate::features::platform::auth::authentication::application::login::request::{
-    LoginRequest, RefreshTokenRequest,
-};
+use crate::features::platform::auth::authentication::application::login::request::{LoginRequest, RefreshTokenRequest};
 use crate::shared::infrastructure::security::{auth_settings, issue_access_token};
 
 #[derive(Debug, db::FromRow)]
@@ -107,9 +105,7 @@ impl AuthError {
         match self {
             AuthError::EmailRequired | AuthError::PasswordRequired => 400,
             AuthError::UserNotFound => 404,
-            AuthError::InvalidCredentials
-            | AuthError::InactiveAccount
-            | AuthError::InvalidRefreshToken => 401,
+            AuthError::InvalidCredentials | AuthError::InactiveAccount | AuthError::InvalidRefreshToken => 401,
             AuthError::Infrastructure(_) => 500,
         }
     }

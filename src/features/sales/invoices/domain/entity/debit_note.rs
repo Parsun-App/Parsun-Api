@@ -104,14 +104,34 @@ impl DebitNote {
         }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn note_number(&self) -> &str { &self.note_number }
-    pub fn customer_id(&self) -> Uuid { self.customer_id }
-    pub fn invoice_id(&self) -> Uuid { self.invoice_id }
-    pub fn amount(&self) -> f64 { self.amount }
-    pub fn reason(&self) -> &str { &self.reason }
-    pub fn created_by(&self) -> Uuid { self.created_by }
-    pub fn created_by_name(&self) -> &str { &self.created_by_name }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn note_number(&self) -> &str {
+        &self.note_number
+    }
+    pub fn customer_id(&self) -> Uuid {
+        self.customer_id
+    }
+    pub fn invoice_id(&self) -> Uuid {
+        self.invoice_id
+    }
+    pub fn amount(&self) -> f64 {
+        self.amount
+    }
+    pub fn reason(&self) -> &str {
+        &self.reason
+    }
+    pub fn created_by(&self) -> Uuid {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> &str {
+        &self.created_by_name
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

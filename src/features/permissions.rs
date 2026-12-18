@@ -6,15 +6,27 @@ pub fn modules() -> Vec<PermissionModule> {
     result.extend_from_slice(crate::features::catalog::categories::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::catalog::price_types::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::catalog::products::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::finance::treasury::payables::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::finance::treasury::payment_methods::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::finance::treasury::receivables::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::inventory::warehouses::management::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::partners::customers::profile::infrastructure::web::permissions::PERMISSIONS);
+    result
+        .extend_from_slice(crate::features::finance::treasury::payables::infrastructure::web::permissions::PERMISSIONS);
+    result.extend_from_slice(
+        crate::features::finance::treasury::payment_methods::infrastructure::web::permissions::PERMISSIONS,
+    );
+    result.extend_from_slice(
+        crate::features::finance::treasury::receivables::infrastructure::web::permissions::PERMISSIONS,
+    );
+    result.extend_from_slice(
+        crate::features::inventory::warehouses::management::infrastructure::web::permissions::PERMISSIONS,
+    );
+    result.extend_from_slice(
+        crate::features::partners::customers::profile::infrastructure::web::permissions::PERMISSIONS,
+    );
     result.extend_from_slice(crate::features::partners::suppliers::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::platform::audit::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::platform::auth::authorization::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(crate::features::platform::auth::department::infrastructure::web::permissions::PERMISSIONS);
+    result.extend_from_slice(
+        crate::features::platform::auth::authorization::infrastructure::web::permissions::PERMISSIONS,
+    );
+    result
+        .extend_from_slice(crate::features::platform::auth::department::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::platform::auth::role::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::platform::auth::user::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::platform::company::infrastructure::web::permissions::PERMISSIONS);

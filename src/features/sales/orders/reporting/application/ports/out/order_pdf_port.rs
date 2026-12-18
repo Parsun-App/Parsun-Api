@@ -1,6 +1,5 @@
 use crate::features::sales::orders::reporting::application::dto::model::{
-    order_report_data::OrderDocumentData,
-    order_report_row::OrderReportRow,
+    order_report_data::OrderDocumentData, order_report_row::OrderReportRow,
 };
 
 pub trait OrderPdfPort {

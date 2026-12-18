@@ -1,16 +1,18 @@
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_list_response::SupplierDebtListResponse;
 use crate::features::finance::treasury::payables::infrastructure::persistence::adapters::payables_repository_adapter::PayablesRepositoryAdapter;
 use crate::features::finance::treasury::payables::reporting::infrastructure::pdf::accounts_payable_pdf_generator::AccountsPayablePdfGenerator;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::shared::utils::current_date;
 
 pub struct GenerateAccountsPayablePdfUseCase;
 
 impl GenerateAccountsPayablePdfUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, supplier_id: Option<Uuid>, overdue_only: bool) -> FinanceResult<Vec<u8>> {
         let repository = PayablesRepositoryAdapter::new();
@@ -35,18 +37,14 @@ impl GenerateAccountsPayablePdfUseCase {
                 available_credit: detail.available_credit,
                 supplier_balance: detail.supplier_balance,
             };
-            let matches = !overdue_only
-                || row.oldest_due_date.as_deref().is_some_and(|due| due < today.as_str());
+            let matches = !overdue_only || row.oldest_due_date.as_deref().is_some_and(|due| due < today.as_str());
             if matches { vec![row] } else { Vec::new() }
         } else {
             repository
                 .find_suppliers_with_debt_report(1000)
                 .await?
                 .into_iter()
-                .filter(|row| {
-                    !overdue_only
-                        || row.oldest_due_date.as_deref().is_some_and(|due| due < today.as_str())
-                })
+                .filter(|row| !overdue_only || row.oldest_due_date.as_deref().is_some_and(|due| due < today.as_str()))
                 .collect()
         };
         Ok(AccountsPayablePdfGenerator::generate(&rows, &today))

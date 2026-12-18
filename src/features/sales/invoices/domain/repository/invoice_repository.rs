@@ -11,8 +11,5 @@ pub trait InvoiceRepository {
     async fn save(&self, invoice: &Invoice) -> Result<Invoice, InvoiceError>;
     async fn delete_by_id(&self, id: Uuid) -> Result<(), InvoiceError>;
     async fn next_sequence_for_year(&self, year: i32) -> Result<i32, InvoiceError>;
-    async fn find_page(
-        &self,
-        filters: &InvoiceListFilters,
-    ) -> Result<(Vec<InvoiceListProjection>, i64), InvoiceError>;
+    async fn find_page(&self, filters: &InvoiceListFilters) -> Result<(Vec<InvoiceListProjection>, i64), InvoiceError>;
 }

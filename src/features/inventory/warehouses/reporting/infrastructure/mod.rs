@@ -15,12 +15,7 @@ pub fn encode_csv(headers: &[&str], rows: &[Vec<String>]) -> Vec<u8> {
     );
     output.push('\n');
     for row in rows {
-        output.push_str(
-            &row.iter()
-                .map(|value| escape_csv(value))
-                .collect::<Vec<_>>()
-                .join(","),
-        );
+        output.push_str(&row.iter().map(|value| escape_csv(value)).collect::<Vec<_>>().join(","));
         output.push('\n');
     }
     output.into_bytes()

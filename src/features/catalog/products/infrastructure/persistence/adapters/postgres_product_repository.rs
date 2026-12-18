@@ -39,11 +39,7 @@ struct ProductRow {
 }
 
 impl ProductRow {
-    fn into_domain(
-        self,
-        components: Vec<ProductComponent>,
-        prices: Vec<ProductPrice>,
-    ) -> Product {
+    fn into_domain(self, components: Vec<ProductComponent>, prices: Vec<ProductPrice>) -> Product {
         Product::reconstitute(
             self.id,
             self.code,
@@ -223,12 +219,7 @@ impl PostgresProductRepository {
         Ok(rows
             .into_iter()
             .map(|row| {
-                ProductComponent::reconstitute(
-                    row.id,
-                    row.parent_product_id,
-                    row.component_product_id,
-                    row.quantity,
-                )
+                ProductComponent::reconstitute(row.id, row.parent_product_id, row.component_product_id, row.quantity)
             })
             .collect())
     }
@@ -242,14 +233,7 @@ impl PostgresProductRepository {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| {
-                ProductPrice::reconstitute(
-                    row.id,
-                    row.price_type_id,
-                    row.price,
-                    row.profit_margin,
-                )
-            })
+            .map(|row| ProductPrice::reconstitute(row.id, row.price_type_id, row.price, row.profit_margin))
             .collect())
     }
 
@@ -272,23 +256,17 @@ impl PostgresProductRepository {
             .await?;
         let mut map: HashMap<Uuid, Vec<ProductPrice>> = HashMap::new();
         for row in rows {
-            map.entry(row.product_id).or_default().push(
-                ProductPrice::reconstitute(
-                    row.id,
-                    row.price_type_id,
-                    row.price,
-                    row.profit_margin,
-                ),
-            );
+            map.entry(row.product_id).or_default().push(ProductPrice::reconstitute(
+                row.id,
+                row.price_type_id,
+                row.price,
+                row.profit_margin,
+            ));
         }
         Ok(map)
     }
 
-    async fn insert_components(
-        &self,
-        parent_id: Uuid,
-        components: &[ProductComponent],
-    ) -> Result<(), ProductError> {
+    async fn insert_components(&self, parent_id: Uuid, components: &[ProductComponent]) -> Result<(), ProductError> {
         for component in components {
             let id = component.id();
             let component_product_id = component.component_product_id();
@@ -303,18 +281,11 @@ impl PostgresProductRepository {
         Ok(())
     }
 
-    async fn insert_prices(
-        &self,
-        product_id: Uuid,
-        prices: &[ProductPrice],
-    ) -> Result<(), ProductError> {
+    async fn insert_prices(&self, product_id: Uuid, prices: &[ProductPrice]) -> Result<(), ProductError> {
         if prices.is_empty() {
             return Ok(());
         }
-        let price_type_ids = prices
-            .iter()
-            .map(ProductPrice::price_type_id)
-            .collect::<Vec<_>>();
+        let price_type_ids = prices.iter().map(ProductPrice::price_type_id).collect::<Vec<_>>();
         let existing = self.existing_price_type_ids(&price_type_ids).await?;
         for price in prices {
             if !existing.contains(&price.price_type_id()) {
@@ -444,11 +415,9 @@ impl ProductRepository for PostgresProductRepository {
         if references > 0 {
             return Err(ProductError::HasAssociatedRecords(id));
         }
-        db::query!(
-            "DELETE FROM product_components WHERE parent_product_id = {id} OR component_product_id = {id}"
-        )
-        .delete()
-        .await?;
+        db::query!("DELETE FROM product_components WHERE parent_product_id = {id} OR component_product_id = {id}")
+            .delete()
+            .await?;
         let result = db::query!("DELETE FROM products WHERE id = {id}").delete().await;
         if result.is_err() {
             return Err(ProductError::HasAssociatedRecords(id));
@@ -459,18 +428,14 @@ impl ProductRepository for PostgresProductRepository {
     async fn exists_by_code(&self, code: &str, exclude: Option<Uuid>) -> Result<bool, ProductError> {
         let code = code.to_owned();
         let count: i64 = match exclude {
-            Some(exclude) => db::query!(
-                "SELECT COUNT(*) FROM products WHERE code = {code} AND id <> {exclude}"
-            )
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0),
-            None => db::query!(
-                "SELECT COUNT(*) FROM products WHERE code = {code}"
-            )
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0),
+            Some(exclude) => db::query!("SELECT COUNT(*) FROM products WHERE code = {code} AND id <> {exclude}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0),
+            None => db::query!("SELECT COUNT(*) FROM products WHERE code = {code}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0),
         };
         Ok(count > 0)
     }
@@ -483,20 +448,14 @@ impl ProductRepository for PostgresProductRepository {
         Ok(format!("PRD-{id:05}"))
     }
 
-    async fn delete_component_references_by_product_id(
-        &self,
-        product_id: Uuid,
-    ) -> Result<(), ProductError> {
+    async fn delete_component_references_by_product_id(&self, product_id: Uuid) -> Result<(), ProductError> {
         db::query!("DELETE FROM product_components WHERE component_product_id = {product_id}")
             .delete()
             .await?;
         Ok(())
     }
 
-    async fn find_external_reference_ids(
-        &self,
-        ids: &[Uuid],
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn find_external_reference_ids(&self, ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
         if ids.is_empty() {
             return Ok(HashSet::new());
         }
@@ -516,10 +475,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
-    async fn find_ids_with_references(
-        &self,
-        ids: &[Uuid],
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn find_ids_with_references(&self, ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
         if ids.is_empty() {
             return Ok(HashSet::new());
         }
@@ -540,10 +496,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
-    async fn list_with_filters(
-        &self,
-        filters: ProductListFilters,
-    ) -> Result<(Vec<ProductListRow>, i64), ProductError> {
+    async fn list_with_filters(&self, filters: ProductListFilters) -> Result<(Vec<ProductListRow>, i64), ProductError> {
         let mut conditions = String::new();
         let mut binds: Vec<Bind> = Vec::new();
         if let Some(search) = filters
@@ -591,9 +544,7 @@ impl ProductRepository for PostgresProductRepository {
             "ASC"
         };
         let connection = db::default_connection()?;
-        let count_sql = format!(
-            "SELECT COUNT(*) FROM products p WHERE 1 = 1{conditions}"
-        );
+        let count_sql = format!("SELECT COUNT(*) FROM products p WHERE 1 = 1{conditions}");
         let total: i64 = apply_binds(connection.query(AssertSqlSafe(count_sql)), binds.clone())
             .scalar::<i64>()
             .await?
@@ -607,10 +558,9 @@ impl ProductRepository for PostgresProductRepository {
              ORDER BY {order_column} {direction}, p.id ASC
              LIMIT {limit_placeholder} OFFSET {offset_placeholder}"
         );
-        let rows: Vec<ProductListQueryRow> =
-            apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)
-                .select_as()
-                .await?;
+        let rows: Vec<ProductListQueryRow> = apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)
+            .select_as()
+            .await?;
         let ids = rows.iter().map(|row| row.id).collect::<Vec<_>>();
         let mut prices = self.load_prices_for_products(&ids).await?;
         let result = rows
@@ -627,10 +577,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok((result, total))
     }
 
-    async fn list_for_order(
-        &self,
-        filters: ProductOrderFilters,
-    ) -> Result<(Vec<ProductListRow>, i64), ProductError> {
+    async fn list_for_order(&self, filters: ProductOrderFilters) -> Result<(Vec<ProductListRow>, i64), ProductError> {
         let mut conditions = String::from(" AND p.active = true");
         let mut binds: Vec<Bind> = Vec::new();
         if let Some(search) = filters
@@ -677,10 +624,9 @@ impl ProductRepository for PostgresProductRepository {
              ORDER BY p.name ASC, p.id ASC
              LIMIT {limit_placeholder} OFFSET {offset_placeholder}"
         );
-        let rows: Vec<ProductListQueryRow> =
-            apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)
-                .select_as()
-                .await?;
+        let rows: Vec<ProductListQueryRow> = apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)
+            .select_as()
+            .await?;
         let ids = rows.iter().map(|row| row.id).collect::<Vec<_>>();
         let mut prices = self.load_prices_for_products(&ids).await?;
         let result = rows
@@ -709,10 +655,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
-    async fn find_low_stock_ids_for_products(
-        &self,
-        product_ids: &[Uuid],
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn find_low_stock_ids_for_products(&self, product_ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
         if product_ids.is_empty() {
             return Ok(HashSet::new());
         }
@@ -732,10 +675,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
-    async fn find_stock_by_product_id(
-        &self,
-        product_id: Uuid,
-    ) -> Result<Vec<StockRecord>, ProductError> {
+    async fn find_stock_by_product_id(&self, product_id: Uuid) -> Result<Vec<StockRecord>, ProductError> {
         let rows: Vec<StockRow> = db::query!(
             "SELECT ws.warehouse_id,
                     w.code AS warehouse_code,
@@ -767,15 +707,10 @@ impl ProductRepository for PostgresProductRepository {
             .collect())
     }
 
-    async fn find_customer_price_type(
-        &self,
-        customer_id: Uuid,
-    ) -> Result<Option<Uuid>, ProductError> {
-        let row: Option<CustomerRow> = db::query!(
-            "SELECT price_type_id FROM customers WHERE id = {customer_id}"
-        )
-        .select_one_as()
-        .await?;
+    async fn find_customer_price_type(&self, customer_id: Uuid) -> Result<Option<Uuid>, ProductError> {
+        let row: Option<CustomerRow> = db::query!("SELECT price_type_id FROM customers WHERE id = {customer_id}")
+            .select_one_as()
+            .await?;
         match row {
             Some(row) => Ok(row.price_type_id),
             None => Err(ProductError::CustomerNotFound(format!(
@@ -784,22 +719,15 @@ impl ProductRepository for PostgresProductRepository {
         }
     }
 
-    async fn accessible_warehouse_ids(
-        &self,
-        customer_id: Uuid,
-    ) -> Result<HashSet<Uuid>, ProductError> {
-        let rows: Vec<IdRow> = db::query!(
-            "SELECT warehouse_id AS id FROM customer_warehouse_access WHERE customer_id = {customer_id}"
-        )
-        .select_as()
-        .await?;
+    async fn accessible_warehouse_ids(&self, customer_id: Uuid) -> Result<HashSet<Uuid>, ProductError> {
+        let rows: Vec<IdRow> =
+            db::query!("SELECT warehouse_id AS id FROM customer_warehouse_access WHERE customer_id = {customer_id}")
+                .select_as()
+                .await?;
         Ok(rows.into_iter().map(|row| row.id).collect())
     }
 
-    async fn available_product_ids(
-        &self,
-        warehouse_ids: &HashSet<Uuid>,
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn available_product_ids(&self, warehouse_ids: &HashSet<Uuid>) -> Result<HashSet<Uuid>, ProductError> {
         if warehouse_ids.is_empty() {
             return Ok(HashSet::new());
         }
@@ -817,32 +745,27 @@ impl ProductRepository for PostgresProductRepository {
     }
 
     async fn category_name(&self, id: Uuid) -> Result<Option<String>, ProductError> {
-        let name: Option<String> =
-            db::query!("SELECT name FROM categories WHERE id = {id}")
-                .scalar::<String>()
-                .await?;
+        let name: Option<String> = db::query!("SELECT name FROM categories WHERE id = {id}")
+            .scalar::<String>()
+            .await?;
         Ok(name)
     }
 
     async fn require_category(&self, id: Uuid) -> Result<String, ProductError> {
-        self.category_name(id)
-            .await?
-            .ok_or(ProductError::CategoryNotFound(id))
+        self.category_name(id).await?.ok_or(ProductError::CategoryNotFound(id))
     }
 
     async fn price_type_name(&self, id: Uuid) -> Result<Option<String>, ProductError> {
-        let name: Option<String> =
-            db::query!("SELECT name FROM price_types WHERE id = {id}")
-                .scalar::<String>()
-                .await?;
+        let name: Option<String> = db::query!("SELECT name FROM price_types WHERE id = {id}")
+            .scalar::<String>()
+            .await?;
         Ok(name)
     }
 
     async fn require_price_type(&self, id: Uuid) -> Result<(), ProductError> {
-        let exists: Option<Uuid> =
-            db::query!("SELECT id FROM price_types WHERE id = {id}")
-                .scalar::<Uuid>()
-                .await?;
+        let exists: Option<Uuid> = db::query!("SELECT id FROM price_types WHERE id = {id}")
+            .scalar::<Uuid>()
+            .await?;
         if exists.is_none() {
             return Err(ProductError::PriceTypeNotFound(id));
         }

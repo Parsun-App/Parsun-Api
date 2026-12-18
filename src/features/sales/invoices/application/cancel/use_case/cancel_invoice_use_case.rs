@@ -32,6 +32,12 @@ impl<R: InvoiceRepository> CancelInvoiceUseCase<R> {
             .ok_or_else(|| InvoiceError::Validation("Cancellation reason is required".into()))?;
         invoice.cancel(&reason)?;
         let saved = self.repository.save(&invoice).await?;
-        Ok(InvoiceMapper::to_detail_response(&saved, 0.0, 0.0, Vec::new(), Vec::new()))
+        Ok(InvoiceMapper::to_detail_response(
+            &saved,
+            0.0,
+            0.0,
+            Vec::new(),
+            Vec::new(),
+        ))
     }
 }

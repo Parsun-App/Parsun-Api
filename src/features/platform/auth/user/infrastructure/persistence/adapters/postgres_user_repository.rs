@@ -67,10 +67,14 @@ const SELECT_USER: &str = "SELECT u.id, u.email, u.user_name, u.password_hash, u
 pub struct PostgresUserRepository;
 
 impl PostgresUserRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     fn address_json(address: &Option<Address>) -> Option<serde_json::Value> {
-        address.as_ref().map(|value| serde_json::to_value(value).unwrap_or(serde_json::Value::Null))
+        address
+            .as_ref()
+            .map(|value| serde_json::to_value(value).unwrap_or(serde_json::Value::Null))
     }
 
     async fn load(&self, id: Uuid) -> laravel::Result<Option<User>> {
@@ -116,12 +120,10 @@ impl UserRepository for PostgresUserRepository {
     }
 
     async fn exists_by_email(&self, email: &str) -> laravel::Result<bool> {
-        let count: i64 = db::query!(
-            "SELECT COUNT(*) FROM users WHERE lower(email) = lower({email})"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let count: i64 = db::query!("SELECT COUNT(*) FROM users WHERE lower(email) = lower({email})")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 
@@ -172,9 +174,7 @@ impl UserRepository for PostgresUserRepository {
     }
 
     async fn delete(&self, id: Uuid) -> laravel::Result<()> {
-        db::query!("DELETE FROM users WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM users WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -217,7 +217,8 @@ impl UserRepository for PostgresUserRepository {
         order_dir: &str,
     ) -> laravel::Result<(Vec<User>, i64)> {
         let search = search.map(str::to_owned);
-        let where_sql = "WHERE ($1::text IS NULL OR u.user_name ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%')
+        let where_sql =
+            "WHERE ($1::text IS NULL OR u.user_name ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%')
             AND ($2::uuid IS NULL OR u.role_id = $2)
             AND ($3::boolean IS NULL OR u.active = $3)
             AND ($4::uuid IS NULL OR u.id <> $4)";
@@ -240,11 +241,13 @@ impl UserRepository for PostgresUserRepository {
             "createdAt" => "u.created_at",
             _ => "u.user_name",
         };
-        let direction = if order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let direction = if order_dir.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         let offset = page * size;
-        let rows_sql = format!(
-            "{SELECT_USER} {where_sql} ORDER BY {column} {direction} LIMIT $5 OFFSET $6"
-        );
+        let rows_sql = format!("{SELECT_USER} {where_sql} ORDER BY {column} {direction} LIMIT $5 OFFSET $6");
         let rows: Vec<UserRow> = connection
             .query(AssertSqlSafe(rows_sql))
             .bind(search)
@@ -260,11 +263,9 @@ impl UserRepository for PostgresUserRepository {
 
     async fn update_photo(&self, id: Uuid, photo_path: Option<&str>) -> laravel::Result<()> {
         let photo_path = photo_path.map(str::to_owned);
-        db::query!(
-            "UPDATE users SET photo_path = {photo_path}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}"
-        )
-        .update()
-        .await?;
+        db::query!("UPDATE users SET photo_path = {photo_path}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}")
+            .update()
+            .await?;
         Ok(())
     }
 }

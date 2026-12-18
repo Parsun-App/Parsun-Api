@@ -15,10 +15,7 @@ where
     RR: PurchaseReturnRepository,
     P: PurchaseReturnProjectionQueryGateway,
 {
-    pub fn new(
-        return_repository: RR,
-        responses: PurchaseReturnResponseAssembler<P>,
-    ) -> Self {
+    pub fn new(return_repository: RR, responses: PurchaseReturnResponseAssembler<P>) -> Self {
         Self {
             return_repository,
             responses,
@@ -58,11 +55,7 @@ where
             .await?;
         let mut content = Vec::with_capacity(rows.len());
         for (purchase_return, line_count) in rows {
-            content.push(
-                self.responses
-                    .to_list_response(&purchase_return, line_count)
-                    .await?,
-            );
+            content.push(self.responses.to_list_response(&purchase_return, line_count).await?);
         }
         Ok(PageResponse::new(content, total, size, page))
     }

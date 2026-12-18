@@ -58,9 +58,7 @@ impl AuditRow {
             occurred_at: self.occurred_at,
             description_key: self.description_key,
             description_args: self.description_args.unwrap_or_default(),
-            metadata: self
-                .metadata
-                .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+            metadata: self.metadata.unwrap_or_else(|| Value::Object(serde_json::Map::new())),
             source: self.source,
         }
     }
@@ -70,7 +68,9 @@ impl AuditRow {
 pub struct AuditQueries;
 
 impl AuditQueries {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     fn where_clause() -> String {
         format!(
@@ -130,9 +130,7 @@ impl AuditQueryPort for AuditQueries {
             .await?
             .unwrap_or(0);
 
-        let rows_sql = format!(
-            "{SELECT_AUDIT} {where_clause} ORDER BY e.occurred_at DESC LIMIT $8 OFFSET $9"
-        );
+        let rows_sql = format!("{SELECT_AUDIT} {where_clause} ORDER BY e.occurred_at DESC LIMIT $8 OFFSET $9");
         let rows: Vec<AuditRow> = connection
             .query(AssertSqlSafe(rows_sql))
             .bind(entity_type)
@@ -250,9 +248,16 @@ impl AuditQueryPort for AuditQueries {
             .select_one_as()
             .await?;
         let date_range = range
-            .map(|row| DateRange { min: row.min, max: row.max })
+            .map(|row| DateRange {
+                min: row.min,
+                max: row.max,
+            })
             .unwrap_or(DateRange { min: None, max: None });
 
-        Ok(AuditFilterOptions { actions, actors, date_range })
+        Ok(AuditFilterOptions {
+            actions,
+            actors,
+            date_range,
+        })
     }
 }

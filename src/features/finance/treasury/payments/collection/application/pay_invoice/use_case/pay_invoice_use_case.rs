@@ -16,9 +16,17 @@ use crate::features::finance::treasury::shared::utils::{current_timestamp, curre
 pub struct PayInvoiceUseCase;
 
 impl PayInvoiceUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, invoice_id: Uuid, request: PayInvoiceRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResultResponse> {
+    pub async fn execute(
+        &self,
+        invoice_id: Uuid,
+        request: PayInvoiceRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResultResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let allocations = PaymentAllocationRepositoryAdapter::new();
         let invoice = repository
@@ -33,17 +41,27 @@ impl PayInvoiceUseCase {
         };
         let payment_amount = amount.clone() - balance_used.clone();
         if payment_amount <= Decimal::from(0) && balance_used <= Decimal::from(0) {
-            return Err(FinanceError::Validation("Payment amount must be greater than zero".into()));
+            return Err(FinanceError::Validation(
+                "Payment amount must be greater than zero".into(),
+            ));
         }
         if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
         }
-        let payment_date = request.payment_date.ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let payment_date = request
+            .payment_date
+            .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
         if balance_used > Decimal::from(0) {
             repository
-                .consume_customer_balance(invoice.customer_id, balance_used.clone(), Some(invoice_id), Some(invoice.number.clone()), Some(user_id))
+                .consume_customer_balance(
+                    invoice.customer_id,
+                    balance_used.clone(),
+                    Some(invoice_id),
+                    Some(invoice.number.clone()),
+                    Some(user_id),
+                )
                 .await?;
         }
         let year = current_year().await?;

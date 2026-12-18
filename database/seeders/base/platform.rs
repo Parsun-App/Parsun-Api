@@ -15,10 +15,7 @@ pub async fn seed() -> laravel::Result<()> {
     .insert()
     .await?;
 
-    for (key, preset, unit_code, sort_order) in [
-        ("unit", "RETAIL", "UNIT", 1),
-        ("kg", "RETAIL", "KG", 2),
-    ] {
+    for (key, preset, unit_code, sort_order) in [("unit", "RETAIL", "UNIT", 1), ("kg", "RETAIL", "KG", 2)] {
         let setting_id = id(&format!("base.unit-setting.{key}"));
         let enabled = true;
         db::query!(

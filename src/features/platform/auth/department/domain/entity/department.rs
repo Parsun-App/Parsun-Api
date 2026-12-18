@@ -10,13 +10,7 @@ pub struct Department {
 }
 
 impl Department {
-    pub fn new(
-        id: Uuid,
-        name: &str,
-        description: Option<&str>,
-        active: bool,
-        version: i64,
-    ) -> Result<Self, String> {
+    pub fn new(id: Uuid, name: &str, description: Option<&str>, active: bool, version: i64) -> Result<Self, String> {
         Ok(Self {
             id,
             name: validate_text(Some(name), 100, true)?.unwrap_or_default(),
@@ -26,21 +20,31 @@ impl Department {
         })
     }
 
-    pub fn reconstitute(
-        id: Uuid,
-        name: String,
-        description: Option<String>,
-        active: bool,
-        version: i64,
-    ) -> Self {
-        Self { id, name, description, active, version }
+    pub fn reconstitute(id: Uuid, name: String, description: Option<String>, active: bool, version: i64) -> Self {
+        Self {
+            id,
+            name,
+            description,
+            active,
+            version,
+        }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn name(&self) -> &str { &self.name }
-    pub fn description(&self) -> Option<&str> { self.description.as_deref() }
-    pub fn active(&self) -> bool { self.active }
-    pub fn version(&self) -> i64 { self.version }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+    pub fn active(&self) -> bool {
+        self.active
+    }
+    pub fn version(&self) -> i64 {
+        self.version
+    }
 }
 
 pub fn validate_text(value: Option<&str>, max: usize, required: bool) -> Result<Option<String>, String> {

@@ -9,7 +9,11 @@ use crate::features::sales::orders::reporting::application::dto::model::{
 use crate::features::sales::orders::reporting::application::ports::out::order_query_gateway::OrderQueryGateway;
 
 pub struct PostgresOrderReportQueryAdapter;
-impl PostgresOrderReportQueryAdapter { pub fn new() -> Self { Self } }
+impl PostgresOrderReportQueryAdapter {
+    pub fn new() -> Self {
+        Self
+    }
+}
 
 #[derive(Debug, db::FromRow)]
 struct HeaderDb {
@@ -48,8 +52,12 @@ impl OrderQueryGateway for PostgresOrderReportQueryAdapter {
             "SELECT order_number, customer_name, customer_rif, status, subtotal::text AS subtotal, notes,
                     invoice_number, cancelled_reason, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at
              FROM orders WHERE id = {id}"
-        ).select_one_as().await?;
-        let Some(header) = header else { return Ok(None); };
+        )
+        .select_one_as()
+        .await?;
+        let Some(header) = header else {
+            return Ok(None);
+        };
         let lines: Vec<LineDb> = db::query!(
             "SELECT product_code, product_name, quantity::text AS quantity, unit_price::text AS unit_price, line_total::text AS line_total
              FROM order_lines WHERE order_id = {id} ORDER BY product_name"
@@ -66,13 +74,16 @@ impl OrderQueryGateway for PostgresOrderReportQueryAdapter {
                 cancelled_reason: header.cancelled_reason,
                 created_at: header.created_at,
             },
-            lines: lines.into_iter().map(|line| OrderDocumentLine {
-                product_code: line.product_code,
-                product_name: line.product_name,
-                quantity: line.quantity,
-                unit_price: line.unit_price,
-                line_total: line.line_total,
-            }).collect(),
+            lines: lines
+                .into_iter()
+                .map(|line| OrderDocumentLine {
+                    product_code: line.product_code,
+                    product_name: line.product_name,
+                    quantity: line.quantity,
+                    unit_price: line.unit_price,
+                    line_total: line.line_total,
+                })
+                .collect(),
         }))
     }
 
@@ -90,13 +101,18 @@ impl OrderQueryGateway for PostgresOrderReportQueryAdapter {
                AND ({customer_id}::uuid IS NULL OR o.customer_id = {customer_id}::uuid)
                AND ({status}::text IS NULL OR o.status = {status})
              ORDER BY o.created_at DESC LIMIT 2000"
-        ).select_as().await?;
-        Ok(rows.into_iter().map(|row| OrderReportRow {
-            order_number: row.order_number,
-            customer_name: row.customer_name,
-            status: row.status,
-            subtotal: row.subtotal,
-            created_at: row.created_at,
-        }).collect())
+        )
+        .select_as()
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| OrderReportRow {
+                order_number: row.order_number,
+                customer_name: row.customer_name,
+                status: row.status,
+                subtotal: row.subtotal,
+                created_at: row.created_at,
+            })
+            .collect())
     }
 }

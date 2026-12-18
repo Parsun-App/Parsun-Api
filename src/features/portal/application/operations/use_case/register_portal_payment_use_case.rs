@@ -1,12 +1,12 @@
 use uuid::Uuid;
 
-use super::payment_support::{create_payment, CreatePaymentInput};
+use super::payment_support::{CreatePaymentInput, create_payment};
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::RegisterPortalPaymentRequest;
 use crate::features::portal::application::dto::response::PaymentResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::payment_response_mapper::PaymentResponseMapper;
-use crate::features::portal::application::domain::repository::*;
-use crate::features::portal::application::domain::services::notification_service::NotificationService;
 
 pub struct RegisterPortalPaymentUseCase<R: PortalRepository> {
     repository: R,
@@ -17,7 +17,11 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, request: RegisterPortalPaymentRequest) -> Result<PaymentResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: RegisterPortalPaymentRequest,
+    ) -> Result<PaymentResponse, PortalError> {
         let has_reference = request
             .reference_number
             .as_deref()

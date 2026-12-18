@@ -19,7 +19,9 @@ fn to_http(error: UserError) -> laravel::Error {
     crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
-fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
+fn repository() -> PostgresUserRepository {
+    PostgresUserRepository::new()
+}
 
 pub async fn register(
     Authenticated(user): Authenticated<JwtUser>,

@@ -46,10 +46,8 @@ pub fn inventory_gateway() -> WarehouseInventoryAdapter {
     WarehouseInventoryAdapter::new()
 }
 
-pub fn detail_response_assembler() -> PurchaseDetailResponseAssembler<
-    LocalPurchaseWarehouseGatewayAdapter,
-    LocalPurchasePaymentQuery,
-> {
+pub fn detail_response_assembler()
+-> PurchaseDetailResponseAssembler<LocalPurchaseWarehouseGatewayAdapter, LocalPurchasePaymentQuery> {
     PurchaseDetailResponseAssembler::new(warehouse_gateway(), LocalPurchasePaymentQuery::new())
 }
 

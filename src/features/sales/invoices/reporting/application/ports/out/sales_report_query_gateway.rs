@@ -14,12 +14,6 @@ pub trait SalesReportQueryGateway {
         &self,
         filter: &TopProductsReportFilter,
     ) -> laravel::Result<Vec<TopProductReportRow>>;
-    async fn find_invoice_report_rows(
-        &self,
-        filter: &InvoiceReportFilter,
-    ) -> laravel::Result<Vec<InvoiceListRow>>;
-    async fn find_invoice_document(
-        &self,
-        id: Uuid,
-    ) -> laravel::Result<Option<InvoiceDocumentData>>;
+    async fn find_invoice_report_rows(&self, filter: &InvoiceReportFilter) -> laravel::Result<Vec<InvoiceListRow>>;
+    async fn find_invoice_document(&self, id: Uuid) -> laravel::Result<Option<InvoiceDocumentData>>;
 }

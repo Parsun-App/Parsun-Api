@@ -8,7 +8,9 @@ use crate::features::finance::treasury::payments::collection::infrastructure::pe
 pub struct GetPaymentByIdUseCase;
 
 impl GetPaymentByIdUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, id: Uuid) -> FinanceResult<PaymentResponse> {
         let payment = PaymentRepositoryAdapter::new()

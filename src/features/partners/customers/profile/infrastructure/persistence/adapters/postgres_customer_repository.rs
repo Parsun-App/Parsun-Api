@@ -3,9 +3,7 @@ use std::collections::HashSet;
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::partners::customers::profile::domain::entity::customer::{
-    Customer, CustomerError,
-};
+use crate::features::partners::customers::profile::domain::entity::customer::{Customer, CustomerError};
 use crate::features::partners::customers::profile::domain::entity::customer_address::CustomerAddress;
 use crate::features::partners::customers::profile::domain::entity::customer_email::CustomerEmail;
 use crate::features::partners::customers::profile::domain::entity::customer_phone::CustomerPhone;
@@ -109,32 +107,26 @@ fn associated_records_expression(alias: &str) -> String {
 
 impl CustomerRepository for PostgresCustomerRepository {
     async fn next_code(&self) -> Result<i64, CustomerError> {
-        let next: i64 = db::query!(
-            "SELECT COALESCE(MAX(code), 0) + 1 FROM customers"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(1);
+        let next: i64 = db::query!("SELECT COALESCE(MAX(code), 0) + 1 FROM customers")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(1);
         Ok(next)
     }
 
     async fn exists_by_rif(&self, rif: &str) -> Result<bool, CustomerError> {
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customers WHERE rif = {rif})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customers WHERE rif = {rif})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(exists)
     }
 
     async fn exists_by_rif_excluding(&self, rif: &str, exclude: Uuid) -> Result<bool, CustomerError> {
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customers WHERE rif = {rif} AND id <> {exclude})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customers WHERE rif = {rif} AND id <> {exclude})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(exists)
     }
 
@@ -153,12 +145,10 @@ impl CustomerRepository for PostgresCustomerRepository {
         let notes = customer.notes.clone();
         let price_type_id = customer.price_type_id;
 
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customers WHERE id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customers WHERE id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
 
         if exists {
             db::query!(
@@ -188,11 +178,9 @@ impl CustomerRepository for PostgresCustomerRepository {
         for email in &customer.emails {
             let email_id = email.id;
             let email_value = email.email.as_str();
-            db::query!(
-                "INSERT INTO customer_emails (id, customer_id, email) VALUES ({email_id}, {id}, {email_value})"
-            )
-            .insert()
-            .await?;
+            db::query!("INSERT INTO customer_emails (id, customer_id, email) VALUES ({email_id}, {id}, {email_value})")
+                .insert()
+                .await?;
         }
 
         db::query!("DELETE FROM customer_phones WHERE customer_id = {id}")
@@ -201,11 +189,9 @@ impl CustomerRepository for PostgresCustomerRepository {
         for phone in &customer.phones {
             let phone_id = phone.id;
             let phone_value = phone.phone.as_str();
-            db::query!(
-                "INSERT INTO customer_phones (id, customer_id, phone) VALUES ({phone_id}, {id}, {phone_value})"
-            )
-            .insert()
-            .await?;
+            db::query!("INSERT INTO customer_phones (id, customer_id, phone) VALUES ({phone_id}, {id}, {phone_value})")
+                .insert()
+                .await?;
         }
 
         db::query!("DELETE FROM customer_addresses WHERE customer_id = {id}")
@@ -245,11 +231,10 @@ impl CustomerRepository for PostgresCustomerRepository {
         };
         let mut customer = row.into_domain()?;
 
-        let emails: Vec<EmailRow> = db::query!(
-            "SELECT id, customer_id, email FROM customer_emails WHERE customer_id = {id}"
-        )
-        .select_as()
-        .await?;
+        let emails: Vec<EmailRow> =
+            db::query!("SELECT id, customer_id, email FROM customer_emails WHERE customer_id = {id}")
+                .select_as()
+                .await?;
         customer.emails = emails
             .into_iter()
             .map(|row| CustomerEmail {
@@ -259,11 +244,10 @@ impl CustomerRepository for PostgresCustomerRepository {
             })
             .collect();
 
-        let phones: Vec<PhoneRow> = db::query!(
-            "SELECT id, customer_id, phone FROM customer_phones WHERE customer_id = {id}"
-        )
-        .select_as()
-        .await?;
+        let phones: Vec<PhoneRow> =
+            db::query!("SELECT id, customer_id, phone FROM customer_phones WHERE customer_id = {id}")
+                .select_as()
+                .await?;
         customer.phones = phones
             .into_iter()
             .map(|row| CustomerPhone {
@@ -297,12 +281,10 @@ impl CustomerRepository for PostgresCustomerRepository {
     }
 
     async fn exists_by_id(&self, id: Uuid) -> Result<bool, CustomerError> {
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customers WHERE id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customers WHERE id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(exists)
     }
 
@@ -310,11 +292,7 @@ impl CustomerRepository for PostgresCustomerRepository {
         let expression = associated_records_expression("c");
         let sql = format!("SELECT {expression} FROM customers c WHERE c.id = $1");
         let connection = db::default_connection()?;
-        let exists: Option<bool> = connection
-            .query(AssertSqlSafe(sql))
-            .bind(id)
-            .scalar::<bool>()
-            .await?;
+        let exists: Option<bool> = connection.query(AssertSqlSafe(sql)).bind(id).scalar::<bool>().await?;
         Ok(exists.unwrap_or(false))
     }
 
@@ -327,9 +305,7 @@ impl CustomerRepository for PostgresCustomerRepository {
             .collect::<Vec<_>>()
             .join(", ");
         let expression = associated_records_expression("c");
-        let sql = format!(
-            "SELECT c.id FROM customers c WHERE c.id IN ({placeholders}) AND {expression}"
-        );
+        let sql = format!("SELECT c.id FROM customers c WHERE c.id IN ({placeholders}) AND {expression}");
         let connection = db::default_connection()?;
         let mut query = connection.query(AssertSqlSafe(sql));
         for id in ids {
@@ -403,9 +379,7 @@ impl CustomerRepository for PostgresCustomerRepository {
     }
 
     async fn delete(&self, id: Uuid) -> Result<(), CustomerError> {
-        db::query!("DELETE FROM customers WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM customers WHERE id = {id}").delete().await?;
         Ok(())
     }
 }

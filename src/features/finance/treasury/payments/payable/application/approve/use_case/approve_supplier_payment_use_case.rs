@@ -10,9 +10,17 @@ use crate::features::finance::treasury::shared::utils::current_timestamp;
 pub struct ApproveSupplierPaymentUseCase;
 
 impl ApproveSupplierPaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, id: Uuid, reason: String, actor_id: Option<Uuid>, actor_name: &str) -> FinanceResult<SupplierPaymentResponse> {
+    pub async fn execute(
+        &self,
+        id: Uuid,
+        reason: String,
+        actor_id: Option<Uuid>,
+        actor_name: &str,
+    ) -> FinanceResult<SupplierPaymentResponse> {
         let repository = SupplierPaymentRepositoryAdapter::new();
         let mut payment = repository
             .find_by_id(id)
@@ -22,9 +30,7 @@ impl ApproveSupplierPaymentUseCase {
         let now = current_timestamp().await?;
         payment.approve(&reason, user_id, actor_name, now)?;
         let saved = repository.save(&payment).await?;
-        let settled = SupplierPaymentSettlementService::new()
-            .settle(saved, actor_id)
-            .await?;
+        let settled = SupplierPaymentSettlementService::new().settle(saved, actor_id).await?;
         Ok(SupplierPaymentMapper::to_response(&settled))
     }
 }

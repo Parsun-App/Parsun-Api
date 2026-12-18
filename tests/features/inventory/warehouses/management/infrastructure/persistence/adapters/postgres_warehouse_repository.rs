@@ -12,13 +12,8 @@ use crate::warehouses::{create_product_fixture, create_warehouse_fixture};
 async fn saves_finds_updates_and_checks_code(_app: Application) {
     let repository = PostgresWarehouseRepository::new();
     let code = unique_name("RepoWH").replace(' ', "-").to_uppercase();
-    let mut warehouse = Warehouse::create(
-        &code,
-        "Initial Warehouse",
-        Some("Calle 1".into()),
-        Some("1010".into()),
-    )
-    .expect("warehouse");
+    let mut warehouse =
+        Warehouse::create(&code, "Initial Warehouse", Some("Calle 1".into()), Some("1010".into())).expect("warehouse");
 
     let saved = repository.save(&warehouse).await.expect("insert");
     assert_eq!(saved.id(), warehouse.id());
@@ -35,12 +30,7 @@ async fn saves_finds_updates_and_checks_code(_app: Application) {
     assert!(repository.exists_by_code(&code.to_lowercase()).await.expect("exists"));
 
     warehouse
-        .update(
-            "Updated Warehouse",
-            Some("Calle 2".into()),
-            None,
-            Some(false),
-        )
+        .update("Updated Warehouse", Some("Calle 2".into()), None, Some(false))
         .expect("update");
     let updated = repository.save(&warehouse).await.expect("update");
     assert_eq!(updated.name(), "Updated Warehouse");

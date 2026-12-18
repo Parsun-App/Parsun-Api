@@ -10,32 +10,31 @@ use crate::features::platform::notifications::domain::repository::notification_p
 pub struct PostgresNotificationPreferencesRepository;
 
 impl PostgresNotificationPreferencesRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl NotificationPreferencesRepository for PostgresNotificationPreferencesRepository {
     async fn find(&self, user_id: Uuid) -> laravel::Result<Option<NotificationPreferences>> {
-        let enabled: Option<bool> = db::query!(
-            "SELECT enabled FROM notification_preferences WHERE user_id = {user_id}"
-        )
-        .scalar::<bool>()
-        .await?;
-        let Some(enabled) = enabled else { return Ok(None); };
+        let enabled: Option<bool> =
+            db::query!("SELECT enabled FROM notification_preferences WHERE user_id = {user_id}")
+                .scalar::<bool>()
+                .await?;
+        let Some(enabled) = enabled else {
+            return Ok(None);
+        };
 
         #[derive(Debug, db::FromRow)]
         struct ModuleRow {
             module: String,
             enabled: bool,
         }
-        let rows: Vec<ModuleRow> = db::query!(
-            "SELECT module, enabled FROM notification_module_preferences WHERE user_id = {user_id}"
-        )
-        .select_as()
-        .await?;
-        let modules: HashMap<String, bool> = rows
-            .into_iter()
-            .map(|row| (row.module, row.enabled))
-            .collect();
+        let rows: Vec<ModuleRow> =
+            db::query!("SELECT module, enabled FROM notification_module_preferences WHERE user_id = {user_id}")
+                .select_as()
+                .await?;
+        let modules: HashMap<String, bool> = rows.into_iter().map(|row| (row.module, row.enabled)).collect();
         Ok(Some(NotificationPreferences { enabled, modules }))
     }
 

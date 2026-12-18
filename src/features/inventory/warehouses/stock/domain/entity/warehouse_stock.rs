@@ -102,13 +102,31 @@ impl WarehouseStock {
         self.quantity.clone() - self.reserved.clone()
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn warehouse_id(&self) -> Uuid { self.warehouse_id }
-    pub fn product_id(&self) -> Uuid { self.product_id }
-    pub fn quantity(&self) -> Decimal { self.quantity.clone() }
-    pub fn reserved(&self) -> Decimal { self.reserved.clone() }
-    pub fn minimum_stock(&self) -> Decimal { self.minimum_stock.clone() }
-    pub fn last_movement_at(&self) -> &str { &self.last_movement_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
-    pub fn touched(&self) -> bool { self.touched }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn warehouse_id(&self) -> Uuid {
+        self.warehouse_id
+    }
+    pub fn product_id(&self) -> Uuid {
+        self.product_id
+    }
+    pub fn quantity(&self) -> Decimal {
+        self.quantity.clone()
+    }
+    pub fn reserved(&self) -> Decimal {
+        self.reserved.clone()
+    }
+    pub fn minimum_stock(&self) -> Decimal {
+        self.minimum_stock.clone()
+    }
+    pub fn last_movement_at(&self) -> &str {
+        &self.last_movement_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
+    pub fn touched(&self) -> bool {
+        self.touched
+    }
 }

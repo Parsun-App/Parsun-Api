@@ -68,7 +68,6 @@ pub struct StockItemDetail {
     pub available: f64,
 }
 
-
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PurchaseReturnDetailResponse {

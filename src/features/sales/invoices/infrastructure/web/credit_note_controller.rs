@@ -39,7 +39,10 @@ fn to_http(error: CreditNoteError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, CreditNoteError::Validation(format!("Invalid credit note id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            CreditNoteError::Validation(format!("Invalid credit note id: {raw}")),
+        )
     })
 }
 
@@ -63,10 +66,7 @@ pub async fn create(
 ) -> laravel::Result<Created<CreditNoteResponse>> {
     let invoice_id = parse_invoice_id(invoice_id)?;
     let use_case = CreateCreditNoteUseCase::new(repository());
-    let response = use_case
-        .execute(invoice_id, request, user.id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case.execute(invoice_id, request, user.id).await.map_err(to_http)?;
     Ok(Created(response))
 }
 
@@ -101,12 +101,7 @@ pub async fn get(
     let invoice_id = parse_invoice_id(invoice_id)?;
     let id = parse_id(id)?;
     let use_case = GetCreditNoteByIdUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(invoice_id, id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(invoice_id, id).await.map_err(to_http)?))
 }
 
 pub async fn delete(
@@ -116,10 +111,7 @@ pub async fn delete(
     let invoice_id = parse_invoice_id(invoice_id)?;
     let id = parse_id(id)?;
     let use_case = DeleteCreditNoteUseCase::new(repository());
-    use_case
-        .execute(invoice_id, id)
-        .await
-        .map_err(to_http)?;
+    use_case.execute(invoice_id, id).await.map_err(to_http)?;
     Ok(NoContent)
 }
 

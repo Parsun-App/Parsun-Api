@@ -13,18 +13,12 @@ impl<R: ProductRepository> GetProductStockUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        product_id: Uuid,
-    ) -> Result<Vec<ProductStockByWarehouseResponse>, ProductError> {
+    pub async fn execute(&self, product_id: Uuid) -> Result<Vec<ProductStockByWarehouseResponse>, ProductError> {
         self.repository
             .find_by_id(product_id)
             .await?
             .ok_or(ProductError::NotFound(product_id))?;
         let stocks = self.repository.find_stock_by_product_id(product_id).await?;
-        Ok(stocks
-            .into_iter()
-            .map(ProductStockByWarehouseResponse::from)
-            .collect())
+        Ok(stocks.into_iter().map(ProductStockByWarehouseResponse::from).collect())
     }
 }

@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payment_methods::domain::entity::payment_method::PaymentMethod;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 
 #[derive(Debug, laravel::db::FromRow)]
 pub struct PaymentMethodEntity {
@@ -40,6 +40,10 @@ impl PaymentMethodEntity {
     }
 
     pub fn ok_or_infrastructure(value: Option<Self>) -> FinanceResult<Self> {
-        value.ok_or_else(|| crate::features::finance::treasury::shared::error::FinanceError::Infrastructure("Unable to save payment method".into()))
+        value.ok_or_else(|| {
+            crate::features::finance::treasury::shared::error::FinanceError::Infrastructure(
+                "Unable to save payment method".into(),
+            )
+        })
     }
 }

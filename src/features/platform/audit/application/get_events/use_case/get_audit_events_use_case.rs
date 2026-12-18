@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::platform::audit::application::dto::request::audit_list_query::AuditListQuery;
 use crate::features::platform::audit::application::dto::response::audit_event_response::AuditEventResponse;
 use crate::features::platform::audit::application::dto::response::audit_filter_options_response::AuditFilterOptionsResponse;
 use crate::features::platform::audit::application::exceptions::AuditError;
@@ -7,7 +8,6 @@ use crate::features::platform::audit::application::get_filter_options::use_case:
 use crate::features::platform::audit::application::mappers::audit_mapper;
 use crate::features::platform::audit::domain::entity::audit_event::AuditEvent;
 use crate::features::platform::audit::domain::repository::audit_query_port::AuditQueryPort;
-use crate::features::platform::audit::application::dto::request::audit_list_query::AuditListQuery;
 use crate::features::platform::audit::domain::valueobjects::audit_action;
 use crate::features::platform::audit::domain::valueobjects::audit_entity_type;
 use crate::features::platform::audit::domain::valueobjects::audit_filter::AuditFilter;
@@ -43,16 +43,17 @@ pub async fn get<R: AuditQueryPort>(repository: &R, id: Uuid) -> Result<AuditEve
 const MAX_PAGE_SIZE: i64 = 100;
 
 fn parse_entity_type(value: Option<&str>) -> Result<Option<String>, AuditError> {
-    audit_entity_type::parse(value)
-        .map_err(|_| AuditError::Validation("audit.errors.unknownEntityType".into()))
+    audit_entity_type::parse(value).map_err(|_| AuditError::Validation("audit.errors.unknownEntityType".into()))
 }
 
 fn parse_actions(values: Option<Vec<String>>) -> Result<Vec<String>, AuditError> {
-    let Some(values) = values else { return Ok(Vec::new()); };
+    let Some(values) = values else {
+        return Ok(Vec::new());
+    };
     let mut result = Vec::new();
     for value in values {
-        let parsed = audit_action::parse(&value)
-            .map_err(|_| AuditError::Validation("audit.errors.unknownAction".into()))?;
+        let parsed =
+            audit_action::parse(&value).map_err(|_| AuditError::Validation("audit.errors.unknownAction".into()))?;
         if !result.contains(&parsed) {
             result.push(parsed);
         }

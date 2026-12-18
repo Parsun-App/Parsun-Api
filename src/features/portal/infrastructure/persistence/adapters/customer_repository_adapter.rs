@@ -2,9 +2,9 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Customer, CustomerProfile};
 use crate::features::portal::application::domain::repository::CustomerRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::customer_queries;
 
 impl CustomerRepository for PostgresPortalRepository {

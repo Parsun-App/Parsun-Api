@@ -20,7 +20,15 @@ struct RoleRow {
 
 impl RoleRow {
     fn into_domain(self, codes: Vec<String>) -> Role {
-        Role::reconstitute(self.id, self.name, self.description, self.active, self.version, self.system_key, codes)
+        Role::reconstitute(
+            self.id,
+            self.name,
+            self.description,
+            self.active,
+            self.version,
+            self.system_key,
+            codes,
+        )
     }
 }
 
@@ -28,7 +36,9 @@ impl RoleRow {
 pub struct PostgresAccessRepository;
 
 impl PostgresAccessRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     async fn all_grants(&self) -> laravel::Result<HashMap<Uuid, Vec<String>>> {
         #[derive(Debug, db::FromRow)]
@@ -36,11 +46,10 @@ impl PostgresAccessRepository {
             role_id: Uuid,
             code: String,
         }
-        let rows: Vec<GrantRow> = db::query!(
-            "SELECT role_id, module || '_' || action AS code FROM auth_role_permissions"
-        )
-        .select_as()
-        .await?;
+        let rows: Vec<GrantRow> =
+            db::query!("SELECT role_id, module || '_' || action AS code FROM auth_role_permissions")
+                .select_as()
+                .await?;
         let mut grants: HashMap<Uuid, Vec<String>> = HashMap::new();
         for row in rows {
             grants.entry(row.role_id).or_default().push(row.code);
@@ -65,15 +74,15 @@ impl RoleRepository for PostgresAccessRepository {
         )
         .select_one_as()
         .await?;
-        let Some(row) = row else { return Ok(None); };
+        let Some(row) = row else {
+            return Ok(None);
+        };
         let codes = if row.system_key.as_deref() == Some("SYSTEM_ADMIN") {
             all_permissions()
         } else {
-            db::query!(
-                "SELECT module || '_' || action AS code FROM auth_role_permissions WHERE role_id = {id}"
-            )
-            .select_as::<String>()
-            .await?
+            db::query!("SELECT module || '_' || action AS code FROM auth_role_permissions WHERE role_id = {id}")
+                .select_as::<String>()
+                .await?
         };
         Ok(Some(row.into_domain(codes)))
     }
@@ -126,19 +135,15 @@ impl RoleRepository for PostgresAccessRepository {
     }
 
     async fn delete_role(&self, id: Uuid) -> laravel::Result<()> {
-        db::query!("DELETE FROM auth_roles WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM auth_roles WHERE id = {id}").delete().await?;
         Ok(())
     }
 
     async fn role_referenced(&self, id: Uuid) -> laravel::Result<bool> {
-        let count: i64 = db::query!(
-            "SELECT COUNT(*) FROM users WHERE role_id = {id}"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let count: i64 = db::query!("SELECT COUNT(*) FROM users WHERE role_id = {id}")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 }

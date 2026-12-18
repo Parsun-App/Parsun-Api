@@ -34,12 +34,19 @@ fn to_http(error: CompanyError) -> laravel::Error {
     crate::shared::infrastructure::i18n::http_error(error.status(), error)
 }
 
-fn repository() -> PostgresCompanyRepository { PostgresCompanyRepository::new() }
-fn storage() -> FilesystemCompanyMediaStorage { FilesystemCompanyMediaStorage::new() }
+fn repository() -> PostgresCompanyRepository {
+    PostgresCompanyRepository::new()
+}
+fn storage() -> FilesystemCompanyMediaStorage {
+    FilesystemCompanyMediaStorage::new()
+}
 
 async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
     let file = file.ok_or_else(|| {
-        crate::shared::infrastructure::i18n::http_error(400, CompanyError::Validation("Upload a PNG or JPEG image".into()))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            CompanyError::Validation("Upload a PNG or JPEG image".into()),
+        )
     })?;
     if file.size() == 0 {
         return Err(crate::shared::infrastructure::i18n::http_error(
@@ -52,9 +59,7 @@ async fn read_upload(file: Option<UploadedFile>) -> laravel::Result<Vec<u8>> {
         .map_err(|error| crate::shared::infrastructure::i18n::http_error(400, error.to_string()))
 }
 
-pub async fn find(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<Company>> {
+pub async fn find(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<Company>> {
     let company = company_service::find(&repository()).await.map_err(to_http)?;
     Ok(Json(company))
 }
@@ -63,9 +68,7 @@ pub async fn update(
     Authenticated(_user): Authenticated<JwtUser>,
     Json(request): Json<CompanyRequest>,
 ) -> laravel::Result<Json<Company>> {
-    let company = company_service::update(&repository(), request)
-        .await
-        .map_err(to_http)?;
+    let company = company_service::update(&repository(), request).await.map_err(to_http)?;
     Ok(Json(company))
 }
 
@@ -80,22 +83,20 @@ pub async fn upload_logo(
     Ok(Json(company))
 }
 
-pub async fn delete_logo(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<Company>> {
+pub async fn delete_logo(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<Company>> {
     let company = company_service::delete_logo(&repository(), &storage())
         .await
         .map_err(to_http)?;
     Ok(Json(company))
 }
 
-pub async fn logo(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Response> {
+pub async fn logo(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     let bytes = company_service::logo(&repository(), &storage())
         .await
         .map_err(to_http)?
-        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("Logo not found".into())))?;
+        .ok_or_else(|| {
+            crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("Logo not found".into()))
+        })?;
     Ok(Response::new(bytes)
         .with_header("content-type", "image/png")
         .with_header("cache-control", "no-store")
@@ -113,22 +114,20 @@ pub async fn upload_pdf_logo(
     Ok(Json(company))
 }
 
-pub async fn delete_pdf_logo(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Json<Company>> {
+pub async fn delete_pdf_logo(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Json<Company>> {
     let company = company_service::delete_pdf_logo(&repository(), &storage())
         .await
         .map_err(to_http)?;
     Ok(Json(company))
 }
 
-pub async fn pdf_logo(
-    Authenticated(_user): Authenticated<JwtUser>,
-) -> laravel::Result<Response> {
+pub async fn pdf_logo(Authenticated(_user): Authenticated<JwtUser>) -> laravel::Result<Response> {
     let bytes = company_service::pdf_logo(&repository(), &storage())
         .await
         .map_err(to_http)?
-        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("PDF logo not found".into())))?;
+        .ok_or_else(|| {
+            crate::shared::infrastructure::i18n::http_error(404, CompanyError::NotFound("PDF logo not found".into()))
+        })?;
     Ok(Response::new(bytes)
         .with_header("content-type", "image/png")
         .with_header("cache-control", "no-store")

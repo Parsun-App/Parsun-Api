@@ -232,9 +232,7 @@ impl ReturnRepository for PostgresReturnRepository {
         db::query!("DELETE FROM return_cancelled_allocations WHERE return_id = {id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM returns WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM returns WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -250,13 +248,11 @@ impl ReturnRepository for PostgresReturnRepository {
         Ok(next.unwrap_or(1))
     }
 
-    async fn find_page(
-        &self,
-        filters: &ReturnListFilters,
-    ) -> Result<(Vec<ReturnListProjection>, i64), ReturnError> {
-        let search_pattern = filters.search.as_ref().map(|term| {
-            format!("%{}%", term.trim().to_lowercase())
-        });
+    async fn find_page(&self, filters: &ReturnListFilters) -> Result<(Vec<ReturnListProjection>, i64), ReturnError> {
+        let search_pattern = filters
+            .search
+            .as_ref()
+            .map(|term| format!("%{}%", term.trim().to_lowercase()));
         let from_date = filters.date_from.clone();
         let to_date = filters.date_to.clone();
         let customer_id = filters.customer_id;
@@ -277,7 +273,11 @@ impl ReturnRepository for PostgresReturnRepository {
                                    OR i.customer_name ILIKE $6::text
                                    OR i.customer_rif ILIKE $6::text)))
         ";
-        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         let column = match filters.order_by.as_str() {
             "returnNumber" => "r.return_number",
             "returnType" => "r.return_type",

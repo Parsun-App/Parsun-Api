@@ -45,10 +45,7 @@ where
 
         let mut content = Vec::with_capacity(products_page.content.len());
         for product in &products_page.content {
-            let stock_rows = self
-                .warehouse_repository
-                .find_by_product_id(product.id)
-                .await?;
+            let stock_rows = self.warehouse_repository.find_by_product_id(product.id).await?;
             let stock_by_warehouse: HashMap<Uuid, Stock> = stock_rows
                 .into_iter()
                 .map(|stock| (stock.warehouse_id, stock))

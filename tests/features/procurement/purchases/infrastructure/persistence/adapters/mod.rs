@@ -1,2 +1,2 @@
-mod purchase_repository_adapter;
 mod postgres_purchase_return_repository;
+mod purchase_repository_adapter;

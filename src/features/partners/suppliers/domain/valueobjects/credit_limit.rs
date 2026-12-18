@@ -8,9 +8,7 @@ pub struct CreditLimit(Decimal);
 impl CreditLimit {
     pub fn new(value: Decimal) -> Result<Self, SupplierError> {
         if value < Decimal::from(0i64) {
-            return Err(SupplierError::Validation(
-                "Credit limit must be non-negative".into(),
-            ));
+            return Err(SupplierError::Validation("Credit limit must be non-negative".into()));
         }
         Ok(Self(value))
     }

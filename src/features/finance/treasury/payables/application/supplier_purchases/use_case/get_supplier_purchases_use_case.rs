@@ -1,8 +1,8 @@
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_purchase_debt_response::SupplierPurchaseDebtResponse;
 use crate::features::finance::treasury::payables::infrastructure::persistence::adapters::payables_repository_adapter::PayablesRepositoryAdapter;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::shared::dto::PageResponse;
 
 #[laravel::query]
@@ -18,9 +18,15 @@ pub struct GetSupplierPurchasesQuery {
 pub struct GetSupplierPurchasesUseCase;
 
 impl GetSupplierPurchasesUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, supplier_id: Uuid, query: GetSupplierPurchasesQuery) -> FinanceResult<PageResponse<SupplierPurchaseDebtResponse>> {
+    pub async fn execute(
+        &self,
+        supplier_id: Uuid,
+        query: GetSupplierPurchasesQuery,
+    ) -> FinanceResult<PageResponse<SupplierPurchaseDebtResponse>> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         PayablesRepositoryAdapter::new()

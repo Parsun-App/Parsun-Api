@@ -16,9 +16,13 @@ pub struct ListPriceTypesQuery {
     pub action: Option<String>,
 }
 
-pub struct ListPriceTypesUseCase<R: PriceTypeRepository> { repository: R }
+pub struct ListPriceTypesUseCase<R: PriceTypeRepository> {
+    repository: R,
+}
 impl<R: PriceTypeRepository> ListPriceTypesUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
     pub async fn execute(&self, query: ListPriceTypesQuery) -> Result<PageResponse<PriceTypeResponse>, PriceTypeError> {
         let search = query.search.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
         let page = query.page.unwrap_or(0).max(0);
@@ -26,8 +30,14 @@ impl<R: PriceTypeRepository> ListPriceTypesUseCase<R> {
         let size = if size <= 0 { 10 } else { size.min(1000) };
         let delete_only = query.action.as_deref() == Some("DELETE");
         let order = order_fragment(query.order_by.as_deref(), query.order_dir.as_deref());
-        let (rows, total) = self.repository.find_all_with_filters(search.as_deref(), query.active, delete_only, page, size, order).await?;
-        let content = rows.iter().map(|(pt, deletable)| PriceTypeMapper::to_response(pt, *deletable)).collect();
+        let (rows, total) = self
+            .repository
+            .find_all_with_filters(search.as_deref(), query.active, delete_only, page, size, order)
+            .await?;
+        let content = rows
+            .iter()
+            .map(|(pt, deletable)| PriceTypeMapper::to_response(pt, *deletable))
+            .collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 }

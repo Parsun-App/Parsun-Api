@@ -29,8 +29,6 @@ pub struct Payment {
 
 impl Payment {
     pub fn voucher_url(&self) -> Option<String> {
-        self.voucher_path
-            .as_ref()
-            .map(|path| format!("/api/files/{path}"))
+        self.voucher_path.as_ref().map(|path| format!("/api/files/{path}"))
     }
 }

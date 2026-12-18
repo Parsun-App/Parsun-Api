@@ -38,14 +38,25 @@ pub async fn purchase_pdf(
     Params(id): Params<String>,
 ) -> laravel::Result<Download> {
     let id = Uuid::parse_str(&id).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, PurchaseError::Validation(format!("Invalid purchase id: {id}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            PurchaseError::Validation(format!("Invalid purchase id: {id}")),
+        )
     })?;
     let use_case = GeneratePurchasePdfUseCaseImpl::new(
         purchases_report_config::query_gateway(),
         purchases_report_config::purchase_pdf_generator(),
     );
     let bytes = use_case.execute(id).await.map_err(to_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.purchaseDocument", Some(&id.to_string()), "pdf"), bytes).content_type("application/pdf"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name(
+            "shared.reports.files.purchaseDocument",
+            Some(&id.to_string()),
+            "pdf",
+        ),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn report_pdf(
@@ -66,7 +77,11 @@ pub async fn report_pdf(
     );
     let bytes = use_case.execute(filter).await.map_err(to_http)?;
     let today = laravel::time::today().to_string();
-    let filename = crate::shared::infrastructure::report::messages::file_name("shared.reports.files.purchasesReport", Some(&today), "pdf");
+    let filename = crate::shared::infrastructure::report::messages::file_name(
+        "shared.reports.files.purchasesReport",
+        Some(&today),
+        "pdf",
+    );
     Ok(Download::new(filename, bytes).content_type("application/pdf"))
 }
 

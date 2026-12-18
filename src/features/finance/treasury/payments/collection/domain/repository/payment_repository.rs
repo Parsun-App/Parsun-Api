@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::FinanceResult;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
+use crate::features::finance::treasury::shared::error::FinanceResult;
 
 #[allow(async_fn_in_trait)]
 pub trait PaymentRepository {

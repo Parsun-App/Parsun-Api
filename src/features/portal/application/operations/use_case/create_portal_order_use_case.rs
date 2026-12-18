@@ -1,13 +1,13 @@
 use uuid::Uuid;
 
 use super::line_support::{build_order_lines, current_year, validate_notes};
+use crate::features::portal::application::domain::entity::Order;
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::CreatePortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
-use crate::features::portal::application::domain::entity::Order;
-use crate::features::portal::application::domain::repository::*;
-use crate::features::portal::application::domain::services::notification_service::NotificationService;
 
 pub struct CreatePortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -18,7 +18,11 @@ impl<R: PortalRepository> CreatePortalOrderUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, request: CreatePortalOrderRequest) -> Result<OrderDetailResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: CreatePortalOrderRequest,
+    ) -> Result<OrderDetailResponse, PortalError> {
         validate_notes(request.notes.as_deref())?;
         let raw_lines = request
             .lines
@@ -32,10 +36,10 @@ impl<R: PortalRepository> CreatePortalOrderUseCase<R> {
             .find_customer_auth_by_id(customer_id)
             .await?
             .ok_or_else(|| PortalError::Validation(format!("Customer not found: {customer_id}")))?;
-        let subtotal = lines
-            .iter()
-            .map(|line| line.line_total.clone())
-            .fold(crate::features::portal::application::operations::use_case::line_support::zero(), |acc, value| acc + value);
+        let subtotal = lines.iter().map(|line| line.line_total.clone()).fold(
+            crate::features::portal::application::operations::use_case::line_support::zero(),
+            |acc, value| acc + value,
+        );
         let year = current_year();
         let sequence = self.repository.next_order_number(year).await?;
         let order = Order {

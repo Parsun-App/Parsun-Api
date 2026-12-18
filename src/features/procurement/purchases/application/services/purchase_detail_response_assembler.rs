@@ -20,10 +20,7 @@ impl<W: PurchaseWarehouseGateway, P: PurchasePaymentQuery> PurchaseDetailRespons
         Self { warehouses, payments }
     }
 
-    pub async fn to_detail_response(
-        &self,
-        purchase: &Purchase,
-    ) -> Result<PurchaseDetailResponse, PurchaseError> {
+    pub async fn to_detail_response(&self, purchase: &Purchase) -> Result<PurchaseDetailResponse, PurchaseError> {
         self.to_detail_response_with_returns(purchase, HashMap::new()).await
     }
 

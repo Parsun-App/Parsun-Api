@@ -2,12 +2,12 @@ use uuid::Uuid;
 
 use super::get_portal_order_use_case::GetPortalOrderUseCase;
 use super::line_support::{build_order_lines, validate_notes, zero};
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::UpdatePortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
 
 pub struct UpdatePortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -18,7 +18,12 @@ impl<R: PortalRepository> UpdatePortalOrderUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, id: Uuid, request: UpdatePortalOrderRequest) -> Result<OrderDetailResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        request: UpdatePortalOrderRequest,
+    ) -> Result<OrderDetailResponse, PortalError> {
         let get_order = GetPortalOrderUseCase::new(&self.repository);
         let mut order = get_order.find_owned(customer_id, id).await?;
         if order.status != "DRAFT" && order.status != "CUSTOMER_DRAFT" {

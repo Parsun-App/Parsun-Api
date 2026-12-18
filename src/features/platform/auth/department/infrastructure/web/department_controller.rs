@@ -19,11 +19,16 @@ fn to_http(error: AccessError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, AccessError::Validation(format!("Invalid department id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            AccessError::Validation(format!("Invalid department id: {raw}")),
+        )
     })
 }
 
-fn repository() -> PostgresAccessRepository { PostgresAccessRepository::new() }
+fn repository() -> PostgresAccessRepository {
+    PostgresAccessRepository::new()
+}
 
 pub async fn list(
     Authenticated(user): Authenticated<JwtUser>,

@@ -1,8 +1,8 @@
-use crate::shared::infrastructure::numeric::decimal_json;
 use crate::features::partners::customers::balance::application::dto::response::balance_transaction_response::BalanceTransactionResponse;
 use crate::features::partners::customers::balance::application::dto::response::customer_balance_response::CustomerBalanceResponse;
 use crate::features::partners::customers::balance::domain::entity::balance_transaction::BalanceTransaction;
 use crate::features::partners::customers::balance::domain::entity::customer_balance::CustomerBalance;
+use crate::shared::infrastructure::numeric::decimal_json;
 use uuid::Uuid;
 
 pub struct BalanceMapper;

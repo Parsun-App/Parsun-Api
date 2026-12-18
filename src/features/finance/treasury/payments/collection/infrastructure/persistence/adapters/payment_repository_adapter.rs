@@ -2,10 +2,10 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_source::PaymentSource;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 const SELECT_COLUMNS: &str = "id, payment_number, customer_id, amount, payment_method_id, source,
     reference_number, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, status,
@@ -81,7 +81,9 @@ pub struct InvoiceSnapshot {
 pub struct PaymentRepositoryAdapter;
 
 impl PaymentRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn save(&self, payment: &Payment) -> FinanceResult<Payment> {
         let sql = format!(
@@ -153,7 +155,9 @@ impl PaymentRepositoryAdapter {
 
     pub async fn count_by_payment_method(&self, id: Uuid) -> FinanceResult<i64> {
         let count: i64 = db::default_connection()?
-            .query(AssertSqlSafe("SELECT COUNT(*) FROM payments WHERE payment_method_id = $1".to_string()))
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM payments WHERE payment_method_id = $1".to_string(),
+            ))
             .bind(id)
             .scalar::<i64>()
             .await?
@@ -164,7 +168,8 @@ impl PaymentRepositoryAdapter {
     pub async fn get_refundable_amount(&self, customer_id: Uuid) -> FinanceResult<Decimal> {
         let value: Option<Decimal> = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE customer_id = $1 AND status = 'APPLIED'".to_string(),
+                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE customer_id = $1 AND status = 'APPLIED'"
+                    .to_string(),
             ))
             .bind(customer_id)
             .scalar::<Decimal>()
@@ -175,7 +180,8 @@ impl PaymentRepositoryAdapter {
     pub async fn get_next_sequence_for_year(&self, year: i32) -> FinanceResult<i32> {
         let count: i64 = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COUNT(*) FROM payments WHERE payment_date BETWEEN CAST($1 AS date) AND CAST($2 AS date)".to_string(),
+                "SELECT COUNT(*) FROM payments WHERE payment_date BETWEEN CAST($1 AS date) AND CAST($2 AS date)"
+                    .to_string(),
             ))
             .bind(format!("{year}-01-01"))
             .bind(format!("{year}-12-31"))
@@ -187,7 +193,9 @@ impl PaymentRepositoryAdapter {
 
     pub async fn customer_exists(&self, customer_id: Uuid) -> FinanceResult<bool> {
         let count: i64 = db::default_connection()?
-            .query(AssertSqlSafe("SELECT COUNT(*) FROM customers WHERE id = $1".to_string()))
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM customers WHERE id = $1".to_string(),
+            ))
             .bind(customer_id)
             .scalar::<i64>()
             .await?
@@ -232,7 +240,10 @@ impl PaymentRepositoryAdapter {
             "paymentDate" => "payment_date",
             _ => "created_at",
         };
-        let direction = if order_dir.as_deref().is_some_and(|value| value.eq_ignore_ascii_case("desc")) {
+        let direction = if order_dir
+            .as_deref()
+            .is_some_and(|value| value.eq_ignore_ascii_case("desc"))
+        {
             "DESC"
         } else {
             "ASC"
@@ -281,7 +292,8 @@ impl PaymentRepositoryAdapter {
                     (i.subtotal - COALESCE(i.returned_total, 0)
                      - COALESCE((SELECT SUM(amount) FROM credit_notes WHERE invoice_id = i.id), 0)
                      + COALESCE((SELECT SUM(amount) FROM debit_notes WHERE invoice_id = i.id), 0)) AS total
-                 FROM invoices i WHERE i.id = $1".to_string(),
+                 FROM invoices i WHERE i.id = $1"
+                    .to_string(),
             ))
             .bind(invoice_id)
             .select_one_as()
@@ -310,7 +322,8 @@ impl PaymentRepositoryAdapter {
                      + COALESCE((SELECT SUM(amount) FROM debit_notes WHERE invoice_id = i.id), 0)) AS total
                  FROM invoices i
                  WHERE i.customer_id = $1 AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
-                 ORDER BY i.created_at DESC".to_string(),
+                 ORDER BY i.created_at DESC"
+                    .to_string(),
             ))
             .bind(customer_id)
             .select_as()
@@ -344,7 +357,8 @@ impl PaymentRepositoryAdapter {
                     COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                         JOIN payments p ON p.id = a.payment_id
                         WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) AS paid
-                 FROM invoices i WHERE i.id = $1".to_string(),
+                 FROM invoices i WHERE i.id = $1"
+                    .to_string(),
             ))
             .bind(invoice_id)
             .select_one_as()
@@ -355,7 +369,8 @@ impl PaymentRepositoryAdapter {
         if matches!(row.status.as_str(), "DRAFT" | "CANCELLED" | "FULLY_RETURNED") {
             return Ok(());
         }
-        let effective_total = row.subtotal - row.returned_total.unwrap_or_else(|| Decimal::from(0)) - row.credit + row.debit;
+        let effective_total =
+            row.subtotal - row.returned_total.unwrap_or_else(|| Decimal::from(0)) - row.credit + row.debit;
         let balance = effective_total.clone() - row.paid;
         let new_status = if balance <= Decimal::from(0) {
             "PAID"
@@ -437,7 +452,8 @@ impl PaymentRepositoryAdapter {
             .query(AssertSqlSafe(
                 "INSERT INTO balance_transactions (id, customer_id, type, amount, reference_type, reference_id,
                     number, reference_number, created_by, created_at)
-                 VALUES ($1, $2, 'INVOICES', $3, 'INVOICES', $4, $5, NULL, $6, CURRENT_TIMESTAMP)".to_string(),
+                 VALUES ($1, $2, 'INVOICES', $3, 'INVOICES', $4, $5, NULL, $6, CURRENT_TIMESTAMP)"
+                    .to_string(),
             ))
             .bind(tx_id)
             .bind(customer_id)

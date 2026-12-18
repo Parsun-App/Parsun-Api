@@ -8,7 +8,10 @@ pub struct NotificationPreferences {
 
 impl NotificationPreferences {
     pub fn defaults() -> Self {
-        Self { enabled: true, modules: HashMap::new() }
+        Self {
+            enabled: true,
+            modules: HashMap::new(),
+        }
     }
 
     pub fn module_enabled(&self, module: &str) -> bool {
@@ -18,6 +21,9 @@ impl NotificationPreferences {
     pub fn with(&self, master_enabled: bool, updated: HashMap<String, bool>) -> Self {
         let mut modules = self.modules.clone();
         modules.extend(updated);
-        Self { enabled: master_enabled, modules }
+        Self {
+            enabled: master_enabled,
+            modules,
+        }
     }
 }

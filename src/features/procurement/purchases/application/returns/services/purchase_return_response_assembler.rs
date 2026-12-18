@@ -21,10 +21,7 @@ impl<P: PurchaseReturnProjectionQueryGateway> PurchaseReturnResponseAssembler<P>
         &self,
         purchase_return: &PurchaseReturn,
     ) -> Result<PurchaseReturnResponse, PurchaseReturnError> {
-        let purchase = self
-            .projections
-            .find_purchase(purchase_return.purchase_id())
-            .await?;
+        let purchase = self.projections.find_purchase(purchase_return.purchase_id()).await?;
         let mut warehouse_ids: Vec<Uuid> = purchase_return
             .lines()
             .iter()
@@ -34,11 +31,7 @@ impl<P: PurchaseReturnProjectionQueryGateway> PurchaseReturnResponseAssembler<P>
         warehouse_ids.dedup();
         let mut warehouse_names: HashMap<Uuid, String> = HashMap::new();
         for id in warehouse_ids {
-            let name = self
-                .projections
-                .find_warehouse_name(id)
-                .await?
-                .unwrap_or_default();
+            let name = self.projections.find_warehouse_name(id).await?.unwrap_or_default();
             warehouse_names.insert(id, name);
         }
         Ok(PurchaseReturnMapper::to_response(
@@ -53,10 +46,7 @@ impl<P: PurchaseReturnProjectionQueryGateway> PurchaseReturnResponseAssembler<P>
         purchase_return: &PurchaseReturn,
         line_count: i64,
     ) -> Result<PurchaseReturnListResponse, PurchaseReturnError> {
-        let purchase = self
-            .projections
-            .find_purchase(purchase_return.purchase_id())
-            .await?;
+        let purchase = self.projections.find_purchase(purchase_return.purchase_id()).await?;
         Ok(PurchaseReturnMapper::to_list_response(
             purchase_return,
             purchase.as_ref(),

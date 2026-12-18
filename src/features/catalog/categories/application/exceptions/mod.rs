@@ -15,5 +15,7 @@ pub enum CategoryError {
 }
 
 impl From<laravel::Error> for CategoryError {
-    fn from(value: laravel::Error) -> Self { Self::Infrastructure(value.to_string()) }
+    fn from(value: laravel::Error) -> Self {
+        Self::Infrastructure(value.to_string())
+    }
 }

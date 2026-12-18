@@ -18,7 +18,9 @@ struct UnitSettingRow {
 pub struct PostgresCompanyUnitSettingsRepository;
 
 impl PostgresCompanyUnitSettingsRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl CompanyUnitSettingsRepository for PostgresCompanyUnitSettingsRepository {
@@ -50,11 +52,9 @@ impl CompanyUnitSettingsRepository for PostgresCompanyUnitSettingsRepository {
 
     async fn save(&self, settings: &CompanyUnitSettings) -> laravel::Result<()> {
         let company_id = settings.company_id;
-        db::query!(
-            "DELETE FROM company_unit_settings WHERE company_id = {company_id}"
-        )
-        .delete()
-        .await?;
+        db::query!("DELETE FROM company_unit_settings WHERE company_id = {company_id}")
+            .delete()
+            .await?;
         let mut units = settings.enabled_units.clone();
         units.sort_by_key(|unit| unit.ordinal());
         for unit in units {

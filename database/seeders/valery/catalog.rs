@@ -98,11 +98,7 @@ fn base_unit(code: &str) -> String {
     if value.starts_with("MONET") {
         return "KG".to_owned();
     }
-    if value.starts_with("ANCLA")
-        || value.starts_with("ESTOPA")
-        || value == "EST-001"
-        || value == "CLAVO008"
-    {
+    if value.starts_with("ANCLA") || value.starts_with("ESTOPA") || value == "EST-001" || value == "CLAVO008" {
         return "KG".to_owned();
     }
     "UNIT".to_owned()
@@ -213,12 +209,11 @@ pub async fn valery_catalog() -> laravel::Result<()> {
 #[seeder]
 pub async fn valery_products() -> laravel::Result<()> {
     let created = timestamp(TS_2026_01_01_08);
-    let category_codes: std::collections::HashSet<String> =
-        load(include_bytes!("categories.csv.gz"))
-            .iter()
-            .map(|row| text(row, 0).to_owned())
-            .filter(|code| !code.is_empty())
-            .collect();
+    let category_codes: std::collections::HashSet<String> = load(include_bytes!("categories.csv.gz"))
+        .iter()
+        .map(|row| text(row, 0).to_owned())
+        .filter(|code| !code.is_empty())
+        .collect();
     let generic = seed_id("valery.category.00");
     let rows = load(include_bytes!("products.csv.gz"));
     let products: Vec<ProductRow> = rows
@@ -240,7 +235,11 @@ pub async fn valery_products() -> laravel::Result<()> {
                 id: seed_id(&format!("valery.product.{code}")),
                 code: code.clone(),
                 name,
-                description: if description.is_empty() { None } else { Some(description) },
+                description: if description.is_empty() {
+                    None
+                } else {
+                    Some(description)
+                },
                 category_id,
                 composite: text(row, 1).eq_ignore_ascii_case("C"),
                 base_unit: base_unit(&code),
@@ -265,12 +264,11 @@ pub async fn valery_products() -> laravel::Result<()> {
 
 #[seeder]
 pub async fn valery_prices() -> laravel::Result<()> {
-    let product_codes: std::collections::HashSet<String> =
-        load(include_bytes!("products.csv.gz"))
-            .iter()
-            .map(|row| trim(text(row, 0), 50))
-            .filter(|code| !code.is_empty())
-            .collect();
+    let product_codes: std::collections::HashSet<String> = load(include_bytes!("products.csv.gz"))
+        .iter()
+        .map(|row| trim(text(row, 0), 50))
+        .filter(|code| !code.is_empty())
+        .collect();
     let rows = load(include_bytes!("prices.csv.gz"));
     let mut prices: Vec<ProductPriceRow> = Vec::new();
     for row in &rows {
@@ -311,18 +309,16 @@ pub async fn valery_prices() -> laravel::Result<()> {
 #[seeder]
 pub async fn valery_stock() -> laravel::Result<()> {
     let created = timestamp(TS_2025_12_31_23);
-    let product_codes: std::collections::HashSet<String> =
-        load(include_bytes!("products.csv.gz"))
-            .iter()
-            .map(|row| trim(text(row, 0), 50))
-            .filter(|code| !code.is_empty())
-            .collect();
-    let warehouse_codes: std::collections::HashSet<String> =
-        load(include_bytes!("warehouses.csv.gz"))
-            .iter()
-            .map(|row| trim(text(row, 0), 50))
-            .filter(|code| !code.is_empty())
-            .collect();
+    let product_codes: std::collections::HashSet<String> = load(include_bytes!("products.csv.gz"))
+        .iter()
+        .map(|row| trim(text(row, 0), 50))
+        .filter(|code| !code.is_empty())
+        .collect();
+    let warehouse_codes: std::collections::HashSet<String> = load(include_bytes!("warehouses.csv.gz"))
+        .iter()
+        .map(|row| trim(text(row, 0), 50))
+        .filter(|code| !code.is_empty())
+        .collect();
     let rows = load(include_bytes!("stock.csv.gz"));
     let mut stocks = Vec::new();
     let mut movements = Vec::new();

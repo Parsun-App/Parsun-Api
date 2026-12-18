@@ -13,15 +13,15 @@ pub struct RoutePermission {
 
 impl RoutePermission {
     pub const fn new(method: &'static str, path: &'static str, permission: Option<&'static str>) -> Self {
-        Self { method, path, permission }
+        Self {
+            method,
+            path,
+            permission,
+        }
     }
 }
 
-pub async fn enforce(
-    routes: &[RoutePermission],
-    request: Request,
-    next: Next,
-) -> laravel::Result<Response> {
+pub async fn enforce(routes: &[RoutePermission], request: Request, next: Next) -> laravel::Result<Response> {
     let method = request.method().as_str();
     if method == "OPTIONS" {
         return Ok(next.run(request).await);
@@ -52,22 +52,14 @@ pub async fn enforce(
     Ok(next.run(request).await)
 }
 
-fn required_permission(
-    routes: &[RoutePermission],
-    method: &str,
-    path: &str,
-) -> Option<Option<&'static str>> {
+fn required_permission(routes: &[RoutePermission], method: &str, path: &str) -> Option<Option<&'static str>> {
     let segments: Vec<&str> = path.split('/').filter(|segment| !segment.is_empty()).collect();
     let mut best: Option<(usize, Option<&'static str>)> = None;
     for route in routes {
         if route.method != method {
             continue;
         }
-        let pattern_segments: Vec<&str> = route
-            .path
-            .split('/')
-            .filter(|segment| !segment.is_empty())
-            .collect();
+        let pattern_segments: Vec<&str> = route.path.split('/').filter(|segment| !segment.is_empty()).collect();
         if pattern_segments.len() != segments.len() {
             continue;
         }
@@ -78,10 +70,7 @@ fn required_permission(
         if !matches {
             continue;
         }
-        let specificity = pattern_segments
-            .iter()
-            .filter(|pattern| **pattern != "*")
-            .count();
+        let specificity = pattern_segments.iter().filter(|pattern| **pattern != "*").count();
         if best.is_none_or(|(current, _)| specificity > current) {
             best = Some((specificity, route.permission));
         }

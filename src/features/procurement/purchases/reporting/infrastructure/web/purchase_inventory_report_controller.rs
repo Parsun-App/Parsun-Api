@@ -56,8 +56,10 @@ pub async fn excel(
         Some(&today),
         "xlsx",
     );
-    Ok(Download::new(filename, bytes)
-        .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(
+        Download::new(filename, bytes)
+            .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    )
 }
 
 pub fn protected_routes(route: &mut Router) {

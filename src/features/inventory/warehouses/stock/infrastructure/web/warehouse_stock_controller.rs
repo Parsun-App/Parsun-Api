@@ -44,7 +44,10 @@ pub(crate) fn to_http(error: StockError) -> laravel::Error {
 
 pub(crate) fn parse_uuid(raw: String, field: &str) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid {field} id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            StockError::Validation(format!("Invalid {field} id: {raw}")),
+        )
     })
 }
 
@@ -54,7 +57,10 @@ pub async fn get_stock(
     Query(query): Query<WarehouseStockQuery>,
 ) -> laravel::Result<Json<PageResponse<WarehouseStockResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
-    let use_case = GetWarehouseStockUseCase::new(PostgresWarehouseRepository::new(), PostgresWarehouseStockRepository::new());
+    let use_case = GetWarehouseStockUseCase::new(
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+    );
     let response = use_case
         .execute(warehouse_id, query.page.unwrap_or(0), query.size.unwrap_or(20))
         .await

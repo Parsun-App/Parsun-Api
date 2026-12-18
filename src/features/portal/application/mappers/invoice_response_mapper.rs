@@ -1,9 +1,8 @@
+use crate::features::portal::application::domain::entity::Invoice;
 use crate::features::portal::application::dto::response::{
-    InvoiceDetailResponse, InvoiceLineDetailResponse, InvoiceWarehouseStockDetail,
-    WarehouseAllocationResponse,
+    InvoiceDetailResponse, InvoiceLineDetailResponse, InvoiceWarehouseStockDetail, WarehouseAllocationResponse,
 };
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::entity::Invoice;
 
 pub struct InvoiceResponseMapper;
 

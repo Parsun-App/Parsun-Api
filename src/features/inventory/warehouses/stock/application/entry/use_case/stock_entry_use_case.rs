@@ -7,26 +7,44 @@ use crate::features::inventory::warehouses::management::domain::repository::ware
 use crate::features::inventory::warehouses::stock::application::entry::request::stock_entry_request::StockEntryRequest;
 use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
 use crate::features::inventory::warehouses::stock::application::movements::response::stock_movement_response::StockMovementResponse;
-use crate::features::inventory::warehouses::stock::application::ports::out::stock_catalog_gateway::{CatalogProduct, StockCatalogGateway};
+use crate::features::inventory::warehouses::stock::application::ports::out::stock_catalog_gateway::{
+    CatalogProduct, StockCatalogGateway,
+};
 use crate::features::inventory::warehouses::stock::domain::entity::stock_movement::StockMovement;
 use crate::features::inventory::warehouses::stock::domain::repository::stock_movement_repository::StockMovementRepository;
 use crate::features::inventory::warehouses::stock::domain::repository::warehouse_stock_repository::WarehouseStockRepository;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::reference_type::ReferenceType;
 
-pub struct StockEntryUseCase<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> {
+pub struct StockEntryUseCase<
+    W: WarehouseRepository,
+    S: WarehouseStockRepository,
+    M: StockMovementRepository,
+    C: StockCatalogGateway,
+> {
     warehouses: W,
     stocks: S,
     movements: M,
     catalog: C,
 }
 
-impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> StockEntryUseCase<W, S, M, C> {
+impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway>
+    StockEntryUseCase<W, S, M, C>
+{
     pub fn new(warehouses: W, stocks: S, movements: M, catalog: C) -> Self {
-        Self { warehouses, stocks, movements, catalog }
+        Self {
+            warehouses,
+            stocks,
+            movements,
+            catalog,
+        }
     }
 
-    pub async fn execute(&self, warehouse_id: Uuid, request: StockEntryRequest) -> Result<Vec<StockMovementResponse>, StockError> {
+    pub async fn execute(
+        &self,
+        warehouse_id: Uuid,
+        request: StockEntryRequest,
+    ) -> Result<Vec<StockMovementResponse>, StockError> {
         let warehouse = self
             .warehouses
             .find_by_id(warehouse_id)
@@ -43,7 +61,9 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
         let mut items = Vec::new();
         for raw in raw_items {
             let product_id = parse_uuid(raw.product_id, "Product ID is required", "product")?;
-            let quantity = raw.quantity.ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
+            let quantity = raw
+                .quantity
+                .ok_or_else(|| StockError::Validation("Quantity is required".into()))?;
             if quantity <= Decimal::from(0_i64) {
                 return Err(StockError::Validation("Quantity must be at least 0.0001".into()));
             }

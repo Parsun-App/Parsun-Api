@@ -2,9 +2,9 @@ use uuid::Uuid;
 
 use crate::features::platform::notifications::application::dto::response::notification_responses::NotificationResponse;
 use crate::features::platform::notifications::application::exceptions::NotificationError;
-use crate::shared::infrastructure::i18n::notification::translate_notification;
 use crate::features::platform::notifications::domain::entity::notification::Notification;
 use crate::features::platform::notifications::domain::repository::notification_repository::NotificationRepository;
+use crate::shared::infrastructure::i18n::notification::translate_notification;
 
 pub async fn list_by_user<R: NotificationRepository>(
     repository: &R,
@@ -13,10 +13,7 @@ pub async fn list_by_user<R: NotificationRepository>(
     Ok(repository.find_by_user_id(user_id).await?)
 }
 
-pub async fn count_unread<R: NotificationRepository>(
-    repository: &R,
-    user_id: Uuid,
-) -> Result<i64, NotificationError> {
+pub async fn count_unread<R: NotificationRepository>(repository: &R, user_id: Uuid) -> Result<i64, NotificationError> {
     Ok(repository.count_unread_by_user_id(user_id).await?)
 }
 

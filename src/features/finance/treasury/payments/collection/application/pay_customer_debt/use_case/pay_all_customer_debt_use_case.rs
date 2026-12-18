@@ -114,7 +114,9 @@ pub async fn apply_planned_payments(
         let saved = repository.save(&payment).await?;
         let allocation = PaymentAllocation::create(saved.id, plan.invoice_id, plan.amount.clone(), now)?;
         allocations.save(&allocation).await?;
-        *paid_by_invoice.entry(plan.invoice_id).or_insert_with(|| Decimal::from(0)) += plan.amount.clone();
+        *paid_by_invoice
+            .entry(plan.invoice_id)
+            .or_insert_with(|| Decimal::from(0)) += plan.amount.clone();
         allocated = allocated + plan.amount;
     }
     Ok(allocated)
@@ -160,15 +162,25 @@ pub async fn update_invoice_statuses(
 pub struct PayAllCustomerDebtUseCase;
 
 impl PayAllCustomerDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, customer_id: Uuid, request: PayCustomerDebtRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResultResponse> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: PayCustomerDebtRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResultResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let allocations = PaymentAllocationRepositoryAdapter::new();
         let (remaining_balances, allocated_by_invoice) =
             load_remaining_balances(&repository, &allocations, customer_id).await?;
         if remaining_balances.is_empty() {
-            return Err(FinanceError::Validation(format!("Customer has no unpaid invoices: {customer_id}")));
+            return Err(FinanceError::Validation(format!(
+                "Customer has no unpaid invoices: {customer_id}"
+            )));
         }
         let total_amount: Decimal = remaining_balances
             .iter()
@@ -186,17 +198,27 @@ impl PayAllCustomerDebtUseCase {
         }
         let payment_amount = total_amount.clone() - balance_used.clone();
         if payment_amount <= Decimal::from(0) && balance_used <= Decimal::from(0) {
-            return Err(FinanceError::Validation("Payment amount must be greater than zero".into()));
+            return Err(FinanceError::Validation(
+                "Payment amount must be greater than zero".into(),
+            ));
         }
         if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
         }
-        let payment_date = request.payment_date.ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let payment_date = request
+            .payment_date
+            .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
         if balance_used > Decimal::from(0) {
             repository
-                .consume_customer_balance(customer_id, balance_used.clone(), None, Some("Pago total de deuda".to_owned()), Some(user_id))
+                .consume_customer_balance(
+                    customer_id,
+                    balance_used.clone(),
+                    None,
+                    Some("Pago total de deuda".to_owned()),
+                    Some(user_id),
+                )
                 .await?;
         }
         let mut paid_by_invoice = HashMap::new();
@@ -234,9 +256,17 @@ impl PayAllCustomerDebtUseCase {
         )
         .await?;
         if cash_allocated != payment_amount || balance_allocated != balance_used {
-            return Err(FinanceError::Conflict("Payment could not be fully allocated to invoices".into()));
+            return Err(FinanceError::Conflict(
+                "Payment could not be fully allocated to invoices".into(),
+            ));
         }
-        update_invoice_statuses(&repository, &remaining_balances, &allocated_by_invoice, &paid_by_invoice).await?;
+        update_invoice_statuses(
+            &repository,
+            &remaining_balances,
+            &allocated_by_invoice,
+            &paid_by_invoice,
+        )
+        .await?;
         Ok(PaymentResultResponse {
             id: None,
             status: "APPLIED".to_owned(),

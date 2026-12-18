@@ -27,28 +27,23 @@ pub async fn get_invoice_pdf(
     Params(id): Params<String>,
 ) -> laravel::Result<Download> {
     let id = parse_id(id)?;
-    let use_case = GenerateInvoicePdfUseCaseImpl::new(
-        config::query_gateway(),
-        config::invoice_pdf_generator(),
-    );
+    let use_case = GenerateInvoicePdfUseCaseImpl::new(config::query_gateway(), config::invoice_pdf_generator());
     let bytes = use_case
         .execute(id)
         .await?
-        .ok_or_else(|| {
-            crate::shared::infrastructure::i18n::http_error(404, InvoiceError::NotFound(id))
-        })?;
-    Ok(Download::new(file_name("shared.reports.files.invoiceDocument", Some(&id.to_string()), "pdf"), bytes)
-        .content_type("application/pdf"))
+        .ok_or_else(|| crate::shared::infrastructure::i18n::http_error(404, InvoiceError::NotFound(id)))?;
+    Ok(Download::new(
+        file_name("shared.reports.files.invoiceDocument", Some(&id.to_string()), "pdf"),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn get_invoices_report_pdf(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<InvoicesReportPdfQuery>,
 ) -> laravel::Result<Download> {
-    let use_case = GenerateInvoicesReportPdfUseCaseImpl::new(
-        config::query_gateway(),
-        config::invoice_pdf_generator(),
-    );
+    let use_case = GenerateInvoicesReportPdfUseCaseImpl::new(config::query_gateway(), config::invoice_pdf_generator());
     let bytes = use_case.execute(query.into()).await?;
     Ok(Download::new(
         file_name(

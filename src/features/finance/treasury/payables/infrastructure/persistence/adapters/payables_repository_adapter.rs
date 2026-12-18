@@ -2,13 +2,13 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payables::application::customer_debt::use_case::supplier_debt_action::SupplierDebtAction;
 use crate::features::finance::treasury::payables::application::dto::response::payable_payment_history_response::PayablePaymentHistoryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::payables_summary_response::PayablesSummaryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_list_response::SupplierDebtListResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_summary_response::SupplierDebtSummaryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_purchase_debt_response::SupplierPurchaseDebtResponse;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::shared::utils::current_timestamp;
 use crate::shared::dto::PageResponse;
 
@@ -34,7 +34,9 @@ fn to_f64(value: &Decimal) -> f64 {
 pub struct PayablesRepositoryAdapter;
 
 impl PayablesRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn find_summary(&self) -> FinanceResult<PayablesSummaryResponse> {
         let connection = db::default_connection()?;
@@ -98,10 +100,7 @@ impl PayablesRepositoryAdapter {
         Ok(PageResponse::new(content, total, size, page))
     }
 
-    pub async fn find_suppliers_with_debt_report(
-        &self,
-        limit: i64,
-    ) -> FinanceResult<Vec<SupplierDebtListResponse>> {
+    pub async fn find_suppliers_with_debt_report(&self, limit: i64) -> FinanceResult<Vec<SupplierDebtListResponse>> {
         let (content, _) = self
             .query_suppliers_with_debt(None, 0, limit, None, None, false)
             .await?;
@@ -295,9 +294,7 @@ impl PayablesRepositoryAdapter {
             where_sql.push_str(
                 " AND p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')",
             );
-            where_sql.push_str(
-                " AND (p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0",
-            );
+            where_sql.push_str(" AND (p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0");
         }
         where_sql.push_str(" AND ($2::text IS NULL OR p.status = $2)");
         where_sql.push_str(" AND ($3::text IS NULL OR p.purchase_number ILIKE $3)");
@@ -396,7 +393,8 @@ impl PayablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PayablePaymentHistoryResponse>> {
-        self.find_payments(Some(supplier_id), purchase_id, None, page, size).await
+        self.find_payments(Some(supplier_id), purchase_id, None, page, size)
+            .await
     }
 
     async fn find_payments(

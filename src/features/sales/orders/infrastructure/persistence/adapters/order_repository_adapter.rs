@@ -184,16 +184,16 @@ impl OrderRepository for OrderRepositoryAdapter {
             line.set_warehouse_stocks(
                 stock_rows
                     .into_iter()
-                    .map(|stock| {
-                        crate::features::sales::orders::domain::entity::order_line::WarehouseStockItem {
+                    .map(
+                        |stock| crate::features::sales::orders::domain::entity::order_line::WarehouseStockItem {
                             warehouse_id: stock.warehouse_id,
                             warehouse_code: stock.warehouse_code,
                             warehouse_name: stock.warehouse_name,
                             quantity: stock.quantity,
                             reserved: stock.reserved,
                             available: stock.available,
-                        }
-                    })
+                        },
+                    )
                     .collect(),
             );
             lines.push(line);
@@ -355,9 +355,7 @@ impl OrderRepository for OrderRepositoryAdapter {
         db::query!("DELETE FROM invoice_order_links WHERE order_id = {id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM orders WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM orders WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -373,10 +371,7 @@ impl OrderRepository for OrderRepositoryAdapter {
         Ok(next.unwrap_or(1))
     }
 
-    async fn find_page(
-        &self,
-        filters: &OrderListFilters,
-    ) -> Result<(Vec<OrderListProjection>, i64), OrderError> {
+    async fn find_page(&self, filters: &OrderListFilters) -> Result<(Vec<OrderListProjection>, i64), OrderError> {
         let search_pattern = filters.search.as_ref().map(|term| {
             let trimmed = term.trim().to_lowercase();
             format!("%{}%", trimmed)
@@ -478,7 +473,11 @@ impl OrderRepository for OrderRepositoryAdapter {
 }
 
 fn order_fragment(order_by: &str, order_dir: &str) -> String {
-    let direction = if order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+    let direction = if order_dir.eq_ignore_ascii_case("desc") {
+        "DESC"
+    } else {
+        "ASC"
+    };
     let column = match order_by {
         "orderNumber" => "o.order_number",
         "customerName" => "o.customer_name",

@@ -18,7 +18,11 @@ pub async fn get_stock_pdf(
     let query = params.to_query().map_err(to_http)?;
     let use_case = GenerateStockPdfUseCase::new(StockReportRepositoryAdapter::new(), StockPdfGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.stockReport", None, "pdf"), bytes).content_type("application/pdf"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name("shared.reports.files.stockReport", None, "pdf"),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn get_stock_excel(
@@ -28,7 +32,11 @@ pub async fn get_stock_excel(
     let query = params.to_query().map_err(to_http)?;
     let use_case = GenerateStockExcelUseCase::new(StockReportRepositoryAdapter::new(), StockExcelGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.stockReport", None, "xlsx"), bytes).content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name("shared.reports.files.stockReport", None, "xlsx"),
+        bytes,
+    )
+    .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 }
 
 pub fn protected_routes(route: &mut Router) {

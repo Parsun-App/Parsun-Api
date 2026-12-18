@@ -8,7 +8,9 @@ pub struct ListPortalPaymentMethodsUseCase<R: PortalRepository> {
 }
 
 impl<R: PortalRepository> ListPortalPaymentMethodsUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
 
     pub async fn execute(&self) -> Result<Vec<PaymentMethodResponse>, PortalError> {
         let methods = self.repository.list_payment_methods().await?;

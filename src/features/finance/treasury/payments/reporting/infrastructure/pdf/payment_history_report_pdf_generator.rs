@@ -48,52 +48,126 @@ impl PaymentHistoryReportPdfGenerator {
         .await
         .map_err(|error| crate::features::finance::treasury::shared::error::FinanceError::Infrastructure(error.to_string()))?;
         let columns = vec![
-            Column::new(messages::text("finance.treasury.payments.reports.paymentNo"), 2.5, Align::Center),
-            Column::new(messages::text("finance.treasury.payments.reports.customerLabel"), 4.0, Align::Left),
-            Column::new(messages::text("finance.treasury.payments.reports.type"), 2.0, Align::Center),
-            Column::new(messages::text("finance.treasury.payments.reports.method"), 2.0, Align::Center),
-            Column::new(messages::text("finance.treasury.payments.reports.amount"), 2.5, Align::Right),
-            Column::new(messages::text("finance.treasury.payments.reports.dateLabel"), 3.0, Align::Center),
-            Column::new(messages::text("finance.treasury.payments.reports.status"), 2.0, Align::Center),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.paymentNo"),
+                2.5,
+                Align::Center,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.customerLabel"),
+                4.0,
+                Align::Left,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.type"),
+                2.0,
+                Align::Center,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.method"),
+                2.0,
+                Align::Center,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.amount"),
+                2.5,
+                Align::Right,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.dateLabel"),
+                3.0,
+                Align::Center,
+            ),
+            Column::new(
+                messages::text("finance.treasury.payments.reports.status"),
+                2.0,
+                Align::Center,
+            ),
         ];
         let mut total_amount = 0.0f64;
         let mut advances = 0i64;
         let mut payments_count = 0i64;
-        let data: Vec<Vec<String>> = rows.iter().map(|row| {
-            total_amount += row.amount.parse::<f64>().unwrap_or(0.0);
-            if row.type_label.eq_ignore_ascii_case("ADVANCE") { advances += 1; } else { payments_count += 1; }
-            vec![
-                row.payment_number.clone(),
-                row.customer_name.clone(),
-                messages::code(&row.type_label),
-                row.method.clone(),
-                format!("$ {}", messages::decimal_es(row.amount.parse::<f64>().unwrap_or(0.0), 2)),
-                messages::datetime_dd_mm_yyyy(&row.created_at),
-                messages::code(&row.status),
-            ]
-        }).collect();
+        let data: Vec<Vec<String>> = rows
+            .iter()
+            .map(|row| {
+                total_amount += row.amount.parse::<f64>().unwrap_or(0.0);
+                if row.type_label.eq_ignore_ascii_case("ADVANCE") {
+                    advances += 1;
+                } else {
+                    payments_count += 1;
+                }
+                vec![
+                    row.payment_number.clone(),
+                    row.customer_name.clone(),
+                    messages::code(&row.type_label),
+                    row.method.clone(),
+                    format!(
+                        "$ {}",
+                        messages::decimal_es(row.amount.parse::<f64>().unwrap_or(0.0), 2)
+                    ),
+                    messages::datetime_dd_mm_yyyy(&row.created_at),
+                    messages::code(&row.status),
+                ]
+            })
+            .collect();
         let mut filters = String::new();
         if let Some(from) = &date_from {
-            filters.push_str(&format!("{}{}", messages::text("finance.treasury.payments.reports.from"), messages::date_dd_mm_yyyy(from)));
+            filters.push_str(&format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.from"),
+                messages::date_dd_mm_yyyy(from)
+            ));
         }
         if let Some(to) = &date_to {
-            if !filters.is_empty() { filters.push_str(" | "); }
-            filters.push_str(&format!("{}{}", messages::text("finance.treasury.payments.reports.to"), messages::date_dd_mm_yyyy(to)));
+            if !filters.is_empty() {
+                filters.push_str(" | ");
+            }
+            filters.push_str(&format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.to"),
+                messages::date_dd_mm_yyyy(to)
+            ));
         }
         if let Some(customer) = &customer_id {
-            if !filters.is_empty() { filters.push_str(" | "); }
-            filters.push_str(&format!("{}{}", messages::text("finance.treasury.payments.reports.customer"), customer));
+            if !filters.is_empty() {
+                filters.push_str(" | ");
+            }
+            filters.push_str(&format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.customer"),
+                customer
+            ));
         }
         let subtitle = if filters.is_empty() {
-            format!("{}{}", messages::text("finance.treasury.payments.reports.date"), messages::today_dd_mm_yyyy())
+            format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.date"),
+                messages::today_dd_mm_yyyy()
+            )
         } else {
             filters
         };
         let trailing = vec![
-            format!("{}{}", messages::text("finance.treasury.payments.reports.totalPayments"), rows.len()),
-            format!("{} $ {}", messages::text("finance.treasury.payments.reports.totalAmountCollected"), messages::decimal_es(total_amount, 2)),
-            format!("{}{}", messages::text("finance.treasury.payments.reports.payments"), payments_count),
-            format!("{}{}", messages::text("finance.treasury.payments.reports.advances"), advances),
+            format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.totalPayments"),
+                rows.len()
+            ),
+            format!(
+                "{} $ {}",
+                messages::text("finance.treasury.payments.reports.totalAmountCollected"),
+                messages::decimal_es(total_amount, 2)
+            ),
+            format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.payments"),
+                payments_count
+            ),
+            format!(
+                "{}{}",
+                messages::text("finance.treasury.payments.reports.advances"),
+                advances
+            ),
         ];
         Ok(pdf::render_table(
             messages::text("finance.treasury.payments.reports.paymentHistory"),

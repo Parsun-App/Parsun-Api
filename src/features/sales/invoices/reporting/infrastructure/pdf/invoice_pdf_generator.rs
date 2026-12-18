@@ -8,7 +8,9 @@ use crate::shared::infrastructure::report::pdf::{self, Align, Column, DocBlock, 
 pub struct InvoicePdfGenerator;
 
 impl InvoicePdfGenerator {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 fn money(value: &str) -> String {
@@ -27,14 +29,23 @@ impl InvoicePdfPort for InvoicePdfGenerator {
     fn render_invoice(&self, data: &InvoiceDocumentData) -> Vec<u8> {
         let header = &data.header;
         let lines = &data.lines;
-        let subtotal: f64 = lines.iter().map(|line| line.line_total.parse::<f64>().unwrap_or(0.0)).sum();
+        let subtotal: f64 = lines
+            .iter()
+            .map(|line| line.line_total.parse::<f64>().unwrap_or(0.0))
+            .sum();
         let returned: f64 = header.returned_total.parse().unwrap_or(0.0);
         let total = subtotal - returned;
         let mut blocks = vec![
             DocBlock::SectionTitle(messages::text("sales.invoices.reports.customerDetails").to_owned()),
             DocBlock::InfoGrid(vec![
-                InfoItem::new(messages::text("sales.invoices.reports.customerLabel"), header.customer_name.clone()),
-                InfoItem::new(messages::text("sales.invoices.reports.taxId"), header.customer_rif.clone().unwrap_or_else(|| "-".to_owned())),
+                InfoItem::new(
+                    messages::text("sales.invoices.reports.customerLabel"),
+                    header.customer_name.clone(),
+                ),
+                InfoItem::new(
+                    messages::text("sales.invoices.reports.taxId"),
+                    header.customer_rif.clone().unwrap_or_else(|| "-".to_owned()),
+                ),
             ]),
             DocBlock::SectionTitle(messages::text("sales.invoices.reports.noteDetails").to_owned()),
             DocBlock::Table {
@@ -45,37 +56,80 @@ impl InvoicePdfPort for InvoicePdfGenerator {
                     Column::new(messages::text("sales.invoices.reports.unitPrice"), 2.0, Align::Right),
                     Column::new(messages::text("sales.invoices.reports.totalLabel"), 2.0, Align::Right),
                 ],
-                rows: lines.iter().map(|line| vec![
-                    line.product_code.clone().unwrap_or_else(|| "-".to_owned()),
-                    line.product_name.clone(),
-                    format!("{}", messages::decimal_es(line.quantity.parse::<f64>().unwrap_or(0.0), 2)),
-                    format!("$ {}", messages::decimal_es(line.unit_price.parse::<f64>().unwrap_or(0.0), 2)),
-                    format!("$ {}", messages::decimal_es(line.line_total.parse::<f64>().unwrap_or(0.0), 2)),
-                ]).collect(),
+                rows: lines
+                    .iter()
+                    .map(|line| {
+                        vec![
+                            line.product_code.clone().unwrap_or_else(|| "-".to_owned()),
+                            line.product_name.clone(),
+                            format!(
+                                "{}",
+                                messages::decimal_es(line.quantity.parse::<f64>().unwrap_or(0.0), 2)
+                            ),
+                            format!(
+                                "$ {}",
+                                messages::decimal_es(line.unit_price.parse::<f64>().unwrap_or(0.0), 2)
+                            ),
+                            format!(
+                                "$ {}",
+                                messages::decimal_es(line.line_total.parse::<f64>().unwrap_or(0.0), 2)
+                            ),
+                        ]
+                    })
+                    .collect(),
             },
             DocBlock::Totals(vec![
-                InfoItem::new(messages::text("sales.invoices.reports.subtotal"), format!("$ {}", messages::decimal_es(subtotal, 2))),
-                InfoItem::new(messages::text("sales.invoices.reports.paymentMethod"), payment_label(header.payment_type.as_deref())),
-                InfoItem::new(messages::text("sales.invoices.reports.totalLabelAlt"), format!("$ {}", messages::decimal_es(total, 2))),
+                InfoItem::new(
+                    messages::text("sales.invoices.reports.subtotal"),
+                    format!("$ {}", messages::decimal_es(subtotal, 2)),
+                ),
+                InfoItem::new(
+                    messages::text("sales.invoices.reports.paymentMethod"),
+                    payment_label(header.payment_type.as_deref()),
+                ),
+                InfoItem::new(
+                    messages::text("sales.invoices.reports.totalLabelAlt"),
+                    format!("$ {}", messages::decimal_es(total, 2)),
+                ),
             ]),
         ];
         if let Some(notes) = header.notes.as_ref().filter(|value| !value.trim().is_empty()) {
-            blocks.push(DocBlock::SectionTitle(messages::text("sales.invoices.reports.notes").to_owned()));
+            blocks.push(DocBlock::SectionTitle(
+                messages::text("sales.invoices.reports.notes").to_owned(),
+            ));
             blocks.push(DocBlock::Text(notes.clone()));
         }
         if header.status == "CANCELLED" {
-            if let Some(reason) = header.cancelled_reason.as_ref().filter(|value| !value.trim().is_empty()) {
-                blocks.push(DocBlock::SectionTitle(messages::text("sales.invoices.reports.cancellationReason").to_owned()));
+            if let Some(reason) = header
+                .cancelled_reason
+                .as_ref()
+                .filter(|value| !value.trim().is_empty())
+            {
+                blocks.push(DocBlock::SectionTitle(
+                    messages::text("sales.invoices.reports.cancellationReason").to_owned(),
+                ));
                 blocks.push(DocBlock::Text(reason.clone()));
             }
         }
         let mut extra = Vec::new();
         if let Some(order_number) = header.order_number.clone() {
-            extra.push(format!("{}{}", messages::text("sales.invoices.reports.orderNo"), order_number));
+            extra.push(format!(
+                "{}{}",
+                messages::text("sales.invoices.reports.orderNo"),
+                order_number
+            ));
         }
         let spec = DocumentSpec {
-            right_title: format!("{}{}", messages::text("sales.invoices.reports.noteNo"), header.invoice_number),
-            right_subtitle: format!("{}{}", messages::text("sales.invoices.reports.dateLabel"), messages::datetime_dd_mm_yyyy(&header.created_at)),
+            right_title: format!(
+                "{}{}",
+                messages::text("sales.invoices.reports.noteNo"),
+                header.invoice_number
+            ),
+            right_subtitle: format!(
+                "{}{}",
+                messages::text("sales.invoices.reports.dateLabel"),
+                messages::datetime_dd_mm_yyyy(&header.created_at)
+            ),
             right_extra: extra,
             blocks,
         };
@@ -89,16 +143,22 @@ impl InvoicePdfPort for InvoicePdfGenerator {
             Column::new(messages::text("sales.invoices.reports.totalLabel"), 2.0, Align::Right),
             Column::new(messages::text("sales.invoices.reports.date"), 2.0, Align::Center),
         ];
-        let data: Vec<Vec<String>> = rows.iter().map(|row| {
-            vec![
-                row.invoice_number.clone(),
-                row.customer_name.clone(),
-                money(&row.total),
-                messages::datetime_dd_mm_yyyy(&row.created_at),
-            ]
-        }).collect();
+        let data: Vec<Vec<String>> = rows
+            .iter()
+            .map(|row| {
+                vec![
+                    row.invoice_number.clone(),
+                    row.customer_name.clone(),
+                    money(&row.total),
+                    messages::datetime_dd_mm_yyyy(&row.created_at),
+                ]
+            })
+            .collect();
         let paid = rows.iter().filter(|r| r.status == "PAID").count() as i64;
-        let pending = rows.iter().filter(|r| r.status == "PENDING_PAYMENT" || r.status == "PARTIALLY_PAID").count() as i64;
+        let pending = rows
+            .iter()
+            .filter(|r| r.status == "PENDING_PAYMENT" || r.status == "PARTIALLY_PAID")
+            .count() as i64;
         let cancelled = rows.iter().filter(|r| r.status == "CANCELLED").count() as i64;
         let draft = rows.iter().filter(|r| r.status == "DRAFT").count() as i64;
         let trailing = vec![messages::format_counts(

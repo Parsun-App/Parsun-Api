@@ -40,7 +40,10 @@ fn to_http(error: PurchaseError) -> laravel::Error {
 
 fn parse_id(raw: String) -> laravel::Result<Uuid> {
     Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, PurchaseError::Validation(format!("Invalid purchase id: {raw}")))
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            PurchaseError::Validation(format!("Invalid purchase id: {raw}")),
+        )
     })
 }
 
@@ -144,10 +147,7 @@ async fn advance_fulfillment(
         purchase_config::repository(),
         purchase_config::detail_response_assembler(),
     );
-    use_case
-        .execute(id, stage, Some(user_id))
-        .await
-        .map_err(to_http)
+    use_case.execute(id, stage, Some(user_id)).await.map_err(to_http)
 }
 
 pub async fn fabricate(

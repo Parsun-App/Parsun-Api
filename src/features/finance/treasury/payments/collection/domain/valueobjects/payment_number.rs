@@ -6,5 +6,7 @@ impl PaymentNumber {
         Self(format!("PAY-{year}-{sequence:04}"))
     }
 
-    pub fn value(&self) -> String { self.0.clone() }
+    pub fn value(&self) -> String {
+        self.0.clone()
+    }
 }

@@ -12,19 +12,35 @@ use crate::features::inventory::warehouses::stock::domain::repository::stock_mov
 use crate::features::inventory::warehouses::stock::domain::repository::warehouse_stock_repository::WarehouseStockRepository;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 
-pub struct StockAdjustmentUseCase<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> {
+pub struct StockAdjustmentUseCase<
+    W: WarehouseRepository,
+    S: WarehouseStockRepository,
+    M: StockMovementRepository,
+    C: StockCatalogGateway,
+> {
     warehouses: W,
     stocks: S,
     movements: M,
     catalog: C,
 }
 
-impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway> StockAdjustmentUseCase<W, S, M, C> {
+impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementRepository, C: StockCatalogGateway>
+    StockAdjustmentUseCase<W, S, M, C>
+{
     pub fn new(warehouses: W, stocks: S, movements: M, catalog: C) -> Self {
-        Self { warehouses, stocks, movements, catalog }
+        Self {
+            warehouses,
+            stocks,
+            movements,
+            catalog,
+        }
     }
 
-    pub async fn execute(&self, warehouse_id: Uuid, request: StockAdjustmentRequest) -> Result<StockMovementResponse, StockError> {
+    pub async fn execute(
+        &self,
+        warehouse_id: Uuid,
+        request: StockAdjustmentRequest,
+    ) -> Result<StockMovementResponse, StockError> {
         let warehouse = self
             .warehouses
             .find_by_id(warehouse_id)
@@ -34,7 +50,9 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository, M: StockMovementReposi
             return Err(StockError::WarehouseNotActive(warehouse_id));
         }
         let product_id = parse_uuid(request.product_id, "Product ID is required", "product")?;
-        let new_quantity = request.new_quantity.ok_or_else(|| StockError::Validation("New quantity is required".into()))?;
+        let new_quantity = request
+            .new_quantity
+            .ok_or_else(|| StockError::Validation("New quantity is required".into()))?;
         if new_quantity < Decimal::from(0_i64) {
             return Err(StockError::Validation("New quantity cannot be negative".into()));
         }

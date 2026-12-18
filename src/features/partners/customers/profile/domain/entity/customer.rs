@@ -202,16 +202,9 @@ impl Customer {
         Ok(())
     }
 
-    pub fn add_address(
-        &mut self,
-        raw: &str,
-        billing: bool,
-        active: bool,
-    ) -> Result<(), CustomerError> {
+    pub fn add_address(&mut self, raw: &str, billing: bool, active: bool) -> Result<(), CustomerError> {
         if raw.trim().is_empty() {
-            return Err(CustomerError::Validation(
-                "Address cannot be null or blank".into(),
-            ));
+            return Err(CustomerError::Validation("Address cannot be null or blank".into()));
         }
         if billing {
             for address in &mut self.addresses {
@@ -251,9 +244,7 @@ impl Customer {
 
     pub fn enable_portal_access(&mut self, encoded_password: &str) -> Result<(), CustomerError> {
         if encoded_password.trim().is_empty() {
-            return Err(CustomerError::Validation(
-                "Portal password cannot be empty".into(),
-            ));
+            return Err(CustomerError::Validation("Portal password cannot be empty".into()));
         }
         self.portal_access = true;
         self.portal_password = Some(encoded_password.to_owned());
@@ -266,9 +257,7 @@ impl Customer {
 
     pub fn change_portal_password(&mut self, encoded_password: &str) -> Result<(), CustomerError> {
         if encoded_password.trim().is_empty() {
-            return Err(CustomerError::Validation(
-                "Portal password cannot be empty".into(),
-            ));
+            return Err(CustomerError::Validation("Portal password cannot be empty".into()));
         }
         self.portal_password = Some(encoded_password.to_owned());
         Ok(())

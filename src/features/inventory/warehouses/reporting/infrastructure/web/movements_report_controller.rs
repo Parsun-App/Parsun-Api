@@ -32,9 +32,14 @@ pub async fn get_movements_pdf(
         date_from: params.date_from,
         date_to: params.date_to,
     };
-    let use_case = GenerateMovementsPdfUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsPdfGenerator::new());
+    let use_case =
+        GenerateMovementsPdfUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsPdfGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.movementsReport", None, "pdf"), bytes).content_type("application/pdf"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name("shared.reports.files.movementsReport", None, "pdf"),
+        bytes,
+    )
+    .content_type("application/pdf"))
 }
 
 pub async fn get_movements_excel(
@@ -48,9 +53,18 @@ pub async fn get_movements_excel(
         date_from: params.date_from,
         date_to: params.date_to,
     };
-    let use_case = GenerateMovementsExcelUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsExcelGenerator::new());
+    let use_case =
+        GenerateMovementsExcelUseCase::new(MovementsReportRepositoryAdapter::new(), MovementsExcelGenerator::new());
     let bytes = use_case.execute(query).await.map_err(to_http)?;
-    Ok(Download::new(crate::shared::infrastructure::report::messages::file_name("shared.reports.files.movementsReport", None, "xlsx"), bytes).content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    Ok(Download::new(
+        crate::shared::infrastructure::report::messages::file_name(
+            "shared.reports.files.movementsReport",
+            None,
+            "xlsx",
+        ),
+        bytes,
+    )
+    .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 }
 
 pub fn protected_routes(route: &mut Router) {

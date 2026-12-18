@@ -123,12 +123,18 @@ pub fn is_valid_rif(value: &str) -> bool {
 
 pub fn is_valid_email(value: &str) -> bool {
     let mut parts = value.split('@');
-    let Some(local) = parts.next() else { return false; };
-    let Some(domain) = parts.next() else { return false; };
+    let Some(local) = parts.next() else {
+        return false;
+    };
+    let Some(domain) = parts.next() else {
+        return false;
+    };
     if parts.next().is_some() || local.is_empty() {
         return false;
     }
-    let Some(dot) = domain.rfind('.') else { return false; };
+    let Some(dot) = domain.rfind('.') else {
+        return false;
+    };
     dot > 0 && dot + 2 < domain.len() + 1 && domain[dot + 1..].len() >= 2
 }
 pub type Row = Vec<String>;

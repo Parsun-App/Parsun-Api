@@ -111,10 +111,7 @@ async fn generates_order_pdf_document(app: Application) {
 #[laravel::test]
 async fn generates_orders_report_pdf(app: Application) {
     let _ = setup_order(&app).await;
-    let response = app
-        .get("/api/reports/orders/pdf")
-        .token(admin_token())
-        .await;
+    let response = app.get("/api/reports/orders/pdf").token(admin_token()).await;
     response
         .assert_ok()
         .assert_header_contains("content-type", "application/pdf");
