@@ -17,25 +17,7 @@ use crate::features::inventory::warehouses::management::application::update::use
 use crate::features::inventory::warehouses::management::infrastructure::persistence::adapters::postgres_warehouse_repository::PostgresWarehouseRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: WarehouseError) -> laravel::Error {
-    let status = match &error {
-        WarehouseError::NotFound(_) => 404,
-        WarehouseError::NotActive(_) => 422,
-        WarehouseError::DuplicateCode(_) => 409,
-        WarehouseError::HasActiveStock(_) => 409,
-        WarehouseError::HasAssociatedRecords(_) => 409,
-        WarehouseError::Validation(_) => 400,
-        WarehouseError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, WarehouseError::Validation(format!("Invalid warehouse id: {raw}")))
-    })
-}
+use super::warehouse_controller_helpers::*;
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -80,20 +62,11 @@ pub async fn update(
     Json(request): Json<UpdateWarehouseRequest>,
 ) -> laravel::Result<Json<WarehouseDetailResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM warehouses WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdateWarehouseUseCase::new(PostgresWarehouseRepository::new());
-    let response = use_case.execute(id, request).await.map_err(to_http)?;
+    let response = use_case
+        .execute_with_actor(id, request, Some(user.id))
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 

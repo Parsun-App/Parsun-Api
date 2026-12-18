@@ -7,6 +7,8 @@ pub enum FinanceError {
     #[error("{0}")]
     Conflict(String),
     #[error("{0}")]
+    Forbidden(String),
+    #[error("{0}")]
     Infrastructure(String),
 }
 
@@ -28,6 +30,7 @@ impl FinanceError {
             Self::Validation(_) => 400,
             Self::NotFound(_) => 404,
             Self::Conflict(_) => 409,
+            Self::Forbidden(_) => 403,
             Self::Infrastructure(_) => 500,
         };
         crate::shared::infrastructure::i18n::http_error(status, &self)

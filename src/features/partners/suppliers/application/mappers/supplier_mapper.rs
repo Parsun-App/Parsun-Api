@@ -1,4 +1,3 @@
-use crate::shared::infrastructure::numeric::decimal_json;
 use crate::features::partners::suppliers::application::dto::response::address_response::AddressResponse;
 use crate::features::partners::suppliers::application::dto::response::email_response::EmailResponse;
 use crate::features::partners::suppliers::application::dto::response::phone_response::PhoneResponse;
@@ -6,6 +5,7 @@ use crate::features::partners::suppliers::application::dto::response::supplier_c
 use crate::features::partners::suppliers::application::dto::response::supplier_detail_response::SupplierDetailResponse;
 use crate::features::partners::suppliers::application::dto::response::supplier_list_response::SupplierListResponse;
 use crate::features::partners::suppliers::domain::entity::supplier::Supplier;
+use crate::shared::infrastructure::numeric::decimal_json;
 
 pub struct SupplierMapper;
 

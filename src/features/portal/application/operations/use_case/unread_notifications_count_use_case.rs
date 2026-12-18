@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub struct UnreadNotificationsCountUseCase<R: PortalRepository> {
     repository: R,

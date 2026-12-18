@@ -198,7 +198,7 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
         .token(admin_token())
         .await
         .assert_bad_request();
-    app.get("/api/warehouses/movements?size=101")
+    app.get("/api/warehouses/movements?size=201")
         .token(admin_token())
         .await
         .assert_bad_request();

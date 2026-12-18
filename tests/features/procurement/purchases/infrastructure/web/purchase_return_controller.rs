@@ -201,20 +201,14 @@ async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
         .token(admin_token())
         .await
         .assert_not_found();
-    app.get(&format!(
-        "/api/purchases/{purchase_id}/returns/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
-    app.get(&format!(
-        "/api/purchases/{}/returns/{return_id}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.get(&format!("/api/purchases/{purchase_id}/returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.get(&format!("/api/purchases/{}/returns/{return_id}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.get(&format!("/api/purchases/{purchase_id}/returns/not-a-uuid"))
         .token(admin_token())
         .await
@@ -253,13 +247,10 @@ async fn rejects_invalid_purchase_returns(app: Application) {
         .await
         .assert_bad_request();
 
-    app.delete(&format!(
-        "/api/purchases/{purchase_id}/returns/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.delete(&format!("/api/purchases/{purchase_id}/returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.delete(&format!("/api/purchases/{purchase_id}/returns/not-a-uuid"))
         .token(admin_token())
         .await

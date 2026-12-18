@@ -20,10 +20,7 @@ where
     W: PurchaseWarehouseGateway,
     PAY: PurchasePaymentQuery,
 {
-    pub fn new(
-        purchase_repository: R,
-        response_assembler: PurchaseDetailResponseAssembler<W, PAY>,
-    ) -> Self {
+    pub fn new(purchase_repository: R, response_assembler: PurchaseDetailResponseAssembler<W, PAY>) -> Self {
         Self {
             purchase_repository,
             response_assembler,

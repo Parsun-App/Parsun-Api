@@ -2,11 +2,9 @@ use laravel::db;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Address, Customer, CustomerProfile};
-use crate::features::portal::infrastructure::persistence::entities::{
-    AddressRow, CustomerProfileRow, CustomerRow,
-};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
+use crate::features::portal::infrastructure::persistence::entities::{AddressRow, CustomerProfileRow, CustomerRow};
 
 const CUSTOMER_SELECT: &str = "c.id, c.legal_name, c.rif, c.alias,
     (SELECT ce.email FROM customer_emails ce WHERE ce.customer_id = c.id ORDER BY ce.email LIMIT 1) AS email,
@@ -63,11 +61,9 @@ pub async fn find_customer_by_id(id: Uuid) -> Result<Option<Customer>, PortalErr
 }
 
 pub async fn update_customer_password(id: Uuid, hashed: &str) -> Result<(), PortalError> {
-    db::query!(
-        "UPDATE customers SET portal_password = {hashed}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}"
-    )
-    .update()
-    .await?;
+    db::query!("UPDATE customers SET portal_password = {hashed}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}")
+        .update()
+        .await?;
     Ok(())
 }
 
@@ -85,21 +81,16 @@ pub async fn find_customer_profile(id: Uuid) -> Result<Option<CustomerProfile>, 
     let Some(row) = row else {
         return Ok(None);
     };
-    let emails: Vec<String> = db::query!(
-        "SELECT email FROM customer_emails WHERE customer_id = {id} ORDER BY email"
-    )
-    .select_as::<String>()
-    .await?;
-    let phones: Vec<String> = db::query!(
-        "SELECT phone FROM customer_phones WHERE customer_id = {id} ORDER BY phone"
-    )
-    .select_as::<String>()
-    .await?;
-    let address_rows: Vec<AddressRow> = db::query!(
-        "SELECT id, customer_id, address, billing, active FROM customer_addresses WHERE customer_id = {id}"
-    )
-    .select_as()
-    .await?;
+    let emails: Vec<String> = db::query!("SELECT email FROM customer_emails WHERE customer_id = {id} ORDER BY email")
+        .select_as::<String>()
+        .await?;
+    let phones: Vec<String> = db::query!("SELECT phone FROM customer_phones WHERE customer_id = {id} ORDER BY phone")
+        .select_as::<String>()
+        .await?;
+    let address_rows: Vec<AddressRow> =
+        db::query!("SELECT id, customer_id, address, billing, active FROM customer_addresses WHERE customer_id = {id}")
+            .select_as()
+            .await?;
     let addresses = address_rows
         .into_iter()
         .map(|address| Address {
@@ -137,11 +128,9 @@ pub async fn find_customer_profile(id: Uuid) -> Result<Option<CustomerProfile>, 
 }
 
 pub async fn customer_name(customer_id: Uuid) -> Result<String, PortalError> {
-    let name: Option<String> = db::query!(
-        "SELECT legal_name FROM customers WHERE id = {customer_id}"
-    )
-    .scalar::<String>()
-    .await?;
+    let name: Option<String> = db::query!("SELECT legal_name FROM customers WHERE id = {customer_id}")
+        .scalar::<String>()
+        .await?;
     Ok(name.unwrap_or_else(|| "Cliente".to_owned()))
 }
 
@@ -162,7 +151,14 @@ pub async fn customer_credit(customer_id: Uuid) -> Result<(Decimal, Decimal), Po
     match row {
         Some(row) => {
             let available = row.credit_limit.clone() - row.balance;
-            Ok((row.credit_limit, if available < Decimal::from(0) { Decimal::from(0) } else { available }))
+            Ok((
+                row.credit_limit,
+                if available < Decimal::from(0) {
+                    Decimal::from(0)
+                } else {
+                    available
+                },
+            ))
         }
         None => Ok((Decimal::from(0), Decimal::from(0))),
     }

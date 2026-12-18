@@ -38,6 +38,9 @@ impl WarehouseMapper {
     }
 
     pub fn to_option(id: Uuid, name: &str) -> WarehouseOptionResponse {
-        WarehouseOptionResponse { id, name: name.to_owned() }
+        WarehouseOptionResponse {
+            id,
+            name: name.to_owned(),
+        }
     }
 }

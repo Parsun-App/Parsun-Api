@@ -11,7 +11,13 @@ pub struct JwtUser {
 
 impl Authenticatable for JwtUser {
     type Id = String;
-    fn auth_id(&self) -> String { self.id.to_string() }
-    fn auth_password(&self) -> Option<&PasswordHash> { None }
-    fn remember_token(&self) -> Option<&str> { None }
+    fn auth_id(&self) -> String {
+        self.id.to_string()
+    }
+    fn auth_password(&self) -> Option<&PasswordHash> {
+        None
+    }
+    fn remember_token(&self) -> Option<&str> {
+        None
+    }
 }

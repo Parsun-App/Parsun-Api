@@ -2,9 +2,7 @@ use laravel::db;
 use uuid::Uuid;
 
 use crate::features::sales::quotes::application::convert_to_order::response::quote_converted_to_order_response::QuoteConvertedToOrderResponse;
-use crate::features::sales::quotes::domain::{
-    exceptions::QuoteError, repository::quote_repository::QuoteRepository,
-};
+use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
 
 pub struct ConvertQuoteToOrderUseCase<R: QuoteRepository> {
     repository: R,
@@ -26,23 +24,18 @@ impl<R: QuoteRepository> ConvertQuoteToOrderUseCase<R> {
             .await?
             .ok_or(QuoteError::NotFound(quote_id))?;
         if quote.status() != "DRAFT" && quote.status() != "CUSTOMER_DRAFT" {
-            return Err(QuoteError::State(
-                "Only DRAFT quotes can be converted to orders".into(),
-            ));
+            return Err(QuoteError::State("Only DRAFT quotes can be converted to orders".into()));
         }
-        if quote.status() == "CUSTOMER_DRAFT"
-            && quote.lines().iter().any(|line| line.allocations().is_empty())
-        {
+        if quote.status() == "CUSTOMER_DRAFT" && quote.lines().iter().any(|line| line.allocations().is_empty()) {
             return Err(QuoteError::State(
                 "Customer draft quote requires warehouse stock assignment before conversion".into(),
             ));
         }
 
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let Some(actor_name) = actor_name else {
             return Err(QuoteError::Validation(format!(
                 "User not found: {authenticated_user_id}"

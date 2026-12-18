@@ -23,25 +23,25 @@ impl DepartmentRow {
 pub struct PostgresAccessRepository;
 
 impl PostgresAccessRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl DepartmentRepository for PostgresAccessRepository {
     async fn departments(&self) -> laravel::Result<Vec<Department>> {
-        let rows: Vec<DepartmentRow> = db::query!(
-            "SELECT id, name, description, active, version FROM auth_departments ORDER BY name"
-        )
-        .select_as()
-        .await?;
+        let rows: Vec<DepartmentRow> =
+            db::query!("SELECT id, name, description, active, version FROM auth_departments ORDER BY name")
+                .select_as()
+                .await?;
         Ok(rows.into_iter().map(DepartmentRow::into_domain).collect())
     }
 
     async fn department(&self, id: Uuid) -> laravel::Result<Option<Department>> {
-        let row: Option<DepartmentRow> = db::query!(
-            "SELECT id, name, description, active, version FROM auth_departments WHERE id = {id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<DepartmentRow> =
+            db::query!("SELECT id, name, description, active, version FROM auth_departments WHERE id = {id}")
+                .select_one_as()
+                .await?;
         Ok(row.map(DepartmentRow::into_domain))
     }
 
@@ -83,12 +83,10 @@ impl DepartmentRepository for PostgresAccessRepository {
     }
 
     async fn department_referenced(&self, id: Uuid) -> laravel::Result<bool> {
-        let count: i64 = db::query!(
-            "SELECT COUNT(*) FROM users WHERE department_id = {id}"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let count: i64 = db::query!("SELECT COUNT(*) FROM users WHERE department_id = {id}")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 }

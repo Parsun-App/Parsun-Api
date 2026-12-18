@@ -7,7 +7,9 @@ use crate::features::finance::treasury::payments::payable::infrastructure::persi
 pub struct DeleteSupplierPaymentUseCase;
 
 impl DeleteSupplierPaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, id: Uuid) -> FinanceResult<()> {
         let repository = SupplierPaymentRepositoryAdapter::new();
@@ -16,7 +18,9 @@ impl DeleteSupplierPaymentUseCase {
             .await?
             .ok_or_else(|| FinanceError::Validation(format!("Supplier payment not found: {id}")))?;
         if payment.status == SupplierPaymentStatus::Applied {
-            return Err(FinanceError::Conflict("Cannot delete an applied supplier payment".into()));
+            return Err(FinanceError::Conflict(
+                "Cannot delete an applied supplier payment".into(),
+            ));
         }
         repository.delete_by_id(id).await?;
         Ok(())

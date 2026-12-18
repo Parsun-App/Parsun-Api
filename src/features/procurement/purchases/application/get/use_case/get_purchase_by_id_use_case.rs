@@ -8,8 +8,8 @@ use crate::features::procurement::purchases::application::ports::out::purchase_w
 };
 use crate::features::procurement::purchases::domain::exceptions::PurchaseError;
 use crate::features::procurement::purchases::domain::repository::purchase_repository::PurchaseRepository;
-use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
 use crate::features::procurement::purchases::domain::repository::purchase_return_repository::PurchaseReturnRepository;
+use crate::features::procurement::purchases::domain::valueobjects::purchase_id::PurchaseId;
 
 pub struct GetPurchaseByIdUseCase<R, W, RR> {
     purchase_repository: R,
@@ -23,11 +23,7 @@ where
     W: PurchaseWarehouseGateway,
     RR: PurchaseReturnRepository,
 {
-    pub fn new(
-        purchase_repository: R,
-        warehouse_repository: W,
-        purchase_return_repository: RR,
-    ) -> Self {
+    pub fn new(purchase_repository: R, warehouse_repository: W, purchase_return_repository: RR) -> Self {
         Self {
             purchase_repository,
             warehouse_repository,
@@ -53,10 +49,7 @@ where
         let mut stock_by_product: HashMap<Uuid, Vec<Stock>> = HashMap::new();
         for line in purchase.lines() {
             if !stock_by_product.contains_key(&line.product_id()) {
-                let stocks = self
-                    .warehouse_repository
-                    .find_by_product_id(line.product_id())
-                    .await?;
+                let stocks = self.warehouse_repository.find_by_product_id(line.product_id()).await?;
                 stock_by_product.insert(line.product_id(), stocks);
             }
         }

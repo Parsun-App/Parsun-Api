@@ -1,9 +1,7 @@
 use uuid::Uuid;
 
 use crate::features::partners::customers::balance::domain::entity::balance_transaction::BalanceTransaction;
-use crate::features::partners::customers::balance::domain::entity::customer_balance::{
-    BalanceError, CustomerBalance,
-};
+use crate::features::partners::customers::balance::domain::entity::customer_balance::{BalanceError, CustomerBalance};
 
 #[allow(async_fn_in_trait)]
 pub trait CustomerBalanceRepository {

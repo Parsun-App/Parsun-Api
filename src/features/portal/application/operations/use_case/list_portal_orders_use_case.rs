@@ -1,13 +1,11 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::dto::request::{
-    ListPortalOrdersQuery, PortalDocumentSummaryQuery,
-};
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::dto::request::{ListPortalOrdersQuery, PortalDocumentSummaryQuery};
 use crate::features::portal::application::dto::response::{OrderListResponse, PortalOrderSummaryResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
 use crate::shared::dto::PageResponse;
 
 pub struct ListPortalOrdersUseCase<R: PortalRepository> {
@@ -51,10 +49,7 @@ impl<R: PortalRepository> ListPortalOrdersUseCase<R> {
                 size,
             )
             .await?;
-        let content = orders
-            .iter()
-            .map(OrderResponseMapper::to_list_response)
-            .collect();
+        let content = orders.iter().map(OrderResponseMapper::to_list_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 

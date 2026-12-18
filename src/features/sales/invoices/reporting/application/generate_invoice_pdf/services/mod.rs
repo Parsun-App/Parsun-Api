@@ -1,1 +1,1 @@
-
+pub mod generate_invoice_pdf_use_case_impl;

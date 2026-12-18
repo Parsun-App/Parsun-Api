@@ -3,8 +3,5 @@ use crate::features::procurement::purchases::reporting::application::dto::model:
 
 #[allow(async_fn_in_trait)]
 pub trait GeneratePurchaseInventoryReportExcelUseCase {
-    async fn execute(
-        &self,
-        filter: PurchaseInventoryReportFilter,
-    ) -> Result<Vec<u8>, PurchaseError>;
+    async fn execute(&self, filter: PurchaseInventoryReportFilter) -> Result<Vec<u8>, PurchaseError>;
 }

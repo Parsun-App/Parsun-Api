@@ -1,13 +1,11 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::dto::request::{
-    ListPortalQuotesQuery, PortalDocumentSummaryQuery,
-};
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::dto::request::{ListPortalQuotesQuery, PortalDocumentSummaryQuery};
 use crate::features::portal::application::dto::response::{PortalQuoteSummaryResponse, QuoteListResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::money;
 use crate::features::portal::application::mappers::quote_response_mapper::QuoteResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 use crate::shared::dto::PageResponse;
 
 pub struct ListPortalQuotesUseCase<R: PortalRepository> {
@@ -51,10 +49,7 @@ impl<R: PortalRepository> ListPortalQuotesUseCase<R> {
                 size,
             )
             .await?;
-        let content = quotes
-            .iter()
-            .map(QuoteResponseMapper::to_list_response)
-            .collect();
+        let content = quotes.iter().map(QuoteResponseMapper::to_list_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 

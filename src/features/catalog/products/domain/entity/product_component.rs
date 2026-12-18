@@ -18,10 +18,9 @@ impl ProductComponent {
         component_product_id: Option<Uuid>,
         quantity: Option<Decimal>,
     ) -> Result<Self, ProductError> {
-        let component_product_id = component_product_id
-            .ok_or_else(|| ProductError::Validation("Component product ID is required".into()))?;
-        let quantity =
-            quantity.ok_or_else(|| ProductError::Validation("Component quantity is required".into()))?;
+        let component_product_id =
+            component_product_id.ok_or_else(|| ProductError::Validation("Component product ID is required".into()))?;
+        let quantity = quantity.ok_or_else(|| ProductError::Validation("Component quantity is required".into()))?;
         let minimum = "0.0001".parse::<Decimal>().unwrap_or_default();
         if quantity < minimum {
             return Err(ProductError::Validation(
@@ -36,12 +35,7 @@ impl ProductComponent {
         })
     }
 
-    pub fn reconstitute(
-        id: Uuid,
-        parent_product_id: Uuid,
-        component_product_id: Uuid,
-        quantity: Decimal,
-    ) -> Self {
+    pub fn reconstitute(id: Uuid, parent_product_id: Uuid, component_product_id: Uuid, quantity: Decimal) -> Self {
         Self {
             id,
             parent_product_id,

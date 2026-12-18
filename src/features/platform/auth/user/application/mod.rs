@@ -6,4 +6,5 @@ pub mod mappers;
 pub mod password;
 pub mod queries;
 pub mod register;
+pub mod services;
 pub mod update;

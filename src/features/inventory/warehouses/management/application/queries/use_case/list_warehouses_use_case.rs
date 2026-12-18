@@ -1,7 +1,7 @@
+use crate::features::inventory::warehouses::management::application::dto::response::WarehouseMapper;
 use crate::features::inventory::warehouses::management::application::dto::response::warehouse_list_response::WarehouseListResponse;
 use crate::features::inventory::warehouses::management::application::dto::response::warehouse_option_response::WarehouseOptionResponse;
 use crate::features::inventory::warehouses::management::application::exceptions::WarehouseError;
-use crate::features::inventory::warehouses::management::application::dto::response::WarehouseMapper;
 use crate::features::inventory::warehouses::management::domain::repository::warehouse_repository::WarehouseRepository;
 use crate::shared::dto::PageResponse;
 
@@ -32,8 +32,14 @@ impl<R: WarehouseRepository> ListWarehousesUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, query: ListWarehousesQuery) -> Result<PageResponse<WarehouseListResponse>, WarehouseError> {
-        let search = query.search.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty());
+    pub async fn execute(
+        &self,
+        query: ListWarehousesQuery,
+    ) -> Result<PageResponse<WarehouseListResponse>, WarehouseError> {
+        let search = query
+            .search
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty());
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         let size = if size <= 0 { 20 } else { size.min(1000) };
@@ -52,7 +58,10 @@ impl<R: WarehouseRepository> ListWarehousesUseCase<R> {
 
     pub async fn execute_options(&self, active: Option<bool>) -> Result<Vec<WarehouseOptionResponse>, WarehouseError> {
         let rows = self.repository.options(active).await?;
-        Ok(rows.into_iter().map(|(id, name)| WarehouseMapper::to_option(id, &name)).collect())
+        Ok(rows
+            .into_iter()
+            .map(|(id, name)| WarehouseMapper::to_option(id, &name))
+            .collect())
     }
 }
 

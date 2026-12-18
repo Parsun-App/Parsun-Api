@@ -8,11 +8,7 @@ use crate::features::platform::auth::user::application::exceptions::UserError;
 use crate::features::platform::auth::user::application::mappers::user_mapper;
 use crate::features::platform::auth::user::domain::repository::user_repository::UserRepository;
 
-pub async fn execute<R: UserRepository>(
-    repository: &R,
-    actor_id: Uuid,
-    id: Uuid,
-) -> Result<UserResponse, UserError> {
+pub async fn execute<R: UserRepository>(repository: &R, actor_id: Uuid, id: Uuid) -> Result<UserResponse, UserError> {
     access_service::require_permission(actor_id, "USERS", "VIEW_DETAIL").await?;
     let user = repository
         .find_by_id(id)
@@ -26,10 +22,7 @@ pub async fn execute<R: UserRepository>(
     Ok(user_mapper::to_response(&user, true, language))
 }
 
-pub async fn execute_self<R: UserRepository>(
-    repository: &R,
-    user_id: Uuid,
-) -> Result<UserResponse, UserError> {
+pub async fn execute_self<R: UserRepository>(repository: &R, user_id: Uuid) -> Result<UserResponse, UserError> {
     let user = repository
         .find_by_id(user_id)
         .await?

@@ -1,8 +1,8 @@
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{OrderProductInfo, Product};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{ProductOrderRow, ProductRow};
 
 fn to_domain(row: ProductRow) -> Product {
@@ -71,9 +71,7 @@ pub async fn list_products(
               AND (ws.quantity - ws.reserved) > 0
         )";
 
-    let count_sql = format!(
-        "SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id {where_sql}"
-    );
+    let count_sql = format!("SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id {where_sql}");
     let total: i64 = connection
         .query(AssertSqlSafe(count_sql))
         .bind(customer_id)
@@ -118,7 +116,11 @@ pub async fn list_catalog_products(customer_id: Uuid) -> Result<Vec<Product>, Po
     let sql = "SELECT p.id, p.code, p.name, p.description, p.category_id, c.name AS category_name,
                 p.active, p.photo,
                 COALESCE(pp.price, p.purchase_price, 0) AS price,
-                0::numeric AS available_stock
+                COALESCE((
+                    SELECT SUM(ws.quantity - ws.reserved) FROM warehouse_stock ws
+                    WHERE ws.product_id = p.id
+                      AND ws.warehouse_id IN (SELECT warehouse_id FROM customer_warehouse_access WHERE customer_id = $1)
+                ), 0) AS available_stock
          FROM products p
          JOIN categories c ON c.id = p.category_id
          LEFT JOIN customers cu ON cu.id = $1

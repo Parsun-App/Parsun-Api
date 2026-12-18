@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::features::catalog::products::application::dto::response::{
-    ComponentResponse, ProductDetailResponse, ProductListResponse, ProductPriceDetailResponse,
-    ProductPriceListItem,
+    ComponentResponse, ProductDetailResponse, ProductListResponse, ProductPriceDetailResponse, ProductPriceListItem,
 };
 use crate::features::catalog::products::domain::entity::product::Product;
 
@@ -59,12 +58,8 @@ impl ProductMapper {
                 ComponentResponse {
                     id: component.id().to_string(),
                     component_product_id: component.component_product_id().to_string(),
-                    component_product_code: target
-                        .map(|product| product.code().to_owned())
-                        .unwrap_or_default(),
-                    component_product_name: target
-                        .map(|product| product.name().to_owned())
-                        .unwrap_or_default(),
+                    component_product_code: target.map(|product| product.code().to_owned()).unwrap_or_default(),
+                    component_product_name: target.map(|product| product.name().to_owned()).unwrap_or_default(),
                     quantity: component.quantity().clone(),
                 }
             })

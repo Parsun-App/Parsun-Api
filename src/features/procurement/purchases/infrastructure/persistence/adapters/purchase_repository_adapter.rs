@@ -273,10 +273,7 @@ impl PurchaseRepository for PurchaseRepositoryAdapter {
         self.postgres_repository.exists_by_supplier_id(supplier_id).await
     }
 
-    async fn find_supplier_ids_with_purchases(
-        &self,
-        supplier_ids: &[Uuid],
-    ) -> Result<Vec<Uuid>, PurchaseError> {
+    async fn find_supplier_ids_with_purchases(&self, supplier_ids: &[Uuid]) -> Result<Vec<Uuid>, PurchaseError> {
         self.postgres_repository
             .find_supplier_ids_with_purchases(supplier_ids)
             .await

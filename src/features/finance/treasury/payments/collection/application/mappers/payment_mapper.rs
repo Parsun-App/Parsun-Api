@@ -10,10 +10,7 @@ impl PaymentMapper {
     }
 
     fn voucher_url(payment: &Payment) -> Option<String> {
-        payment
-            .voucher_path
-            .as_ref()
-            .map(|path| format!("/api/files/{path}"))
+        payment.voucher_path.as_ref().map(|path| format!("/api/files/{path}"))
     }
 
     pub fn to_response(payment: &Payment) -> PaymentResponse {

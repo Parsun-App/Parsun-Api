@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use crate::features::inventory::warehouses::stock::application::minimum::request::update_product_minimum_stock_request::UpdateProductMinimumStockRequest;
 use crate::features::inventory::warehouses::stock::application::minimum::use_case::update_product_minimum_stock_use_case::UpdateProductMinimumStockUseCase;
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_warehouse_stock_repository::PostgresWarehouseStockRepository;
-use crate::features::inventory::warehouses::stock::infrastructure::web::warehouse_stock_controller::{parse_uuid, to_http};
+use super::warehouse_stock_controller_helpers::{parse_uuid, to_http};
 use crate::shared::infrastructure::security::JwtUser;
 
 pub async fn update(

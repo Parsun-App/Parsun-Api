@@ -36,7 +36,11 @@ pub async fn execute<R: UserRepository>(
         "userName" | "email" | "roleName" | "firstName" | "lastName" | "createdAt" => input.order_by.as_str(),
         _ => "userName",
     };
-    let order_dir = if input.order_dir.eq_ignore_ascii_case("desc") { "desc" } else { "asc" };
+    let order_dir = if input.order_dir.eq_ignore_ascii_case("desc") {
+        "desc"
+    } else {
+        "asc"
+    };
     let (users, total) = repository
         .find_all_with_filters(
             search.as_deref(),

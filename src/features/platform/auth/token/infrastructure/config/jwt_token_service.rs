@@ -1,7 +1,7 @@
-use std::time::{SystemTime, UNIX_EPOCH};
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::config::services::AuthSettings;
 use crate::features::platform::auth::authentication::domain::entity::JwtUser;
@@ -50,5 +50,9 @@ pub fn decode_access_token(token: &str) -> laravel::Result<JwtUser> {
         .map_err(|error| crate::shared::infrastructure::i18n::http_error(401, error))?;
     let id = Uuid::parse_str(&data.claims.sub)
         .map_err(|error| crate::shared::infrastructure::i18n::http_error(401, error))?;
-    Ok(JwtUser { id, email: data.claims.email, role: data.claims.role })
+    Ok(JwtUser {
+        id,
+        email: data.claims.email,
+        role: data.claims.role,
+    })
 }

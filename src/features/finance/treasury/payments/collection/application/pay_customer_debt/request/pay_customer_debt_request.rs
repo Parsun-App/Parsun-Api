@@ -1,3 +1,4 @@
+use laravel::http::UploadedFile;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
@@ -10,4 +11,6 @@ pub struct PayCustomerDebtRequest {
     pub payment_date: Option<String>,
     pub use_balance: Option<bool>,
     pub balance_amount: Option<Decimal>,
+    pub notes: Option<String>,
+    pub justificante: Option<UploadedFile>,
 }

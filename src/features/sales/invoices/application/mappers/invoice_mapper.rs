@@ -1,7 +1,7 @@
 use crate::features::sales::invoices::application::dto::response::{
     invoice_detail_response::{
-        InvoiceDetailResponse, InvoiceLineDetailResponse, NoteInfo, ReturnDetail,
-        WarehouseAllocationResponse, WarehouseStockDetail,
+        InvoiceDetailResponse, InvoiceLineDetailResponse, NoteInfo, ReturnDetail, WarehouseAllocationResponse,
+        WarehouseStockDetail,
     },
     invoice_list_response::InvoiceListResponse,
 };
@@ -103,8 +103,7 @@ impl InvoiceMapper {
         let total = if projection.return_status.as_deref() == Some("FULL") {
             0.0
         } else {
-            projection.subtotal - projection.returned_total - projection.credit_applied
-                + projection.debit_applied
+            projection.subtotal - projection.returned_total - projection.credit_applied + projection.debit_applied
         };
         InvoiceListResponse {
             id: projection.id,

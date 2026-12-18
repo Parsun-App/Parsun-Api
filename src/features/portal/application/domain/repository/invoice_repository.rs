@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Invoice;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 #[allow(async_fn_in_trait)]
 pub trait InvoiceRepository {
@@ -20,6 +20,10 @@ pub trait InvoiceRepository {
         page: i64,
         size: i64,
     ) -> Result<(Vec<Invoice>, i64), PortalError>;
-    async fn list_invoices_for_dashboard(&self, customer_id: Uuid, statuses: &[String]) -> Result<Vec<Invoice>, PortalError>;
+    async fn list_invoices_for_dashboard(
+        &self,
+        customer_id: Uuid,
+        statuses: &[String],
+    ) -> Result<Vec<Invoice>, PortalError>;
     async fn find_invoice_by_id(&self, id: Uuid) -> Result<Option<Invoice>, PortalError>;
 }

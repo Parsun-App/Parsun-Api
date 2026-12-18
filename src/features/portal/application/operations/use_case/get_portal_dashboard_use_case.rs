@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::response::{PortalDashboardResponse, RecentActivityItem};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct GetPortalDashboardUseCase<R: PortalRepository> {
     repository: R,
@@ -27,19 +27,13 @@ impl<R: PortalRepository> GetPortalDashboardUseCase<R> {
             .iter()
             .filter(|quote| quote.status == "DRAFT" || quote.status == "CUSTOMER_DRAFT")
             .count() as i64;
-        let confirmed_orders = orders
-            .iter()
-            .filter(|order| order.status == "CONFIRMED")
-            .count() as i64;
+        let confirmed_orders = orders.iter().filter(|order| order.status == "CONFIRMED").count() as i64;
         let pending_orders = orders
             .iter()
             .filter(|order| order.status == "DRAFT" || order.status == "CUSTOMER_DRAFT")
             .count() as i64;
         let pending_invoices_count = pending_invoices.len() as i64;
-        let pending_amount: DecimalTotal = pending_invoices
-            .iter()
-            .map(|invoice| money(&invoice.balance()))
-            .sum();
+        let pending_amount: DecimalTotal = pending_invoices.iter().map(|invoice| money(&invoice.balance())).sum();
         let _ = pending_amount;
 
         let mut recent: Vec<RecentActivityItem> = Vec::new();
@@ -76,10 +70,7 @@ impl<R: PortalRepository> GetPortalDashboardUseCase<R> {
         recent.sort_by(|left, right| right.date.cmp(&left.date));
         recent.truncate(10);
 
-        let pending_amount: f64 = pending_invoices
-            .iter()
-            .map(|invoice| money(&invoice.balance()))
-            .sum();
+        let pending_amount: f64 = pending_invoices.iter().map(|invoice| money(&invoice.balance())).sum();
 
         Ok(PortalDashboardResponse {
             draft_quotes,

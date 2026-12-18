@@ -14,12 +14,11 @@ impl Middleware for SetLocale {
             && let Ok(user) = decode_access_token(token)
         {
             let user_id = user.id;
-            if let Ok(Some(preference)) = db::query!(
-                "SELECT language FROM auth_user_preferences WHERE user_id = {user_id}"
-            )
-            .scalar::<String>()
-            .await
-            && (preference == "es" || preference == "en")
+            if let Ok(Some(preference)) =
+                db::query!("SELECT language FROM auth_user_preferences WHERE user_id = {user_id}")
+                    .scalar::<String>()
+                    .await
+                && (preference == "es" || preference == "en")
             {
                 locale = preference;
             }

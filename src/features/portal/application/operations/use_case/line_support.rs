@@ -3,10 +3,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{OrderLine, QuoteLine};
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub fn current_year() -> i32 {
     let seconds = SystemTime::now()
@@ -32,9 +32,7 @@ pub fn zero() -> Decimal {
 pub fn validate_notes(notes: Option<&str>) -> Result<(), PortalError> {
     if let Some(value) = notes {
         if value.chars().count() > 1000 {
-            return Err(PortalError::Validation(
-                "Notes must be at most 1000 characters".into(),
-            ));
+            return Err(PortalError::Validation("Notes must be at most 1000 characters".into()));
         }
     }
     Ok(())
@@ -46,9 +44,7 @@ pub async fn build_order_lines<R: PortalRepository>(
     raw_lines: Vec<(Option<Uuid>, Option<Decimal>, Option<Decimal>)>,
 ) -> Result<Vec<OrderLine>, PortalError> {
     if raw_lines.is_empty() {
-        return Err(PortalError::Validation(
-            "At least one order line is required".into(),
-        ));
+        return Err(PortalError::Validation("At least one order line is required".into()));
     }
     let mut lines = Vec::with_capacity(raw_lines.len());
     for (product_id, quantity, unit_price) in raw_lines {
@@ -56,14 +52,10 @@ pub async fn build_order_lines<R: PortalRepository>(
         let quantity = quantity.ok_or_else(|| PortalError::Validation("Quantity is required".into()))?;
         let unit_price = unit_price.ok_or_else(|| PortalError::Validation("Unit price is required".into()))?;
         if quantity <= zero() {
-            return Err(PortalError::Validation(
-                "Quantity must be greater than zero".into(),
-            ));
+            return Err(PortalError::Validation("Quantity must be greater than zero".into()));
         }
         if unit_price <= zero() {
-            return Err(PortalError::Validation(
-                "Unit price must be greater than zero".into(),
-            ));
+            return Err(PortalError::Validation("Unit price must be greater than zero".into()));
         }
         PortalAuthorizationService::require_product_access(repository, customer_id, product_id).await?;
         let product = repository
@@ -104,9 +96,7 @@ pub async fn build_quote_lines<R: PortalRepository>(
     raw_lines: Vec<(Option<Uuid>, Option<Decimal>, Option<Decimal>)>,
 ) -> Result<Vec<QuoteLine>, PortalError> {
     if raw_lines.is_empty() {
-        return Err(PortalError::Validation(
-            "At least one quote line is required".into(),
-        ));
+        return Err(PortalError::Validation("At least one quote line is required".into()));
     }
     let mut lines = Vec::with_capacity(raw_lines.len());
     for (product_id, quantity, unit_price) in raw_lines {
@@ -114,14 +104,10 @@ pub async fn build_quote_lines<R: PortalRepository>(
         let quantity = quantity.ok_or_else(|| PortalError::Validation("Quantity is required".into()))?;
         let unit_price = unit_price.ok_or_else(|| PortalError::Validation("Unit price is required".into()))?;
         if quantity <= zero() {
-            return Err(PortalError::Validation(
-                "Quantity must be greater than zero".into(),
-            ));
+            return Err(PortalError::Validation("Quantity must be greater than zero".into()));
         }
         if unit_price <= zero() {
-            return Err(PortalError::Validation(
-                "Unit price must be greater than zero".into(),
-            ));
+            return Err(PortalError::Validation("Unit price must be greater than zero".into()));
         }
         PortalAuthorizationService::require_product_access(repository, customer_id, product_id).await?;
         let product = repository

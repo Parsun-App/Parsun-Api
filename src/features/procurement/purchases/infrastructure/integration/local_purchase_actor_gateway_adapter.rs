@@ -36,10 +36,9 @@ impl PurchaseActorGateway for LocalPurchaseActorGatewayAdapter {
         struct CredentialsRow {
             password_hash: String,
         }
-        let row: Option<CredentialsRow> =
-            db::query!("SELECT password_hash FROM users WHERE id = {id}")
-                .select_one_as()
-                .await?;
+        let row: Option<CredentialsRow> = db::query!("SELECT password_hash FROM users WHERE id = {id}")
+            .select_one_as()
+            .await?;
         let Some(row) = row else {
             return Err(PurchaseError::Validation("Usuario no encontrado".into()));
         };

@@ -20,30 +20,22 @@ fn row(number: &str, status: &str) -> PurchaseReportRow {
 }
 
 #[laravel::test]
-async fn generates_simple_and_detailed_purchase_report_pdfs(_app: Application) {
+async fn generates_purchase_report_pdf(_app: Application) {
     let rows = vec![row("PUR-2026-00001", "DRAFT"), row("PUR-2026-00002", "CONFIRMED")];
 
-    let simple = PurchasesReportPdfGenerator::new()
-        .generate_pdf(&rows, "simple")
-        .expect("simple pdf");
-    assert!(simple.starts_with(b"%PDF-1."));
-    let simple_text = pdf_text(&simple);
-    assert!(simple_text.contains("Reporte de Compras"));
-    assert!(simple_text.contains("PUR-2026-00001"));
-    assert!(simple_text.contains("Proveedor Uno"));
-    assert!(simple_text.contains("Total de Compras: 2"));
-
-    let detailed = PurchasesReportPdfGenerator::new()
-        .generate_pdf(&rows, "detailed")
-        .expect("detailed pdf");
-    let detailed_text = pdf_text(&detailed);
-    assert!(detailed_text.contains("Borrador"));
-    assert!(detailed_text.contains("Confirmado"));
-    assert!(detailed_text.contains("Detallado"));
+    let pdf = PurchasesReportPdfGenerator::new()
+        .generate_pdf(&rows)
+        .expect("purchase pdf");
+    assert!(pdf.starts_with(b"%PDF-1."));
+    let text = pdf_text(&pdf);
+    assert!(text.contains("Reporte de Compras"));
+    assert!(text.contains("PUR-2026-00001"));
+    assert!(text.contains("Proveedor Uno"));
+    assert!(text.contains("Total de Compras: 2"));
 
     with_locale("en".to_owned(), async {
         let english = PurchasesReportPdfGenerator::new()
-            .generate_pdf(&rows, "simple")
+            .generate_pdf(&rows)
             .expect("english pdf");
         let text = pdf_text(&english);
         assert!(text.contains("Purchases report"));

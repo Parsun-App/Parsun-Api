@@ -8,9 +8,17 @@ use crate::features::finance::treasury::receivables::reporting::infrastructure::
 pub struct GenerateAccountsReceivableReportPdfUseCase;
 
 impl GenerateAccountsReceivableReportPdfUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, customer_id: Option<Uuid>, overdue_only: bool, date_from: Option<String>, date_to: Option<String>) -> FinanceResult<Vec<u8>> {
+    pub async fn execute(
+        &self,
+        customer_id: Option<Uuid>,
+        overdue_only: bool,
+        date_from: Option<String>,
+        date_to: Option<String>,
+    ) -> FinanceResult<Vec<u8>> {
         let rows = ReceivablesRepositoryAdapter::new()
             .find_accounts_receivable_for_report(customer_id, overdue_only, date_from.clone(), date_to.clone())
             .await?;
@@ -21,7 +29,8 @@ impl GenerateAccountsReceivableReportPdfUseCase {
         for row in &rows {
             total_receivable = total_receivable + row.pending_balance.clone();
             not_yet_due = not_yet_due + row.age0_30.clone();
-            let row_overdue = row.age31_60.clone() + row.age61_90.clone() + row.age91_120.clone() + row.age120_plus.clone();
+            let row_overdue =
+                row.age31_60.clone() + row.age61_90.clone() + row.age91_120.clone() + row.age120_plus.clone();
             overdue = overdue + row_overdue;
             if row.pending_balance > row.credit_limit {
                 exceeded += 1;

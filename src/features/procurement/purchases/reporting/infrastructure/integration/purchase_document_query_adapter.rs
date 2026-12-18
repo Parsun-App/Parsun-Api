@@ -52,10 +52,7 @@ impl<Q: PurchaseDocumentQuery> PurchaseReportQueryGateway for PurchaseDocumentQu
         })
     }
 
-    async fn find_all(
-        &self,
-        filter: &PurchaseReportFilter,
-    ) -> Result<Vec<PurchaseReportRow>, PurchaseError> {
+    async fn find_all(&self, filter: &PurchaseReportFilter) -> Result<Vec<PurchaseReportRow>, PurchaseError> {
         let rows = self
             .query
             .find_all(PurchaseDocumentFilter {

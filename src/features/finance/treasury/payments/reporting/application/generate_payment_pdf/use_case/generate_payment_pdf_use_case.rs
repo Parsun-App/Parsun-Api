@@ -8,7 +8,9 @@ use crate::features::finance::treasury::payments::reporting::infrastructure::pdf
 pub struct GeneratePaymentPdfUseCase;
 
 impl GeneratePaymentPdfUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, payment_id: Uuid) -> FinanceResult<Vec<u8>> {
         let payment = GetPaymentByIdUseCase::new()

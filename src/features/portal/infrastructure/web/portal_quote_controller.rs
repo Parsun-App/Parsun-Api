@@ -3,16 +3,15 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 
 use crate::features::portal::application::dto::request::{
-    CancelPortalQuoteRequest, CreatePortalQuoteRequest, ListPortalQuotesQuery,
-    PortalDocumentSummaryQuery, UpdatePortalQuoteRequest,
+    CancelPortalQuoteRequest, CreatePortalQuoteRequest, ListPortalQuotesQuery, PortalDocumentSummaryQuery,
+    UpdatePortalQuoteRequest,
 };
 use crate::features::portal::application::dto::response::{
-    PortalQuoteSummaryResponse, QuoteConvertedToOrderResponse, QuoteDetailResponse,
-    QuoteListResponse,
+    PortalQuoteSummaryResponse, QuoteConvertedToOrderResponse, QuoteDetailResponse, QuoteListResponse,
 };
 use crate::features::portal::application::operations::use_case::{
-    CancelPortalQuoteUseCase, ConvertPortalQuoteToOrderUseCase, CreatePortalQuoteUseCase,
-    GetPortalQuoteUseCase, ListPortalQuotesUseCase, UpdatePortalQuoteUseCase,
+    CancelPortalQuoteUseCase, ConvertPortalQuoteToOrderUseCase, CreatePortalQuoteUseCase, GetPortalQuoteUseCase,
+    ListPortalQuotesUseCase, UpdatePortalQuoteUseCase,
 };
 use crate::features::portal::infrastructure::web::{customer_id, parse_id, repository, to_http};
 use crate::shared::dto::PageResponse;

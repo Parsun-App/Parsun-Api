@@ -2,10 +2,10 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_source::PaymentSource;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 const SELECT_COLUMNS: &str = "id, payment_number, customer_id, amount, payment_method_id, source,
     reference_number, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, status,
@@ -81,7 +81,21 @@ pub struct InvoiceSnapshot {
 pub struct PaymentRepositoryAdapter;
 
 impl PaymentRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub async fn has_pending_payment_for_customer(&self, customer_id: Uuid) -> FinanceResult<bool> {
+        let count: i64 = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM payments WHERE customer_id = $1 AND status = 'PENDING'".to_string(),
+            ))
+            .bind(customer_id)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        Ok(count > 0)
+    }
 
     pub async fn save(&self, payment: &Payment) -> FinanceResult<Payment> {
         let sql = format!(
@@ -132,6 +146,98 @@ impl PaymentRepositoryAdapter {
             .ok_or_else(|| FinanceError::Infrastructure("Unable to save payment".into()))
     }
 
+    pub async fn insert_many(&self, payments: &[Payment]) -> FinanceResult<()> {
+        if payments.is_empty() {
+            return Ok(());
+        }
+        const COLUMNS: usize = 21;
+        let mut sql = String::from(
+            "INSERT INTO payments (id, payment_number, customer_id, amount, payment_method_id, source,
+                reference_number, payment_date, notes, status, applied_amount, created_by, created_by_name,
+                created_at, updated_at, cancelled_reason, verified_by, verified_by_name, verified_at,
+                target_invoice_id, voucher_path) VALUES ",
+        );
+        for index in 0..payments.len() {
+            if index > 0 {
+                sql.push_str(", ");
+            }
+            let base = index * COLUMNS + 1;
+            sql.push_str(&format!(
+                "(${0}, ${1}, ${2}, ${3}, ${4}, ${5}, ${6}, CAST(${7} AS date), ${8}, ${9}, ${10}, ${11}, ${12}, CAST(${13} AS timestamp), CAST(${14} AS timestamp), ${15}, ${16}, ${17}, CAST(${18} AS timestamp), ${19}, ${20})",
+                base,
+                base + 1,
+                base + 2,
+                base + 3,
+                base + 4,
+                base + 5,
+                base + 6,
+                base + 7,
+                base + 8,
+                base + 9,
+                base + 10,
+                base + 11,
+                base + 12,
+                base + 13,
+                base + 14,
+                base + 15,
+                base + 16,
+                base + 17,
+                base + 18,
+                base + 19,
+                base + 20,
+            ));
+        }
+        let mut query = db::default_connection()?.query(AssertSqlSafe(sql));
+        for payment in payments {
+            query = query
+                .bind(payment.id)
+                .bind(payment.payment_number.clone())
+                .bind(payment.customer_id)
+                .bind(payment.amount.clone())
+                .bind(payment.payment_method_id)
+                .bind(payment.source.as_str())
+                .bind(payment.reference_number.clone())
+                .bind(payment.payment_date.clone())
+                .bind(payment.notes.clone())
+                .bind(payment.status.as_str())
+                .bind(payment.applied_amount.clone())
+                .bind(payment.created_by)
+                .bind(payment.created_by_name.clone())
+                .bind(payment.created_at.clone())
+                .bind(payment.updated_at.clone())
+                .bind(payment.cancelled_reason.clone())
+                .bind(payment.verified_by)
+                .bind(payment.verified_by_name.clone())
+                .bind(payment.verified_at.clone())
+                .bind(payment.target_invoice_id)
+                .bind(payment.voucher_path.clone());
+        }
+        query.insert().await?;
+        Ok(())
+    }
+
+    pub async fn planning_context(&self) -> FinanceResult<(i32, i32, String)> {
+        #[derive(Debug, db::FromRow)]
+        struct PlanningContextRow {
+            year: i32,
+            next_sequence: i32,
+            now: String,
+        }
+        let row: Option<PlanningContextRow> = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS year,
+                    COALESCE((SELECT MAX(CAST(SPLIT_PART(payment_number, '-', 3) AS BIGINT))
+                        FROM payments
+                        WHERE payment_number LIKE 'PAY-' || EXTRACT(YEAR FROM CURRENT_DATE)::int || '-%'), 0)::int + 1 AS next_sequence,
+                    to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS now"
+                    .to_string(),
+            ))
+            .select_one_as()
+            .await?;
+        let row = row.ok_or_else(|| FinanceError::Infrastructure("Unable to read planning context".into()))?;
+        Ok((row.year, row.next_sequence, row.now))
+    }
+
     pub async fn find_by_id(&self, id: Uuid) -> FinanceResult<Option<Payment>> {
         let sql = format!("SELECT {SELECT_COLUMNS} FROM payments WHERE id = $1");
         let row: Option<PaymentRow> = db::default_connection()?
@@ -153,7 +259,9 @@ impl PaymentRepositoryAdapter {
 
     pub async fn count_by_payment_method(&self, id: Uuid) -> FinanceResult<i64> {
         let count: i64 = db::default_connection()?
-            .query(AssertSqlSafe("SELECT COUNT(*) FROM payments WHERE payment_method_id = $1".to_string()))
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM payments WHERE payment_method_id = $1".to_string(),
+            ))
             .bind(id)
             .scalar::<i64>()
             .await?
@@ -164,7 +272,8 @@ impl PaymentRepositoryAdapter {
     pub async fn get_refundable_amount(&self, customer_id: Uuid) -> FinanceResult<Decimal> {
         let value: Option<Decimal> = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE customer_id = $1 AND status = 'APPLIED'".to_string(),
+                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE customer_id = $1 AND status = 'APPLIED'"
+                    .to_string(),
             ))
             .bind(customer_id)
             .scalar::<Decimal>()
@@ -173,21 +282,24 @@ impl PaymentRepositoryAdapter {
     }
 
     pub async fn get_next_sequence_for_year(&self, year: i32) -> FinanceResult<i32> {
-        let count: i64 = db::default_connection()?
+        let max_sequence: i64 = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COUNT(*) FROM payments WHERE payment_date BETWEEN CAST($1 AS date) AND CAST($2 AS date)".to_string(),
+                "SELECT COALESCE(MAX(CAST(SPLIT_PART(payment_number, '-', 3) AS BIGINT)), 0)
+                 FROM payments WHERE payment_number LIKE $1"
+                    .to_string(),
             ))
-            .bind(format!("{year}-01-01"))
-            .bind(format!("{year}-12-31"))
+            .bind(format!("PAY-{year}-%"))
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
-        Ok(count as i32 + 1)
+        Ok(max_sequence as i32 + 1)
     }
 
     pub async fn customer_exists(&self, customer_id: Uuid) -> FinanceResult<bool> {
         let count: i64 = db::default_connection()?
-            .query(AssertSqlSafe("SELECT COUNT(*) FROM customers WHERE id = $1".to_string()))
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM customers WHERE id = $1".to_string(),
+            ))
             .bind(customer_id)
             .scalar::<i64>()
             .await?
@@ -232,7 +344,10 @@ impl PaymentRepositoryAdapter {
             "paymentDate" => "payment_date",
             _ => "created_at",
         };
-        let direction = if order_dir.as_deref().is_some_and(|value| value.eq_ignore_ascii_case("desc")) {
+        let direction = if order_dir
+            .as_deref()
+            .is_some_and(|value| value.eq_ignore_ascii_case("desc"))
+        {
             "DESC"
         } else {
             "ASC"
@@ -281,7 +396,8 @@ impl PaymentRepositoryAdapter {
                     (i.subtotal - COALESCE(i.returned_total, 0)
                      - COALESCE((SELECT SUM(amount) FROM credit_notes WHERE invoice_id = i.id), 0)
                      + COALESCE((SELECT SUM(amount) FROM debit_notes WHERE invoice_id = i.id), 0)) AS total
-                 FROM invoices i WHERE i.id = $1".to_string(),
+                 FROM invoices i WHERE i.id = $1"
+                    .to_string(),
             ))
             .bind(invoice_id)
             .select_one_as()
@@ -294,34 +410,107 @@ impl PaymentRepositoryAdapter {
         }))
     }
 
-    pub async fn find_unpaid_by_customer_id(&self, customer_id: Uuid) -> FinanceResult<Vec<InvoiceSnapshot>> {
+    pub async fn invoice_available_amount(&self, invoice_id: Uuid) -> FinanceResult<Option<Decimal>> {
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            available: Decimal,
+        }
+        let row: Option<Row> = db::query!(
+            "SELECT GREATEST(
+                i.subtotal - COALESCE(i.returned_total, 0)
+                - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    WHERE pa.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
+                    JOIN payments p ON p.id = pt.payment_id AND p.status = 'PENDING'
+                    WHERE pt.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(p.amount) FROM payments p
+                    WHERE p.status = 'PENDING' AND p.target_invoice_id = i.id
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = p.id)), 0),
+                0
+            ) AS available
+            FROM invoices i WHERE i.id = {invoice_id}"
+        )
+        .select_one_as()
+        .await?;
+        Ok(row.map(|row| row.available))
+    }
+
+    pub async fn find_unpaid_with_allocated_by_customer_id(
+        &self,
+        customer_id: Uuid,
+    ) -> FinanceResult<Vec<(InvoiceSnapshot, Decimal)>> {
         #[derive(Debug, db::FromRow)]
         struct Row {
             id: Uuid,
             customer_id: Uuid,
             invoice_number: String,
             total: Decimal,
+            allocated: Decimal,
         }
-        let rows: Vec<Row> = db::default_connection()?
-            .query(AssertSqlSafe(
-                "SELECT i.id, i.customer_id, i.invoice_number,
-                    (i.subtotal - COALESCE(i.returned_total, 0)
-                     - COALESCE((SELECT SUM(amount) FROM credit_notes WHERE invoice_id = i.id), 0)
-                     + COALESCE((SELECT SUM(amount) FROM debit_notes WHERE invoice_id = i.id), 0)) AS total
-                 FROM invoices i
-                 WHERE i.customer_id = $1 AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
-                 ORDER BY i.created_at DESC".to_string(),
-            ))
-            .bind(customer_id)
-            .select_as()
-            .await?;
+        let rows: Vec<Row> = db::query!(
+            "WITH customer_invoices AS (
+                SELECT i.id, i.customer_id, i.invoice_number, i.subtotal, i.returned_total, i.created_at
+                FROM invoices i
+                WHERE i.customer_id = {customer_id}
+                  AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
+            ), credits AS (
+                SELECT cn.invoice_id, SUM(cn.amount) AS total
+                FROM credit_notes cn
+                JOIN customer_invoices ci ON ci.id = cn.invoice_id
+                GROUP BY cn.invoice_id
+            ), debits AS (
+                SELECT dn.invoice_id, SUM(dn.amount) AS total
+                FROM debit_notes dn
+                JOIN customer_invoices ci ON ci.id = dn.invoice_id
+                GROUP BY dn.invoice_id
+            ), allocations AS (
+                SELECT x.invoice_id, SUM(x.amount) AS total
+                FROM (
+                    SELECT pa.invoice_id, pa.allocated_amount AS amount
+                    FROM payment_allocations pa
+                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    JOIN customer_invoices ci ON ci.id = pa.invoice_id
+                    UNION ALL
+                    SELECT pt.invoice_id, pt.amount
+                    FROM payment_targets pt
+                    JOIN payments p ON p.id = pt.payment_id AND p.status = 'PENDING'
+                    JOIN customer_invoices ci ON ci.id = pt.invoice_id
+                    UNION ALL
+                    SELECT p.target_invoice_id AS invoice_id, p.amount
+                    FROM payments p
+                    JOIN customer_invoices ci ON ci.id = p.target_invoice_id
+                    WHERE p.status = 'PENDING'
+                      AND p.target_invoice_id IS NOT NULL
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = p.id)
+                ) x
+                GROUP BY x.invoice_id
+            )
+            SELECT ci.id, ci.customer_id, ci.invoice_number,
+                (ci.subtotal - COALESCE(ci.returned_total, 0) - COALESCE(cr.total, 0) + COALESCE(db.total, 0)) AS total,
+                COALESCE(al.total, 0) AS allocated
+            FROM customer_invoices ci
+            LEFT JOIN credits cr ON cr.invoice_id = ci.id
+            LEFT JOIN debits db ON db.invoice_id = ci.id
+            LEFT JOIN allocations al ON al.invoice_id = ci.id
+            ORDER BY ci.created_at DESC"
+        )
+        .select_as()
+        .await?;
         Ok(rows
             .into_iter()
-            .map(|row| InvoiceSnapshot {
-                id: row.id,
-                customer_id: row.customer_id,
-                number: row.invoice_number,
-                total: row.total,
+            .map(|row| {
+                (
+                    InvoiceSnapshot {
+                        id: row.id,
+                        customer_id: row.customer_id,
+                        number: row.invoice_number,
+                        total: row.total,
+                    },
+                    row.allocated,
+                )
             })
             .collect())
     }
@@ -344,7 +533,8 @@ impl PaymentRepositoryAdapter {
                     COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                         JOIN payments p ON p.id = a.payment_id
                         WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) AS paid
-                 FROM invoices i WHERE i.id = $1".to_string(),
+                 FROM invoices i WHERE i.id = $1"
+                    .to_string(),
             ))
             .bind(invoice_id)
             .select_one_as()
@@ -355,7 +545,8 @@ impl PaymentRepositoryAdapter {
         if matches!(row.status.as_str(), "DRAFT" | "CANCELLED" | "FULLY_RETURNED") {
             return Ok(());
         }
-        let effective_total = row.subtotal - row.returned_total.unwrap_or_else(|| Decimal::from(0)) - row.credit + row.debit;
+        let effective_total =
+            row.subtotal - row.returned_total.unwrap_or_else(|| Decimal::from(0)) - row.credit + row.debit;
         let balance = effective_total.clone() - row.paid;
         let new_status = if balance <= Decimal::from(0) {
             "PAID"
@@ -375,17 +566,42 @@ impl PaymentRepositoryAdapter {
         Ok(())
     }
 
-    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {
-        for id in invoice_ids {
-            db::default_connection()?
-                .query(AssertSqlSafe(
-                    "UPDATE invoices SET status = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1".to_string(),
-                ))
-                .bind(*id)
-                .bind(status.to_owned())
-                .update()
-                .await?;
+    pub async fn recalculate_statuses(&self, invoice_ids: &[Uuid]) -> FinanceResult<()> {
+        if invoice_ids.is_empty() {
+            return Ok(());
         }
+        let ids = invoice_ids.to_vec();
+        db::query!(
+            "UPDATE invoices i
+             SET status = CASE
+                    WHEN (i.subtotal - COALESCE(i.returned_total, 0)
+                        - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                        + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
+                        - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
+                            JOIN payments p ON p.id = a.payment_id
+                            WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0)) <= 0 THEN 'PAID'
+                    WHEN COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
+                            JOIN payments p ON p.id = a.payment_id
+                            WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) > 0 THEN 'PARTIALLY_PAID'
+                    ELSE 'PENDING_PAYMENT'
+                 END,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE i.id IN ({...ids})
+               AND i.status NOT IN ('DRAFT', 'CANCELLED', 'FULLY_RETURNED')"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
+    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {        if invoice_ids.is_empty() {
+            return Ok(());
+        }
+        let status = status.to_owned();
+        let ids = invoice_ids.to_vec();
+        db::query!("UPDATE invoices SET status = {status}, updated_at = CURRENT_TIMESTAMP WHERE id IN ({...ids})")
+            .update()
+            .await?;
         Ok(())
     }
 
@@ -400,53 +616,53 @@ impl PaymentRepositoryAdapter {
         if amount <= Decimal::from(0) {
             return Err(FinanceError::Validation("Amount must be greater than zero".into()));
         }
-        let connection = db::default_connection()?;
-        let balance_id: Option<Uuid> = connection
-            .query(AssertSqlSafe(
-                "SELECT id FROM customer_balances WHERE customer_id = $1".to_string(),
-            ))
-            .bind(customer_id)
-            .scalar::<Uuid>()
-            .await?;
-        let Some(balance_id) = balance_id else {
-            return Err(FinanceError::Validation(format!(
-                "Customer balance not found for customer id: {customer_id}"
-            )));
-        };
-        let total: Decimal = connection
-            .query(AssertSqlSafe(
-                "SELECT total_balance FROM customer_balances WHERE id = $1".to_string(),
-            ))
-            .bind(balance_id)
-            .scalar::<Decimal>()
-            .await?
-            .unwrap_or_else(|| Decimal::from(0));
-        if amount > total {
-            return Err(FinanceError::Validation("Amount exceeds current balance".into()));
+        #[derive(Debug, db::FromRow)]
+        struct BalanceConsumeRow {
+            current_balance: Option<Decimal>,
+            transaction_id: Option<Uuid>,
         }
-        connection
-            .query(AssertSqlSafe(
-                "UPDATE customer_balances SET total_balance = total_balance - $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1".to_string(),
-            ))
-            .bind(balance_id)
-            .bind(amount.clone())
-            .update()
-            .await?;
         let tx_id = Uuid::new_v4();
-        connection
+        let negative_amount = -amount.clone();
+        let result: Option<BalanceConsumeRow> = db::default_connection()?
             .query(AssertSqlSafe(
-                "INSERT INTO balance_transactions (id, customer_id, type, amount, reference_type, reference_id,
-                    number, reference_number, created_by, created_at)
-                 VALUES ($1, $2, 'INVOICES', $3, 'INVOICES', $4, $5, NULL, $6, CURRENT_TIMESTAMP)".to_string(),
+                "WITH target AS (
+                    SELECT id, total_balance FROM customer_balances WHERE customer_id = $1
+                ), updated AS (
+                    UPDATE customer_balances cb
+                    SET total_balance = cb.total_balance - $2, updated_at = CURRENT_TIMESTAMP
+                    FROM target t
+                    WHERE cb.id = t.id AND t.total_balance >= $2
+                    RETURNING cb.id
+                ), inserted AS (
+                    INSERT INTO balance_transactions (id, customer_id, type, amount, reference_type, reference_id,
+                        number, reference_number, created_by, created_at)
+                    SELECT $3, $1, 'INVOICES', $4, 'INVOICES', $5, $6, NULL, $7, CURRENT_TIMESTAMP
+                    FROM updated
+                    RETURNING id
+                )
+                SELECT (SELECT total_balance FROM target) AS current_balance,
+                       (SELECT id FROM inserted) AS transaction_id"
+                    .to_string(),
             ))
-            .bind(tx_id)
             .bind(customer_id)
-            .bind(-amount)
+            .bind(amount.clone())
+            .bind(tx_id)
+            .bind(negative_amount)
             .bind(invoice_id)
             .bind(number)
             .bind(actor_id)
-            .insert()
+            .select_one_as()
             .await?;
+        let result = result.ok_or_else(|| FinanceError::Infrastructure("Unable to consume balance".into()))?;
+        if result.current_balance.is_none() {
+            return Err(FinanceError::Validation(format!(
+                "Customer balance not found for customer id: {customer_id}"
+            )));
+        }
+        if result.transaction_id.is_none() {
+            return Err(FinanceError::Validation("Amount exceeds current balance".into()));
+        }
         Ok(())
     }
+
 }

@@ -23,8 +23,7 @@ impl PurchasePersistenceMapper {
             row.created_by.unwrap_or_default(),
             row.created_by_name.unwrap_or_default(),
             PurchaseStatus::from_db(&row.status),
-            PaymentType::parse(row.payment_type.as_deref().unwrap_or("CREDIT"))
-                .unwrap_or(PaymentType::Credit),
+            PaymentType::parse(row.payment_type.as_deref().unwrap_or("CREDIT")).unwrap_or(PaymentType::Credit),
             row.issue_date,
             row.due_date,
             row.returned_total,

@@ -14,18 +14,10 @@ impl<R: CustomerRepository> ChangeCustomerPortalPasswordUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        id: Uuid,
-        request: ChangeCustomerPortalPasswordRequest,
-    ) -> Result<(), CustomerError> {
+    pub async fn execute(&self, id: Uuid, request: ChangeCustomerPortalPasswordRequest) -> Result<(), CustomerError> {
         let password = match request.new_password {
             Some(value) if !value.trim().is_empty() => value,
-            _ => {
-                return Err(CustomerError::Validation(
-                    "New password is required".into(),
-                ))
-            }
+            _ => return Err(CustomerError::Validation("New password is required".into())),
         };
         let length = password.chars().count();
         if !(6..=100).contains(&length) {

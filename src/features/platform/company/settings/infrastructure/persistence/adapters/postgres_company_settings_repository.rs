@@ -14,7 +14,9 @@ struct SettingsRow {
 pub struct PostgresCompanySettingsRepository;
 
 impl PostgresCompanySettingsRepository {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl CompanySettingsRepository for PostgresCompanySettingsRepository {

@@ -7,13 +7,7 @@ use crate::features::finance::treasury::shared::error::FinanceError;
 use crate::features::finance::treasury::payables::reporting::application::generate_accounts_payable_pdf::use_case::generate_accounts_payable_pdf_use_case::GenerateAccountsPayablePdfUseCase;
 use crate::features::finance::treasury::shared::utils::current_date;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct AccountsPayablePdfQuery {
-    pub supplier_id: Option<Uuid>,
-    pub overdue_only: Option<bool>,
-}
+pub use crate::features::finance::treasury::payables::reporting::application::dto::query::payables_report_query::{AccountsPayablePdfQuery};
 
 pub async fn accounts_payable_pdf(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -24,7 +18,11 @@ pub async fn accounts_payable_pdf(
         .await
         .map_err(FinanceError::into_http)?;
     let today = current_date().await.map_err(FinanceError::into_http)?;
-    let filename = crate::shared::infrastructure::report::messages::file_name("shared.reports.files.accountsPayableReport", Some(&today), "pdf");
+    let filename = crate::shared::infrastructure::report::messages::file_name(
+        "shared.reports.files.accountsPayableReport",
+        Some(&today),
+        "pdf",
+    );
     Ok(Download::new(filename, bytes).content_type("application/pdf"))
 }
 

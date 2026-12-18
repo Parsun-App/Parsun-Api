@@ -11,9 +11,7 @@ impl PaymentType {
         match value.trim().to_uppercase().as_str() {
             "CASH" => Ok(Self::Cash),
             "CREDIT" => Ok(Self::Credit),
-            _ => Err(PurchaseError::Validation(format!(
-                "Invalid payment type: {value}"
-            ))),
+            _ => Err(PurchaseError::Validation(format!("Invalid payment type: {value}"))),
         }
     }
 

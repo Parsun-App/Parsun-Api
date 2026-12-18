@@ -3,9 +3,7 @@ use uuid::Uuid;
 
 use crate::features::sales::quotes::application::convert_to_invoice::request::convert_quote_to_invoice_request::ConvertQuoteToInvoiceRequest;
 use crate::features::sales::quotes::application::convert_to_invoice::response::quote_converted_to_invoice_response::QuoteConvertedToInvoiceResponse;
-use crate::features::sales::quotes::domain::{
-    exceptions::QuoteError, repository::quote_repository::QuoteRepository,
-};
+use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
 
 pub struct ConvertQuoteToInvoiceUseCase<R: QuoteRepository> {
     repository: R,
@@ -32,9 +30,7 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
                 "Only DRAFT quotes can be converted to invoices".into(),
             ));
         }
-        if quote.status() == "CUSTOMER_DRAFT"
-            && quote.lines().iter().any(|line| line.allocations().is_empty())
-        {
+        if quote.status() == "CUSTOMER_DRAFT" && quote.lines().iter().any(|line| line.allocations().is_empty()) {
             return Err(QuoteError::State(
                 "Customer draft quote requires warehouse stock assignment before conversion".into(),
             ));
@@ -45,11 +41,10 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
             .map(|value| value.to_uppercase())
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| QuoteError::Validation("Payment type is required".into()))?;
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let Some(actor_name) = actor_name else {
             return Err(QuoteError::Validation(format!(
                 "User not found: {authenticated_user_id}"
@@ -57,11 +52,9 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         };
 
         let customer_id = quote.customer_id();
-        let credit_days: Option<i32> = db::query!(
-            "SELECT credit_days FROM customers WHERE id = {customer_id}"
-        )
-        .scalar::<i32>()
-        .await?;
+        let credit_days: Option<i32> = db::query!("SELECT credit_days FROM customers WHERE id = {customer_id}")
+            .scalar::<i32>()
+            .await?;
         let credit_days = credit_days.unwrap_or(0);
         let issue_date = match request.issue_date {
             Some(value) => value,
@@ -72,11 +65,10 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
                 date.unwrap_or_default()
             }
         };
-        let due_date: Option<String> = db::query!(
-            "SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date"
-        )
-        .scalar::<String>()
-        .await?;
+        let due_date: Option<String> =
+            db::query!("SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date")
+                .scalar::<String>()
+                .await?;
         let due_date = due_date.unwrap_or_else(|| issue_date.clone());
 
         let year: Option<i32> = db::query!("SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS year")
@@ -96,7 +88,11 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         let customer_name = quote.customer_name().to_owned();
         let customer_rif = quote.customer_rif().to_owned();
         let subtotal = quote.subtotal();
-        let status = if payment_type == "CASH" { "PAID" } else { "PENDING_PAYMENT" };
+        let status = if payment_type == "CASH" {
+            "PAID"
+        } else {
+            "PENDING_PAYMENT"
+        };
 
         db::query!(
             "INSERT INTO invoices (id, invoice_number, customer_id, customer_name, customer_rif,

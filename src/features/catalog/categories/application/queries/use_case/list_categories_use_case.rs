@@ -21,17 +21,31 @@ pub struct ListCategoriesUseCase<R: CategoryRepository> {
 }
 
 impl<R: CategoryRepository> ListCategoriesUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
 
-    pub async fn execute(&self, query: ListCategoriesQuery) -> Result<PageResponse<CategoryListResponse>, CategoryError> {
-        let search = query.search.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty());
+    pub async fn execute(
+        &self,
+        query: ListCategoriesQuery,
+    ) -> Result<PageResponse<CategoryListResponse>, CategoryError> {
+        let search = query
+            .search
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty());
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
         let size = if size <= 0 { 10 } else { size.min(1000) };
         let delete_only = query.action.as_deref() == Some("DELETE");
         let order = order_fragment(query.order_by.as_deref(), query.order_dir.as_deref());
-        let (rows, total) = self.repository.find_all_with_filters(search.as_deref(), query.active, delete_only, page, size, order).await?;
-        let content = rows.iter().map(|(category, deletable)| CategoryMapper::to_list_response(category, *deletable)).collect();
+        let (rows, total) = self
+            .repository
+            .find_all_with_filters(search.as_deref(), query.active, delete_only, page, size, order)
+            .await?;
+        let content = rows
+            .iter()
+            .map(|(category, deletable)| CategoryMapper::to_list_response(category, *deletable))
+            .collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 }

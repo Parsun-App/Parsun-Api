@@ -17,10 +17,7 @@ impl LocalProductStockFilterGatewayAdapter {
 }
 
 impl ProductStockFilterGateway for LocalProductStockFilterGatewayAdapter {
-    async fn available_product_ids(
-        &self,
-        warehouse_ids: &HashSet<Uuid>,
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn available_product_ids(&self, warehouse_ids: &HashSet<Uuid>) -> Result<HashSet<Uuid>, ProductError> {
         self.repository.available_product_ids(warehouse_ids).await
     }
 }

@@ -191,7 +191,6 @@ fn lib_exports_every_business_module() {
     }
 }
 
-
 #[test]
 fn notes_and_returns_live_inside_parent_modules() {
     let src = manifest_path("src");

@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod};
 use crate::features::portal::application::domain::repository::PaymentRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::payment_queries;
 
 impl PaymentRepository for PostgresPortalRepository {
@@ -21,8 +21,16 @@ impl PaymentRepository for PostgresPortalRepository {
         size: i64,
     ) -> Result<(Vec<Payment>, i64), PortalError> {
         payment_queries::list_payments(
-            customer_id, date_from, date_to, payment_type, status, search, order_by, order_dir,
-            page, size,
+            customer_id,
+            date_from,
+            date_to,
+            payment_type,
+            status,
+            search,
+            order_by,
+            order_dir,
+            page,
+            size,
         )
         .await
     }
@@ -50,7 +58,11 @@ impl PaymentRepository for PostgresPortalRepository {
         payment_queries::insert_payment(payment).await
     }
 
-    async fn list_pending_payments(&self, customer_id: Uuid, invoice_id: Option<Uuid>) -> Result<Vec<Payment>, PortalError> {
+    async fn list_pending_payments(
+        &self,
+        customer_id: Uuid,
+        invoice_id: Option<Uuid>,
+    ) -> Result<Vec<Payment>, PortalError> {
         payment_queries::list_pending_payments(customer_id, invoice_id).await
     }
 

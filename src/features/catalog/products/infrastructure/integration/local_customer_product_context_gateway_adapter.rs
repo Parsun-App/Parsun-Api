@@ -26,10 +26,7 @@ impl CustomerProductContextGateway for LocalCustomerProductContextGatewayAdapter
         self.repository.find_customer_price_type(*customer_id).await
     }
 
-    async fn accessible_warehouse_ids(
-        &self,
-        customer_id: Uuid,
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn accessible_warehouse_ids(&self, customer_id: Uuid) -> Result<HashSet<Uuid>, ProductError> {
         self.repository.accessible_warehouse_ids(customer_id).await
     }
 }

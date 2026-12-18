@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex};
 
 use app::features::partners::customers::profile::application::get::use_case::get_customer_use_case::GetCustomerUseCase;
 use app::features::partners::customers::profile::domain::entity::customer::{Customer, CustomerError};
-use app::features::partners::customers::profile::domain::repository::customer_repository::{CustomerFilters, CustomerRepository};
+use app::features::partners::customers::profile::domain::repository::customer_repository::{
+    CustomerFilters, CustomerRepository,
+};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 

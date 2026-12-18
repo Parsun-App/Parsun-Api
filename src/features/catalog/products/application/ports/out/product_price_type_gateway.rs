@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::application::ports::r#out::product_category_gateway::Entry;
+use crate::features::catalog::products::domain::exceptions::ProductError;
 
 #[allow(async_fn_in_trait)]
 pub trait ProductPriceTypeGateway {

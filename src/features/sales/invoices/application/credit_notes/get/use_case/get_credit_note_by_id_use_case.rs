@@ -4,8 +4,7 @@ use uuid::Uuid;
 use crate::features::sales::invoices::application::credit_notes::dto::response::credit_note_response::CreditNoteResponse;
 use crate::features::sales::invoices::application::credit_notes::mappers::credit_note_mapper::CreditNoteMapper;
 use crate::features::sales::invoices::domain::{
-    exceptions::CreditNoteError,
-    repository::credit_note_repository::CreditNoteRepository,
+    exceptions::CreditNoteError, repository::credit_note_repository::CreditNoteRepository,
 };
 
 pub struct GetCreditNoteByIdUseCase<R: CreditNoteRepository> {
@@ -26,11 +25,10 @@ impl<R: CreditNoteRepository> GetCreditNoteByIdUseCase<R> {
         if note.invoice_id() != invoice_id {
             return Err(CreditNoteError::NotFound(id));
         }
-        let invoice: Option<(String, String, String)> = db::query!(
-            "SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice: Option<(String, String, String)> =
+            db::query!("SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let (invoice_number, customer_name, customer_rif) = match invoice {
             Some((number, name, rif)) => (Some(number), Some(name), Some(rif)),
             None => (None, None, None),

@@ -14,9 +14,7 @@ impl<R: CustomerRepository> DeleteCustomerUseCase<R> {
 
     pub async fn execute(&self, id: Uuid) -> Result<(), CustomerError> {
         if !self.repository.exists_by_id(id).await? {
-            return Err(CustomerError::NotFound(format!(
-                "Customer not found with id: {id}"
-            )));
+            return Err(CustomerError::NotFound(format!("Customer not found with id: {id}")));
         }
         if self.repository.has_associated_records(id).await? {
             return Err(CustomerError::HasAssociatedRecords(id.to_string()));

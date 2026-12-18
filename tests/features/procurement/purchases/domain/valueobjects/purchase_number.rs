@@ -1,4 +1,6 @@
-use app::features::procurement::purchases::domain::{exceptions::PurchaseError, valueobjects::purchase_number::PurchaseNumber};
+use app::features::procurement::purchases::domain::{
+    exceptions::PurchaseError, valueobjects::purchase_number::PurchaseNumber,
+};
 
 #[test]
 fn validates_and_formats_purchase_numbers() {

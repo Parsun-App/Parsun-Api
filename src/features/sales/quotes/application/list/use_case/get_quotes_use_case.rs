@@ -1,9 +1,7 @@
 use crate::features::sales::quotes::application::dto::response::quote_list_response::QuoteListResponse;
 use crate::features::sales::quotes::application::mappers::quote_mapper::QuoteMapper;
 use crate::features::sales::quotes::domain::{
-    entity::quote::QuoteListFilters,
-    exceptions::QuoteError,
-    repository::quote_repository::QuoteRepository,
+    entity::quote::QuoteListFilters, exceptions::QuoteError, repository::quote_repository::QuoteRepository,
 };
 use crate::shared::dto::PageResponse;
 
@@ -33,27 +31,22 @@ impl<R: QuoteRepository> GetQuotesUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<QuoteListResponse>, QuoteError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let mut eligible_for_deletion_only = false;
         let effective_status = match action.as_deref() {
             None => status,
             Some(action) => {
                 let eligible = match action {
-                    "EDIT" | "CANCEL" | "CONVERT_TO_ORDER" | "CONVERT_TO_INVOICE" | "DELETE" => {
-                        "DRAFTS"
-                    }
-                    other => {
-                        return Err(QuoteError::Validation(format!(
-                            "Unsupported quote action: {other}"
-                        )))
-                    }
+                    "EDIT" | "CANCEL" | "CONVERT_TO_ORDER" | "CONVERT_TO_INVOICE" | "DELETE" => "DRAFTS",
+                    other => return Err(QuoteError::Validation(format!("Unsupported quote action: {other}"))),
                 };
                 if action == "DELETE" {
                     eligible_for_deletion_only = true;
                 }
-                if let Some(current) = status.as_deref().filter(|value| {
-                    !value.trim().is_empty() && !value.eq_ignore_ascii_case("ALL")
-                }) {
+                if let Some(current) = status
+                    .as_deref()
+                    .filter(|value| !value.trim().is_empty() && !value.eq_ignore_ascii_case("ALL"))
+                {
                     let matches = current.eq_ignore_ascii_case(eligible)
                         || (eligible == "DRAFTS"
                             && (current.eq_ignore_ascii_case("DRAFT")

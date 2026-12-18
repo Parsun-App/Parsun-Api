@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex};
 
 use app::features::partners::suppliers::application::delete::use_case::delete_supplier_use_case::DeleteSupplierUseCase;
 use app::features::partners::suppliers::domain::entity::supplier::{Supplier, SupplierError};
-use app::features::partners::suppliers::domain::repository::supplier_repository::{SupplierFilters, SupplierRepository};
+use app::features::partners::suppliers::domain::repository::supplier_repository::{
+    SupplierFilters, SupplierRepository,
+};
 use uuid::Uuid;
 
 #[derive(Default, Clone)]

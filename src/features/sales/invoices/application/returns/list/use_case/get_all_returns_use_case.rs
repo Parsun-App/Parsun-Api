@@ -1,9 +1,7 @@
 use crate::features::sales::invoices::application::returns::dto::response::return_list_response::ReturnListResponse;
 use crate::features::sales::invoices::application::returns::mappers::return_mapper::ReturnMapper;
 use crate::features::sales::invoices::domain::{
-    entity::r#return::ReturnListFilters,
-    exceptions::ReturnError,
-    repository::return_repository::ReturnRepository,
+    entity::r#return::ReturnListFilters, exceptions::ReturnError, repository::return_repository::ReturnRepository,
 };
 use crate::shared::dto::PageResponse;
 
@@ -31,7 +29,7 @@ impl<R: ReturnRepository> GetAllReturnsUseCase<R> {
         order_dir: Option<String>,
     ) -> Result<PageResponse<ReturnListResponse>, ReturnError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let filters = ReturnListFilters {
             date_from,
             date_to,

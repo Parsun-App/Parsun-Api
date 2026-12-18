@@ -4,8 +4,5 @@ use crate::features::procurement::purchases::reporting::application::dto::model:
 
 #[allow(async_fn_in_trait)]
 pub trait PurchaseInventoryReportQueryGateway {
-    async fn find(
-        &self,
-        filter: &PurchaseInventoryReportFilter,
-    ) -> Result<PurchaseInventoryReportData, PurchaseError>;
+    async fn find(&self, filter: &PurchaseInventoryReportFilter) -> Result<PurchaseInventoryReportData, PurchaseError>;
 }

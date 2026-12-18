@@ -3,8 +3,8 @@ use laravel::http::{IntoResponse, Json, Request, StatusCode};
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 
-use super::translator::{current_locale, has_key_for, text_args_for, text_for};
 use super::translate_message;
+use super::translator::{current_locale, has_key_for, text_args_for, text_for};
 
 fn to_camel(value: &str) -> String {
     let mut result = String::new();
@@ -71,26 +71,19 @@ fn translate_field_message(field: &str, message: &str) -> String {
         return localized("validation.current_password_incorrect", &[]);
     }
     if let Some(index) = message.find(" field must be at least ") {
-        if let Some(value) = message[index + " field must be at least ".len()..]
-            .strip_suffix(" characters.")
-        {
+        if let Some(value) = message[index + " field must be at least ".len()..].strip_suffix(" characters.") {
             return localized("validation.constraint.minimum", &[label, value.to_owned()]);
         }
     }
     if let Some(index) = message.find(" field must not be greater than ") {
-        if let Some(value) = message[index + " field must not be greater than ".len()..]
-            .strip_suffix(" characters.")
-        {
+        if let Some(value) = message[index + " field must not be greater than ".len()..].strip_suffix(" characters.") {
             return localized("validation.constraint.maximum", &[label, value.to_owned()]);
         }
     }
     if let Some(index) = message.find(" field must be between ") {
         if let Some(rest) = message[index + " field must be between ".len()..].strip_suffix(" characters.") {
             if let Some((min, max)) = rest.split_once(" and ") {
-                return localized(
-                    "validation.constraint.size",
-                    &[label, min.to_owned(), max.to_owned()],
-                );
+                return localized("validation.constraint.size", &[label, min.to_owned(), max.to_owned()]);
             }
         }
     }

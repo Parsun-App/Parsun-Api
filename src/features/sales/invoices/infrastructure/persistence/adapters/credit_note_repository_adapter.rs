@@ -97,9 +97,7 @@ impl CreditNoteRepository for CreditNoteRepositoryAdapter {
     }
 
     async fn delete(&self, id: Uuid) -> Result<(), CreditNoteError> {
-        db::query!("DELETE FROM credit_notes WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM credit_notes WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -119,9 +117,10 @@ impl CreditNoteRepository for CreditNoteRepositoryAdapter {
         &self,
         filters: &CreditNoteListFilters,
     ) -> Result<(Vec<CreditNoteProjection>, i64), CreditNoteError> {
-        let search_pattern = filters.search.as_ref().map(|term| {
-            format!("%{}%", term.trim().to_lowercase())
-        });
+        let search_pattern = filters
+            .search
+            .as_ref()
+            .map(|term| format!("%{}%", term.trim().to_lowercase()));
         let from_date = filters.date_from.clone();
         let to_date = filters.date_to.clone();
         let customer_id = filters.customer_id;
@@ -137,7 +136,11 @@ impl CreditNoteRepository for CreditNoteRepositoryAdapter {
                                    OR i.customer_rif ILIKE $4::text)))
               AND ($5::uuid IS NULL OR cn.invoice_id = $5::uuid)
         ";
-        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         let column = match filters.order_by.as_str() {
             "noteNumber" | "creditNoteNumber" => "cn.note_number",
             "amount" => "cn.amount",

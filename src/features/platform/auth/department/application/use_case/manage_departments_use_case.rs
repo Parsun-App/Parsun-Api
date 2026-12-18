@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::features::platform::auth::authorization::application::exceptions::AccessError;
@@ -55,7 +55,10 @@ pub async fn list<R: DepartmentRepository>(
     Ok(departments)
 }
 
-pub async fn options<R: DepartmentRepository>(repository: &R, actor_id: Uuid) -> Result<Vec<DepartmentOption>, AccessError> {
+pub async fn options<R: DepartmentRepository>(
+    repository: &R,
+    actor_id: Uuid,
+) -> Result<Vec<DepartmentOption>, AccessError> {
     let current = access_service::resolve(actor_id).await?;
     let can_view = current.permissions.contains("USERS_VIEW_LIST");
     let can_manage = current.permissions.contains("USERS_CREATE") || current.permissions.contains("USERS_EDIT");
@@ -66,13 +69,23 @@ pub async fn options<R: DepartmentRepository>(repository: &R, actor_id: Uuid) ->
     Ok(departments
         .into_iter()
         .filter(|department| department.active())
-        .map(|department| DepartmentOption { id: department.id(), name: department.name().to_owned() })
+        .map(|department| DepartmentOption {
+            id: department.id(),
+            name: department.name().to_owned(),
+        })
         .collect())
 }
 
-pub async fn find<R: DepartmentRepository>(repository: &R, actor_id: Uuid, id: Uuid) -> Result<Department, AccessError> {
+pub async fn find<R: DepartmentRepository>(
+    repository: &R,
+    actor_id: Uuid,
+    id: Uuid,
+) -> Result<Department, AccessError> {
     access_service::require_permission(actor_id, "DEPARTMENTS", "VIEW_DETAIL").await?;
-    repository.department(id).await?.ok_or_else(|| AccessError::NotFound("Department not found".into()))
+    repository
+        .department(id)
+        .await?
+        .ok_or_else(|| AccessError::NotFound("Department not found".into()))
 }
 
 pub async fn save<R: DepartmentRepository>(
@@ -108,13 +121,16 @@ pub async fn save<R: DepartmentRepository>(
     .map_err(AccessError::Validation)?;
 
     let all = repository.departments().await?;
-    if all.iter().any(|other| {
-        other.id() != department.id() && other.name().eq_ignore_ascii_case(department.name())
-    }) {
+    if all
+        .iter()
+        .any(|other| other.id() != department.id() && other.name().eq_ignore_ascii_case(department.name()))
+    {
         return Err(AccessError::Conflict("Department name already exists".into()));
     }
     if !department.active() && repository.department_referenced(department.id()).await? {
-        return Err(AccessError::Conflict("Reassign users before deactivating department".into()));
+        return Err(AccessError::Conflict(
+            "Reassign users before deactivating department".into(),
+        ));
     }
     repository
         .save_department(&department, create)
@@ -134,7 +150,9 @@ pub async fn delete<R: DepartmentRepository>(repository: &R, actor_id: Uuid, id:
         .await?
         .ok_or_else(|| AccessError::NotFound("Department not found".into()))?;
     if repository.department_referenced(id).await? {
-        return Err(AccessError::Conflict("Reassign users before deleting department".into()));
+        return Err(AccessError::Conflict(
+            "Reassign users before deleting department".into(),
+        ));
     }
     repository.delete_department(id).await?;
     Ok(())

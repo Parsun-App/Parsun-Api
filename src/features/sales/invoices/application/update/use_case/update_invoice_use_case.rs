@@ -5,10 +5,7 @@ use crate::features::sales::invoices::application::dto::response::invoice_detail
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
 use crate::features::sales::invoices::application::update::request::update_invoice_request::UpdateInvoiceRequest;
 use crate::features::sales::invoices::domain::{
-    entity::{
-        invoice_line::InvoiceLine,
-        invoice_line_allocation::InvoiceLineAllocation,
-    },
+    entity::{invoice_line::InvoiceLine, invoice_line_allocation::InvoiceLineAllocation},
     exceptions::InvoiceError,
     repository::invoice_repository::InvoiceRepository,
 };
@@ -49,9 +46,7 @@ impl<R: InvoiceRepository> UpdateInvoiceUseCase<R> {
 
         let line_requests = request.lines.unwrap_or_default();
         if line_requests.is_empty() {
-            return Err(InvoiceError::Validation(
-                "At least one invoice line is required".into(),
-            ));
+            return Err(InvoiceError::Validation("At least one invoice line is required".into()));
         }
         let mut lines = Vec::with_capacity(line_requests.len());
         for line_request in line_requests {
@@ -122,20 +117,23 @@ impl<R: InvoiceRepository> UpdateInvoiceUseCase<R> {
         invoice.update(payment_type, request.notes, lines)?;
         if let Some(issue_date) = request.issue_date {
             let customer_id = invoice.customer_id();
-            let credit_days: Option<i32> = db::query!(
-                "SELECT credit_days FROM customers WHERE id = {customer_id}"
-        )
-            .scalar::<i32>()
-            .await?;
+            let credit_days: Option<i32> = db::query!("SELECT credit_days FROM customers WHERE id = {customer_id}")
+                .scalar::<i32>()
+                .await?;
             let credit_days = credit_days.unwrap_or(0);
-            let due_date: Option<String> = db::query!(
-                "SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date"
-            )
-            .scalar::<String>()
-            .await?;
+            let due_date: Option<String> =
+                db::query!("SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date")
+                    .scalar::<String>()
+                    .await?;
             invoice.update_dates(issue_date, due_date.unwrap_or_default())?;
         }
         let saved = self.repository.save(&invoice).await?;
-        Ok(InvoiceMapper::to_detail_response(&saved, 0.0, 0.0, Vec::new(), Vec::new()))
+        Ok(InvoiceMapper::to_detail_response(
+            &saved,
+            0.0,
+            0.0,
+            Vec::new(),
+            Vec::new(),
+        ))
     }
 }

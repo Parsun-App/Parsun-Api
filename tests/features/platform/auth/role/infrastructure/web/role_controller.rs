@@ -1,4 +1,4 @@
-use app::features::platform::auth::authorization::domain::services::permission_catalog::ALL_PERMISSIONS;
+use app::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
@@ -53,7 +53,7 @@ async fn admin_lists_roles_with_system_permissions_and_operator_is_forbidden(app
         .expect("system role");
     assert_eq!(
         system["permissions"].as_array().expect("permissions").len(),
-        ALL_PERMISSIONS.len()
+        all_permissions().len()
     );
 
     app.get("/api/roles").token(operator_token()).await.assert_forbidden();
@@ -217,7 +217,35 @@ async fn find_returns_role_or_error_cases(app: Application) {
         .assert_ok()
         .assert_json_path("name", "Operator")
         .assert_json_path("systemKey", "OPERATOR")
-        .assert_json_path("permissions", json!(["CONTACTS_CUSTOMERS_VIEW_DETAIL", "CONTACTS_CUSTOMERS_VIEW_LIST", "FINANCE_TREASURY_PAYABLES_ADVANCE", "FINANCE_TREASURY_PAYABLES_APPROVE_PAYMENT", "FINANCE_TREASURY_PAYABLES_PARTIAL_PAYMENT", "FINANCE_TREASURY_PAYABLES_PAY_ALL", "FINANCE_TREASURY_PAYABLES_PAY_DIRECT", "FINANCE_TREASURY_PAYABLES_PAY_WITH_VALIDATION", "FINANCE_TREASURY_PAYABLES_REFUND", "FINANCE_TREASURY_PAYABLES_REJECT_PAYMENT", "FINANCE_TREASURY_PAYABLES_VIEW_DEBT", "FINANCE_TREASURY_PAYABLES_VIEW_LIST", "FINANCE_TREASURY_PAYMENT_METHODS_VIEW_DETAIL", "FINANCE_TREASURY_PAYMENT_METHODS_VIEW_LIST", "FINANCE_TREASURY_RECEIVABLES_PARTIAL_PAYMENT", "FINANCE_TREASURY_RECEIVABLES_PAY_ALL", "FINANCE_TREASURY_RECEIVABLES_PAY_DIRECT", "FINANCE_TREASURY_RECEIVABLES_PAY_WITH_VALIDATION", "FINANCE_TREASURY_RECEIVABLES_VIEW_DEBT", "FINANCE_TREASURY_RECEIVABLES_VIEW_LIST", "SALES_ORDERS_VIEW_DETAIL", "SALES_ORDERS_VIEW_LIST", "SALES_QUOTES_VIEW_DETAIL", "SALES_QUOTES_VIEW_LIST"]));
+        .assert_json_path(
+            "permissions",
+            json!([
+                "CONTACTS_CUSTOMERS_VIEW_DETAIL",
+                "CONTACTS_CUSTOMERS_VIEW_LIST",
+                "FINANCE_TREASURY_PAYABLES_ADVANCE",
+                "FINANCE_TREASURY_PAYABLES_APPROVE_PAYMENT",
+                "FINANCE_TREASURY_PAYABLES_PARTIAL_PAYMENT",
+                "FINANCE_TREASURY_PAYABLES_PAY_ALL",
+                "FINANCE_TREASURY_PAYABLES_PAY_DIRECT",
+                "FINANCE_TREASURY_PAYABLES_PAY_WITH_VALIDATION",
+                "FINANCE_TREASURY_PAYABLES_REFUND",
+                "FINANCE_TREASURY_PAYABLES_REJECT_PAYMENT",
+                "FINANCE_TREASURY_PAYABLES_VIEW_DEBT",
+                "FINANCE_TREASURY_PAYABLES_VIEW_LIST",
+                "FINANCE_TREASURY_PAYMENT_METHODS_VIEW_DETAIL",
+                "FINANCE_TREASURY_PAYMENT_METHODS_VIEW_LIST",
+                "FINANCE_TREASURY_RECEIVABLES_PARTIAL_PAYMENT",
+                "FINANCE_TREASURY_RECEIVABLES_PAY_ALL",
+                "FINANCE_TREASURY_RECEIVABLES_PAY_DIRECT",
+                "FINANCE_TREASURY_RECEIVABLES_PAY_WITH_VALIDATION",
+                "FINANCE_TREASURY_RECEIVABLES_VIEW_DEBT",
+                "FINANCE_TREASURY_RECEIVABLES_VIEW_LIST",
+                "SALES_ORDERS_VIEW_DETAIL",
+                "SALES_ORDERS_VIEW_LIST",
+                "SALES_QUOTES_VIEW_DETAIL",
+                "SALES_QUOTES_VIEW_LIST"
+            ]),
+        );
 
     app.get(&format!("/api/roles/{}", Uuid::new_v4()))
         .token(admin_token())

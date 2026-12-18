@@ -28,8 +28,17 @@ const GRAY: (f32, f32, f32) = (128.0, 128.0, 128.0);
 const BLACK: (f32, f32, f32) = (0.0, 0.0, 0.0);
 
 enum CatalogImage {
-    Png { width: u32, height: u32, rgb: Vec<u8>, alpha: Vec<u8> },
-    Jpeg { width: u32, height: u32, data: Vec<u8> },
+    Png {
+        width: u32,
+        height: u32,
+        rgb: Vec<u8>,
+        alpha: Vec<u8>,
+    },
+    Jpeg {
+        width: u32,
+        height: u32,
+        data: Vec<u8>,
+    },
 }
 
 impl CatalogImage {
@@ -48,18 +57,30 @@ struct Content {
 
 impl Content {
     fn new() -> Self {
-        Self { stream: String::with_capacity(4096), images: Vec::new() }
+        Self {
+            stream: String::with_capacity(4096),
+            images: Vec::new(),
+        }
     }
 
     fn with_capacity(capacity: usize) -> Self {
-        Self { stream: String::with_capacity(capacity), images: Vec::new() }
+        Self {
+            stream: String::with_capacity(capacity),
+            images: Vec::new(),
+        }
     }
 
     fn rect_fill(&mut self, x: f32, y: f32, w: f32, h: f32, rgb: (f32, f32, f32)) {
         let _ = writeln!(
             self.stream,
             "{:.3} {:.3} {:.3} rg {:.2} {:.2} {:.2} {:.2} re f",
-            rgb.0 / 255.0, rgb.1 / 255.0, rgb.2 / 255.0, x, y, w, h
+            rgb.0 / 255.0,
+            rgb.1 / 255.0,
+            rgb.2 / 255.0,
+            x,
+            y,
+            w,
+            h
         );
     }
 
@@ -67,20 +88,17 @@ impl Content {
         let _ = writeln!(
             self.stream,
             "{:.3} {:.3} {:.3} RG 0.5 w {:.2} {:.2} {:.2} {:.2} re S",
-            rgb.0 / 255.0, rgb.1 / 255.0, rgb.2 / 255.0, x, y, w, h
+            rgb.0 / 255.0,
+            rgb.1 / 255.0,
+            rgb.2 / 255.0,
+            x,
+            y,
+            w,
+            h
         );
     }
 
-    fn text(
-        &mut self,
-        value: &str,
-        x: f32,
-        y: f32,
-        size: f32,
-        bold: bool,
-        rgb: (f32, f32, f32),
-        max_width: f32,
-    ) {
+    fn text(&mut self, value: &str, x: f32, y: f32, size: f32, bold: bool, rgb: (f32, f32, f32), max_width: f32) {
         let font = if bold { "/F2" } else { "/F1" };
         let text = truncate(value, size, bold, max_width);
         let escaped = pdf::escape(&text);
@@ -168,11 +186,7 @@ fn draw_wrapped(content: &mut Content, text: &str, x: f32, y: f32, max_width: f3
         };
         if pdf::text_width(&candidate, 10.0, false) > max_width && !current.is_empty() {
             let last = line == max_lines - 1 || index == words.len() - 1;
-            let display = if last {
-                format!("{current}...")
-            } else {
-                current.clone()
-            };
+            let display = if last { format!("{current}...") } else { current.clone() };
             content.text(&display, x, cursor_y, 10.0, false, DARK_GRAY, max_width);
             if last {
                 return;
@@ -231,9 +245,32 @@ fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
 fn decode_image(bytes: &[u8]) -> Option<CatalogImage> {
     if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
         let (width, height) = jpeg_dimensions(bytes)?;
-        return Some(CatalogImage::Jpeg { width, height, data: bytes.to_vec() });
+        return Some(CatalogImage::Jpeg {
+            width,
+            height,
+            data: bytes.to_vec(),
+        });
     }
-    let (width, height, rgb, alpha) = pdf::decode_png(bytes)?;
+    if let Some((width, height, rgb, alpha)) = pdf::decode_png(bytes) {
+        return Some(CatalogImage::Png {
+            width,
+            height,
+            rgb: pdf::compress(&rgb),
+            alpha: pdf::compress(&alpha),
+        });
+    }
+    decode_with_image_crate(bytes)
+}
+
+fn decode_with_image_crate(bytes: &[u8]) -> Option<CatalogImage> {
+    let image = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (width, height) = image.dimensions();
+    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+    let mut alpha = Vec::with_capacity((width * height) as usize);
+    for pixel in image.pixels() {
+        rgb.extend_from_slice(&pixel.0[0..3]);
+        alpha.push(pixel.0[3]);
+    }
     Some(CatalogImage::Png {
         width,
         height,
@@ -250,11 +287,7 @@ struct CardLabels {
     stock: &'static str,
 }
 
-fn render_card(
-    item: &CommercialCatalogResponse,
-    image: Option<(&str, (u32, u32))>,
-    labels: &CardLabels,
-) -> Content {
+fn render_card(item: &CommercialCatalogResponse, image: Option<(&str, (u32, u32))>, labels: &CardLabels) -> Content {
     let mut content = Content::with_capacity(512);
     let content_width = PAGE_WIDTH - 2.0 * MARGIN;
     let top = 0.0f32;
@@ -264,8 +297,7 @@ fn render_card(
     let image_x = MARGIN + 10.0;
     let image_y = bottom + 10.0;
     if let Some((name, (width, height))) = image {
-        let scale = (IMAGE_SIZE / width.max(1) as f32)
-            .min(IMAGE_SIZE / height.max(1) as f32);
+        let scale = (IMAGE_SIZE / width.max(1) as f32).min(IMAGE_SIZE / height.max(1) as f32);
         let draw_w = width as f32 * scale;
         let draw_h = height as f32 * scale;
         let draw_x = image_x + (IMAGE_SIZE - draw_w) / 2.0;
@@ -364,7 +396,11 @@ struct CatalogPdf {
 
 impl CatalogPdf {
     fn new() -> Self {
-        Self { pages: vec![Content::new()], images: Vec::new(), y: PAGE_HEIGHT - MARGIN - CONTENT_START_GAP }
+        Self {
+            pages: vec![Content::new()],
+            images: Vec::new(),
+            y: PAGE_HEIGHT - MARGIN - CONTENT_START_GAP,
+        }
     }
 
     fn current(&mut self) -> &mut Content {
@@ -425,7 +461,15 @@ impl CatalogPdf {
                 messages::text("catalog.products.reports.of"),
                 total
             );
-            page.centered_text(&footer, PAGE_WIDTH / 2.0, 24.0, 8.0, false, GRAY, PAGE_WIDTH - 2.0 * MARGIN);
+            page.centered_text(
+                &footer,
+                PAGE_WIDTH / 2.0,
+                24.0,
+                8.0,
+                false,
+                GRAY,
+                PAGE_WIDTH - 2.0 * MARGIN,
+            );
         }
 
         let page_count = self.pages.len();
@@ -441,18 +485,20 @@ impl CatalogPdf {
             .join(" ");
         objects.push(format!("<< /Type /Pages /Kids [{kids}] /Count {page_count} >>").into_bytes());
         objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_vec());
-        objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
+        objects
+            .push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
         let mut image_ids: Vec<(String, u32)> = Vec::with_capacity(self.images.len());
-        for (index, (name, _)) in self.images.iter().enumerate() {
-            image_ids.push((name.clone(), image_base_id + index as u32));
+        let mut next_image_id = image_base_id;
+        for (name, image) in &self.images {
+            image_ids.push((name.clone(), next_image_id));
+            next_image_id += match image {
+                CatalogImage::Png { .. } => 2,
+                CatalogImage::Jpeg { .. } => 1,
+            };
         }
 
-        let page_streams: Vec<&[u8]> = self
-            .pages
-            .iter()
-            .map(|page| page.stream.as_bytes())
-            .collect();
+        let page_streams: Vec<&[u8]> = self.pages.iter().map(|page| page.stream.as_bytes()).collect();
         let compressed_streams = pdf::compress_many(&page_streams);
 
         for (index, page) in self.pages.iter().enumerate() {
@@ -485,7 +531,12 @@ impl CatalogPdf {
 
         for (_, image) in self.images {
             match image {
-                CatalogImage::Png { width, height, rgb, alpha } => {
+                CatalogImage::Png {
+                    width,
+                    height,
+                    rgb,
+                    alpha,
+                } => {
                     let rgb_compressed = rgb;
                     let alpha_compressed = alpha;
                     let current_id = objects.len() as u32 + 1;
@@ -565,10 +616,7 @@ impl<M: MediaGateway> CommercialCatalogPdfGenerator<M> {
 }
 
 impl<M: MediaGateway> CommercialCatalogPdfPort for CommercialCatalogPdfGenerator<M> {
-    async fn generate_pdf(
-        &self,
-        items: &[CommercialCatalogResponse],
-    ) -> Result<Vec<u8>, ReportError> {
+    async fn generate_pdf(&self, items: &[CommercialCatalogResponse]) -> Result<Vec<u8>, ReportError> {
         let content_width = PAGE_WIDTH - 2.0 * MARGIN;
         let mut builder = CatalogPdf::new();
         builder.draw_logo();

@@ -17,10 +17,14 @@ impl<R: WarehouseRepository> RepositoryWarehouseDirectoryQuery<R> {
 
 impl<R: WarehouseRepository> WarehouseDirectoryQuery for RepositoryWarehouseDirectoryQuery<R> {
     async fn find_by_id(&self, warehouse_id: Uuid) -> Result<Option<WarehouseDirectoryEntry>, WarehouseError> {
-        Ok(self.warehouses.find_by_id(warehouse_id).await?.map(|warehouse| WarehouseDirectoryEntry {
-            id: warehouse.id(),
-            name: warehouse.name().to_owned(),
-            address: warehouse.address().map(str::to_owned),
-        }))
+        Ok(self
+            .warehouses
+            .find_by_id(warehouse_id)
+            .await?
+            .map(|warehouse| WarehouseDirectoryEntry {
+                id: warehouse.id(),
+                name: warehouse.name().to_owned(),
+                address: warehouse.address().map(str::to_owned),
+            }))
     }
 }

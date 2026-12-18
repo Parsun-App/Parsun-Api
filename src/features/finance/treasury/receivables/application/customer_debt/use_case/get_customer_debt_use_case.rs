@@ -7,9 +7,13 @@ use crate::features::finance::treasury::receivables::infrastructure::persistence
 pub struct GetCustomerDebtUseCase;
 
 impl GetCustomerDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, customer_id: Uuid) -> FinanceResult<CustomerDebtSummaryResponse> {
-        ReceivablesRepositoryAdapter::new().find_customer_debt(customer_id).await
+        ReceivablesRepositoryAdapter::new()
+            .find_customer_debt(customer_id)
+            .await
     }
 }

@@ -11,8 +11,5 @@ pub trait OrderRepository {
     async fn save(&self, order: &Order) -> Result<Order, OrderError>;
     async fn delete_by_id(&self, id: Uuid) -> Result<(), OrderError>;
     async fn next_sequence_for_year(&self, year: i32) -> Result<i32, OrderError>;
-    async fn find_page(
-        &self,
-        filters: &OrderListFilters,
-    ) -> Result<(Vec<OrderListProjection>, i64), OrderError>;
+    async fn find_page(&self, filters: &OrderListFilters) -> Result<(Vec<OrderListProjection>, i64), OrderError>;
 }

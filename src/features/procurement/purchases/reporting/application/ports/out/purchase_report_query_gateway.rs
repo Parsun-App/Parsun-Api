@@ -8,8 +8,5 @@ use crate::features::procurement::purchases::reporting::application::dto::model:
 #[allow(async_fn_in_trait)]
 pub trait PurchaseReportQueryGateway {
     async fn find(&self, id: Uuid) -> Result<PurchaseReportData, PurchaseError>;
-    async fn find_all(
-        &self,
-        filter: &PurchaseReportFilter,
-    ) -> Result<Vec<PurchaseReportRow>, PurchaseError>;
+    async fn find_all(&self, filter: &PurchaseReportFilter) -> Result<Vec<PurchaseReportRow>, PurchaseError>;
 }

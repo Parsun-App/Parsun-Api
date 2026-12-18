@@ -1,12 +1,10 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::ListPortalInvoicesQuery;
-use crate::features::portal::application::dto::response::{
-    PortalInvoiceListResponse, PortalInvoiceSummaryResponse,
-};
+use crate::features::portal::application::dto::response::{PortalInvoiceListResponse, PortalInvoiceSummaryResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::portal_invoice_mapper::PortalInvoiceMapper;
-use crate::features::portal::application::domain::repository::*;
 use crate::shared::dto::PageResponse;
 
 pub struct ListPortalInvoicesUseCase<R: PortalRepository> {
@@ -24,11 +22,7 @@ fn parse_list(value: &Option<String>) -> Option<Vec<String>> {
                 .collect()
         })
         .unwrap_or_default();
-    if items.is_empty() {
-        None
-    } else {
-        Some(items)
-    }
+    if items.is_empty() { None } else { Some(items) }
 }
 
 impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
@@ -68,10 +62,7 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
                 size,
             )
             .await?;
-        let content = invoices
-            .iter()
-            .map(PortalInvoiceMapper::to_list_response)
-            .collect();
+        let content = invoices.iter().map(PortalInvoiceMapper::to_list_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 
@@ -94,10 +85,7 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
                 1_000_000,
             )
             .await?;
-        Ok(invoices
-            .iter()
-            .map(PortalInvoiceMapper::to_list_response)
-            .collect())
+        Ok(invoices.iter().map(PortalInvoiceMapper::to_list_response).collect())
     }
 
     pub async fn get_summary(&self, customer_id: Uuid) -> Result<PortalInvoiceSummaryResponse, PortalError> {
@@ -106,7 +94,10 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
         let mut pending_count = 0_i64;
         let mut total_pending_approval = 0.0_f64;
         for invoice in &invoices {
-            if matches!(invoice.status.as_str(), "PENDING_PAYMENT" | "PARTIALLY_PAID" | "OVERDUE") {
+            if matches!(
+                invoice.status.as_str(),
+                "PENDING_PAYMENT" | "PARTIALLY_PAID" | "OVERDUE"
+            ) {
                 total_debt += invoice.total - invoice.paid_amount;
                 pending_count += 1;
             }

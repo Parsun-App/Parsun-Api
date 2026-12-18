@@ -1,4 +1,3 @@
-use crate::shared::infrastructure::numeric::decimal_json;
 use crate::features::partners::customers::profile::application::dto::response::address_response::AddressResponse;
 use crate::features::partners::customers::profile::application::dto::response::customer_detail_response::CustomerDetailResponse;
 use crate::features::partners::customers::profile::application::dto::response::customer_list_response::CustomerListResponse;
@@ -6,6 +5,7 @@ use crate::features::partners::customers::profile::application::dto::response::e
 use crate::features::partners::customers::profile::application::dto::response::phone_response::PhoneResponse;
 use crate::features::partners::customers::profile::application::register::response::customer_create_response::CustomerCreateResponse;
 use crate::features::partners::customers::profile::domain::entity::customer::Customer;
+use crate::shared::infrastructure::numeric::decimal_json;
 
 pub struct CustomerMapper;
 

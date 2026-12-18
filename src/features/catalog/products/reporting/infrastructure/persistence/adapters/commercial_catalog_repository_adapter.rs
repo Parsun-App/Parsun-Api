@@ -29,13 +29,7 @@ macro_rules! apply_binds {
     }};
 }
 
-fn push_in_clause(
-    sql: &mut String,
-    prefix: &str,
-    ids: &[Uuid],
-    binds: &mut Vec<Bind>,
-    next_placeholder: &mut usize,
-) {
+fn push_in_clause(sql: &mut String, prefix: &str, ids: &[Uuid], binds: &mut Vec<Bind>, next_placeholder: &mut usize) {
     sql.push_str(prefix);
     for (index, id) in ids.iter().enumerate() {
         if index > 0 {

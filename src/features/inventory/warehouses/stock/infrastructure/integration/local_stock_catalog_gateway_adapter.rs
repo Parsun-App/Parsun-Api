@@ -3,7 +3,9 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
-use crate::features::inventory::warehouses::stock::application::ports::out::stock_catalog_gateway::{CatalogComponent, CatalogProduct, StockCatalogGateway};
+use crate::features::inventory::warehouses::stock::application::ports::out::stock_catalog_gateway::{
+    CatalogComponent, CatalogProduct, StockCatalogGateway,
+};
 
 #[derive(Debug, db::FromRow)]
 struct ProductRow {
@@ -36,11 +38,10 @@ impl StockCatalogGateway for LocalStockCatalogGatewayAdapter {
     }
 
     async fn find_product(&self, product_id: Uuid) -> Result<Option<CatalogProduct>, StockError> {
-        let row: Option<ProductRow> = db::query!(
-            "SELECT id, code, name, composite FROM products WHERE id = {product_id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<ProductRow> =
+            db::query!("SELECT id, code, name, composite FROM products WHERE id = {product_id}")
+                .select_one_as()
+                .await?;
         let Some(row) = row else {
             return Ok(None);
         };

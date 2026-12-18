@@ -34,23 +34,14 @@ impl PurchaseReportQueryGateway for FakeQuery {
 struct RecordingPdf;
 
 impl PurchasesReportPdfPort for RecordingPdf {
-    fn generate_pdf(&self, _purchases: &[PurchaseReportRow], mode: &str) -> Result<Vec<u8>, PurchaseError> {
-        Ok(format!("mode:{mode}").into_bytes())
+    fn generate_pdf(&self, _purchases: &[PurchaseReportRow]) -> Result<Vec<u8>, PurchaseError> {
+        Ok(b"pdf".to_vec())
     }
 }
 
 #[tokio::test]
-async fn defaults_blank_mode_to_simple() {
+async fn executes_report_pdf_with_filter() {
     let use_case = GeneratePurchasesReportPdfUseCaseImpl::new(FakeQuery, RecordingPdf);
-    let bytes = use_case
-        .execute(PurchaseReportFilter::default(), "   ".into())
-        .await
-        .expect("pdf");
-    assert_eq!(bytes, b"mode:simple");
-
-    let bytes = use_case
-        .execute(PurchaseReportFilter::default(), "DETAILED".into())
-        .await
-        .expect("pdf");
-    assert_eq!(bytes, b"mode:DETAILED");
+    let bytes = use_case.execute(PurchaseReportFilter::default()).await.expect("pdf");
+    assert_eq!(bytes, b"pdf");
 }

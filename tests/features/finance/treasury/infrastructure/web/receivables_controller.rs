@@ -18,6 +18,7 @@ async fn requires_authentication_for_receivables_endpoints(app: Application) {
     app.get(&format!("/api/receivables/customers/{id}/invoices"))
         .await
         .assert_unauthorized();
+    app.get("/api/receivables/payments/pending").await.assert_unauthorized();
     app.get("/api/receivables/payments/history").await.assert_unauthorized();
     app.get(&format!("/api/receivables/customers/{id}/payment-history"))
         .await
@@ -89,12 +90,17 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
     let summary = app.get("/api/receivables/summary").token(admin_token()).await;
     summary.assert_ok();
     assert!(summary.json()["totalDebt"].as_f64().unwrap() >= 100.0);
+    assert!(summary.json()["totalPendingValidationAmount"].as_f64().unwrap() >= 30.0);
 
-    app.get(&format!("/api/receivables/customers/{customer}"))
+    let customer_summary = app
+        .get(&format!("/api/receivables/customers/{customer}"))
         .token(operator_token())
-        .await
+        .await;
+    customer_summary
         .assert_ok()
-        .assert_json_path("customerId", customer.to_string());
+        .assert_json_path("customerId", customer.to_string())
+        .assert_json_path("pendingPaymentsAmount", 30.0)
+        .assert_json_path("pendingPaymentsCount", 1);
 
     let invoices = app
         .get(&format!("/api/receivables/customers/{customer}/invoices"))
@@ -103,6 +109,20 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
     invoices.assert_ok();
     assert_eq!(invoices.json()["totalElements"], 1);
     assert_eq!(invoices.json()["content"][0]["invoiceId"], invoice.to_string());
+    assert_eq!(invoices.json()["content"][0]["balance"], 100.0);
+    assert_eq!(invoices.json()["content"][0]["realBalance"], 70.0);
+    assert_eq!(
+        invoices.json()["content"][0]["displayStatus"],
+        "PARTIAL_PENDING_APPROVAL"
+    );
+    assert_eq!(invoices.json()["content"][0]["pendingPayment"]["amount"], 30.0);
+    assert_eq!(
+        invoices.json()["content"][0]["pendingPayment"]["status"],
+        "PENDING"
+    );
+    assert_eq!(invoices.json()["content"][0]["lineCount"], 1);
+    assert!(invoices.json()["content"][0]["merchantId"].is_string());
+    assert!(invoices.json()["content"][0]["hasDeliveryFile"].is_null());
 
     let history = app
         .get(&format!("/api/receivables/customers/{customer}/payment-history"))

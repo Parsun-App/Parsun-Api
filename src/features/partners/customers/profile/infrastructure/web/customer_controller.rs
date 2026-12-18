@@ -20,53 +20,8 @@ use crate::features::partners::customers::profile::infrastructure::persistence::
 use crate::features::partners::customers::warehouse_access::infrastructure::persistence::adapters::postgres_customer_warehouse_access_repository::PostgresCustomerWarehouseAccessRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListCustomersQuery {
-    pub search: Option<String>,
-    pub rif: Option<String>,
-    #[serde(rename = "type")]
-    pub kind: Option<String>,
-    pub active: Option<bool>,
-    pub portal_access: Option<bool>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-    pub action: Option<String>,
-}
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct PickerCustomersQuery {
-    pub search: Option<String>,
-    #[serde(rename = "type")]
-    pub kind: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-}
-
-fn to_http(error: CustomerError) -> laravel::Error {
-    let status = match &error {
-        CustomerError::NotFound(_) => 404,
-        CustomerError::DuplicateRif(_) => 409,
-        CustomerError::HasAssociatedRecords(_) => 409,
-        CustomerError::WarehouseNotFound(_) => 404,
-        CustomerError::Validation(_) => 400,
-        CustomerError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            CustomerError::Validation(format!("Invalid Customer ID format: {raw}")),
-        )
-    })
-}
+pub use crate::features::partners::customers::profile::application::dto::query::customer_queries::{ListCustomersQuery, PickerCustomersQuery};
+use super::customer_controller_helpers::*;
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
@@ -140,20 +95,11 @@ pub async fn update(
     Json(request): Json<UpdateCustomerRequest>,
 ) -> laravel::Result<Json<CustomerDetailResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM customers WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdateCustomerUseCase::new(PostgresCustomerRepository::new());
-    let response = use_case.execute(id, request).await.map_err(to_http)?;
+    let response = use_case
+        .execute_with_actor(id, request, Some(user.id))
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 

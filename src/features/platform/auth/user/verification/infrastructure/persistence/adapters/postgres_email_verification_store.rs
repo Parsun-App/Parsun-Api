@@ -17,7 +17,9 @@ struct TokenRow {
 pub struct PostgresEmailVerificationStore;
 
 impl PostgresEmailVerificationStore {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl EmailVerificationStore for PostgresEmailVerificationStore {

@@ -2,9 +2,7 @@ use laravel::db;
 use uuid::Uuid;
 
 use crate::features::sales::invoices::domain::{
-    exceptions::ReturnError,
-    repository::return_repository::ReturnRepository,
-    services::invoice_operation_policy,
+    exceptions::ReturnError, repository::return_repository::ReturnRepository, services::invoice_operation_policy,
 };
 
 pub struct DeleteReturnUseCase<R: ReturnRepository> {
@@ -23,19 +21,13 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
         _authenticated_user_id: Uuid,
         _user_name: &str,
     ) -> Result<(), ReturnError> {
-        let returned = self
-            .repository
-            .find_by_id(id)
-            .await?
-            .ok_or(ReturnError::NotFound(id))?;
+        let returned = self.repository.find_by_id(id).await?.ok_or(ReturnError::NotFound(id))?;
         if returned.invoice_id() != invoice_id {
             return Err(ReturnError::NotFound(id));
         }
-        let invoice_status: Option<String> = db::query!(
-            "SELECT status FROM invoices WHERE id = {invoice_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let invoice_status: Option<String> = db::query!("SELECT status FROM invoices WHERE id = {invoice_id}")
+            .scalar::<String>()
+            .await?;
         let Some(invoice_status) = invoice_status else {
             return Err(ReturnError::NotFound(invoice_id));
         };

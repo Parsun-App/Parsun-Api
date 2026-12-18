@@ -1,4 +1,4 @@
-use app::features::platform::auth::authorization::domain::services::permission_catalog::ALL_PERMISSIONS;
+use app::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use laravel::testing::prelude::*;
 
 use crate::support::auth::{admin_token, operator_token};
@@ -10,17 +10,18 @@ async fn requires_authentication_for_permission_catalog(app: Application) {
 
 #[laravel::test]
 async fn returns_permission_catalog_for_authenticated_users(app: Application) {
+    let expected = all_permissions();
     app.get("/api/permissions/catalog")
         .token(admin_token())
         .await
         .assert_ok()
-        .assert_json(ALL_PERMISSIONS)
-        .assert_json_count(ALL_PERMISSIONS.len());
+        .assert_json(expected.clone())
+        .assert_json_count(expected.len());
 
     app.get("/api/permissions/catalog")
         .token(operator_token())
         .await
         .assert_ok()
-        .assert_json_count(ALL_PERMISSIONS.len())
-        .assert_json_path("0", ALL_PERMISSIONS[0]);
+        .assert_json_count(expected.len())
+        .assert_json_path("0", expected[0].clone());
 }

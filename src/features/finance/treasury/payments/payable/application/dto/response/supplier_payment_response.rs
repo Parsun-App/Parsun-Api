@@ -15,5 +15,6 @@ pub struct SupplierPaymentResponse {
     pub payment_date: String,
     pub notes: Option<String>,
     pub status: String,
+    pub voucher_url: Option<String>,
     pub created_at: String,
 }

@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Quote;
 use crate::features::portal::application::domain::repository::QuoteRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::quote_queries;
 
 impl QuoteRepository for PostgresPortalRepository {
@@ -22,8 +22,17 @@ impl QuoteRepository for PostgresPortalRepository {
         size: i64,
     ) -> Result<(Vec<Quote>, i64), PortalError> {
         quote_queries::list_quotes(
-            customer_id, date_from, date_to, status, product_id, category_id, search, order_by,
-            order_dir, page, size,
+            customer_id,
+            date_from,
+            date_to,
+            status,
+            product_id,
+            category_id,
+            search,
+            order_by,
+            order_dir,
+            page,
+            size,
         )
         .await
     }

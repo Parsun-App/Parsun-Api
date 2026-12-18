@@ -1,4 +1,3 @@
-pub mod cash_register;
 pub mod infrastructure;
 pub mod payables;
 pub mod payment_methods;

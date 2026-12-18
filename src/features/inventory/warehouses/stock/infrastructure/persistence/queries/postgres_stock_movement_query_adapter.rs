@@ -6,7 +6,9 @@ use crate::features::inventory::warehouses::stock::application::movements::model
 use crate::features::inventory::warehouses::stock::application::movements::model::stock_movement_group_by::StockMovementGroupBy;
 use crate::features::inventory::warehouses::stock::application::movements::response::stock_movement_group::StockMovementGroup;
 use crate::features::inventory::warehouses::stock::application::movements::response::stock_movement_response::StockMovementResponse;
-use crate::features::inventory::warehouses::stock::application::movements::response::stock_movements_response::{StockMovementsProductOption, StockMovementsResponse, StockMovementsSummary, StockMovementsWarehouseOption};
+use crate::features::inventory::warehouses::stock::application::movements::response::stock_movements_response::{
+    StockMovementsProductOption, StockMovementsResponse, StockMovementsSummary, StockMovementsWarehouseOption,
+};
 use crate::features::inventory::warehouses::stock::application::ports::out::stock_movement_query_gateway::StockMovementQueryGateway;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::features::inventory::warehouses::stock::domain::valueobjects::reference_type::ReferenceType;
@@ -212,21 +214,28 @@ impl PostgresStockMovementQueryAdapter {
     async fn fetch_warehouses(&self) -> Result<Vec<StockMovementsWarehouseOption>, StockError> {
         let sql = "SELECT id, name FROM warehouses ORDER BY name, id";
         let connection = db::default_connection()?;
-        let rows: Vec<IdNameRow> = connection
-            .query(AssertSqlSafe(sql.to_owned()))
-            .select_as()
-            .await?;
-        Ok(rows.into_iter().map(|row| StockMovementsWarehouseOption { id: row.id, name: row.name }).collect())
+        let rows: Vec<IdNameRow> = connection.query(AssertSqlSafe(sql.to_owned())).select_as().await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| StockMovementsWarehouseOption {
+                id: row.id,
+                name: row.name,
+            })
+            .collect())
     }
 
     async fn fetch_products(&self) -> Result<Vec<StockMovementsProductOption>, StockError> {
         let sql = "SELECT id, name, code FROM products ORDER BY name, code, id";
         let connection = db::default_connection()?;
-        let rows: Vec<ProductOptionRow> = connection
-            .query(AssertSqlSafe(sql.to_owned()))
-            .select_as()
-            .await?;
-        Ok(rows.into_iter().map(|row| StockMovementsProductOption { id: row.id, name: row.name, code: row.code }).collect())
+        let rows: Vec<ProductOptionRow> = connection.query(AssertSqlSafe(sql.to_owned())).select_as().await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| StockMovementsProductOption {
+                id: row.id,
+                name: row.name,
+                code: row.code,
+            })
+            .collect())
     }
 
     fn group_spec(group_by: StockMovementGroupBy) -> Result<GroupSpec, StockError> {
@@ -294,7 +303,12 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
         };
         let movement_type = filter.movement_type.map(|value| value.as_str().to_owned());
         let totals = self
-            .totals(filter.warehouse_id, filter.product_id, movement_type.clone(), search.clone())
+            .totals(
+                filter.warehouse_id,
+                filter.product_id,
+                movement_type.clone(),
+                search.clone(),
+            )
             .await?;
         let summary = StockMovementsSummary {
             movement_count: totals.movement_count,
@@ -319,7 +333,9 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
                 )
                 .await?;
             let movements = PageResponse::new(items, summary.movement_count, filter.size, filter.page);
-            return Ok(StockMovementsResponse::ungrouped(summary, warehouses, products, movements));
+            return Ok(StockMovementsResponse::ungrouped(
+                summary, warehouses, products, movements,
+            ));
         }
 
         let spec = Self::group_spec(filter.group_by)?;

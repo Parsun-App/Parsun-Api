@@ -44,11 +44,10 @@ impl<R: QuoteRepository> CreateQuoteUseCase<R> {
         let Some((customer_name, customer_rif)) = customer else {
             return Err(QuoteError::Validation(format!("Customer not found: {customer_id}")));
         };
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let created_by_name = actor_name.unwrap_or_else(|| customer_name.clone());
 
         let mut lines = Vec::new();
@@ -120,15 +119,12 @@ impl<R: QuoteRepository> CreateQuoteUseCase<R> {
                         "Allocated quantity must be greater than zero".into(),
                     ));
                 }
-                let warehouse_name: Option<String> = db::query!(
-                    "SELECT name FROM warehouses WHERE id = {warehouse_id}"
-                )
-                .scalar::<String>()
-                .await?;
+                let warehouse_name: Option<String> =
+                    db::query!("SELECT name FROM warehouses WHERE id = {warehouse_id}")
+                        .scalar::<String>()
+                        .await?;
                 let Some(warehouse_name) = warehouse_name else {
-                    return Err(QuoteError::Validation(format!(
-                        "Warehouse not found: {warehouse_id}"
-                    )));
+                    return Err(QuoteError::Validation(format!("Warehouse not found: {warehouse_id}")));
                 };
                 line.add_allocation(QuoteAllocation::create(
                     product_id,

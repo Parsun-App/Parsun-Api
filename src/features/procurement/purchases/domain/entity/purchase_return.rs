@@ -36,9 +36,7 @@ impl PurchaseReturn {
         created_by_name: String,
     ) -> Result<Self, PurchaseReturnError> {
         if reason.trim().is_empty() {
-            return Err(PurchaseReturnError::Validation(
-                "Reason cannot be blank".into(),
-            ));
+            return Err(PurchaseReturnError::Validation("Reason cannot be blank".into()));
         }
         if lines.is_empty() {
             return Err(PurchaseReturnError::Validation(
@@ -98,16 +96,40 @@ impl PurchaseReturn {
         }
     }
 
-    pub fn id(&self) -> PurchaseReturnId { self.id }
-    pub fn return_number(&self) -> &PurchaseReturnNumber { &self.return_number }
-    pub fn purchase_id(&self) -> Uuid { self.purchase_id }
-    pub fn supplier_id(&self) -> Uuid { self.supplier_id }
-    pub fn return_type(&self) -> PurchaseReturnType { self.return_type }
-    pub fn reason(&self) -> &str { &self.reason }
-    pub fn total(&self) -> f64 { self.total }
-    pub fn lines(&self) -> &[PurchaseReturnLine] { &self.lines }
-    pub fn created_by(&self) -> Uuid { self.created_by }
-    pub fn created_by_name(&self) -> &str { &self.created_by_name }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> PurchaseReturnId {
+        self.id
+    }
+    pub fn return_number(&self) -> &PurchaseReturnNumber {
+        &self.return_number
+    }
+    pub fn purchase_id(&self) -> Uuid {
+        self.purchase_id
+    }
+    pub fn supplier_id(&self) -> Uuid {
+        self.supplier_id
+    }
+    pub fn return_type(&self) -> PurchaseReturnType {
+        self.return_type
+    }
+    pub fn reason(&self) -> &str {
+        &self.reason
+    }
+    pub fn total(&self) -> f64 {
+        self.total
+    }
+    pub fn lines(&self) -> &[PurchaseReturnLine] {
+        &self.lines
+    }
+    pub fn created_by(&self) -> Uuid {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> &str {
+        &self.created_by_name
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

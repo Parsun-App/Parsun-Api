@@ -46,11 +46,10 @@ impl<R: OrderRepository> CreateOrderUseCase<R> {
             return Err(OrderError::Validation(format!("Customer not found: {customer_id}")));
         };
 
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let Some(actor_name) = actor_name else {
             return Err(OrderError::Validation(format!(
                 "User not found: {authenticated_user_id}"

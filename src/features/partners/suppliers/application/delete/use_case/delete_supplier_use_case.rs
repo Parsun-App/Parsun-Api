@@ -14,9 +14,7 @@ impl<R: SupplierRepository> DeleteSupplierUseCase<R> {
 
     pub async fn execute(&self, id: Uuid) -> Result<(), SupplierError> {
         if !self.repository.exists_by_id(id).await? {
-            return Err(SupplierError::NotFound(format!(
-                "Supplier not found with id: {id}"
-            )));
+            return Err(SupplierError::NotFound(format!("Supplier not found with id: {id}")));
         }
         if self.repository.has_purchases(id).await? {
             return Err(SupplierError::HasAssociatedRecords(id.to_string()));

@@ -1,9 +1,9 @@
-use laravel::db::AssertSqlSafe;
 use laravel::db;
+use laravel::db::AssertSqlSafe;
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Notification;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::NotificationRow;
 
 fn to_domain(row: NotificationRow) -> Notification {
@@ -41,12 +41,11 @@ pub async fn list_notifications(customer_id: Uuid, unread: Option<bool>) -> Resu
 }
 
 pub async fn count_unread_notifications(customer_id: Uuid) -> Result<i64, PortalError> {
-    let count: i64 = db::query!(
-        "SELECT COUNT(*) FROM notifications WHERE customer_id = {customer_id} AND is_read = false"
-    )
-    .scalar::<i64>()
-    .await?
-    .unwrap_or(0);
+    let count: i64 =
+        db::query!("SELECT COUNT(*) FROM notifications WHERE customer_id = {customer_id} AND is_read = false")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
     Ok(count)
 }
 

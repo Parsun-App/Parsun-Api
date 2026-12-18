@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Order;
 use crate::features::portal::application::domain::repository::OrderRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::order_queries;
 
 impl OrderRepository for PostgresPortalRepository {
@@ -22,8 +22,17 @@ impl OrderRepository for PostgresPortalRepository {
         size: i64,
     ) -> Result<(Vec<Order>, i64), PortalError> {
         order_queries::list_orders(
-            customer_id, date_from, date_to, status, product_id, category_id, search, order_by,
-            order_dir, page, size,
+            customer_id,
+            date_from,
+            date_to,
+            status,
+            product_id,
+            category_id,
+            search,
+            order_by,
+            order_dir,
+            page,
+            size,
         )
         .await
     }

@@ -1,9 +1,9 @@
+use crate::features::portal::application::domain::entity::Quote;
 use crate::features::portal::application::dto::response::{
     QuoteAllocationDetailResponse, QuoteDetailResponse, QuoteLineDetailResponse, QuoteListResponse,
     WarehouseStockInfoResponse,
 };
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::entity::Quote;
 
 pub struct QuoteResponseMapper;
 

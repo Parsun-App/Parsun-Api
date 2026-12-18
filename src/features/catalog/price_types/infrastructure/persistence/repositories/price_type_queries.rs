@@ -20,17 +20,24 @@ pub struct PriceTypeListRow {
 pub struct PriceTypeQueries;
 
 impl PriceTypeQueries {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn exists_by_name(&self, name: &str) -> Result<bool, PriceTypeError> {
         let count: i64 = db::query!("SELECT COUNT(*) FROM price_types WHERE lower(name) = lower({name})")
-            .scalar::<i64>().await?.unwrap_or(0);
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 
     pub async fn exists_by_name_and_id_not(&self, name: &str, exclude: Uuid) -> Result<bool, PriceTypeError> {
-        let count: i64 = db::query!("SELECT COUNT(*) FROM price_types WHERE lower(name) = lower({name}) AND id <> {exclude}")
-            .scalar::<i64>().await?.unwrap_or(0);
+        let count: i64 =
+            db::query!("SELECT COUNT(*) FROM price_types WHERE lower(name) = lower({name}) AND id <> {exclude}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0);
         Ok(count > 0)
     }
 
@@ -40,7 +47,9 @@ impl PriceTypeQueries {
                     to_char(pt.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(pt.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM price_types pt WHERE pt.id = {id}"
-        ).select_one_as().await?;
+        )
+        .select_one_as()
+        .await?;
         Ok(row)
     }
 
@@ -54,7 +63,9 @@ impl PriceTypeQueries {
              RETURNING id, name, description, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
-        ).insert_returning_as().await?;
+        )
+        .insert_returning_as()
+        .await?;
         row.ok_or_else(|| PriceTypeError::Infrastructure("Unable to create price type".into()))
     }
 
@@ -70,7 +81,9 @@ impl PriceTypeQueries {
              RETURNING id, name, description, active,
                        to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                        to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at"
-        ).update_returning_as().await?;
+        )
+        .update_returning_as()
+        .await?;
         row.ok_or(PriceTypeError::NotFound(id))
     }
 
@@ -83,7 +96,10 @@ impl PriceTypeQueries {
         let count: i64 = db::query!(
             "SELECT (SELECT COUNT(*) FROM product_prices WHERE price_type_id = {id})
                   + (SELECT COUNT(*) FROM customers WHERE price_type_id = {id})"
-        ).scalar::<i64>().await?.unwrap_or(0);
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
         Ok(count > 0)
     }
 
@@ -108,8 +124,13 @@ impl PriceTypeQueries {
         }
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM price_types pt {where_sql}");
-        let total: i64 = connection.query(AssertSqlSafe(count_sql)).bind(search.clone()).bind(active)
-            .scalar::<i64>().await?.unwrap_or(0);
+        let total: i64 = connection
+            .query(AssertSqlSafe(count_sql))
+            .bind(search.clone())
+            .bind(active)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         let offset = page * size;
         let rows_sql = format!(
             "SELECT pt.id, pt.name, pt.description, pt.active,
@@ -119,8 +140,14 @@ impl PriceTypeQueries {
                     to_char(pt.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM price_types pt {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
         );
-        let rows: Vec<PriceTypeListRow> = connection.query(AssertSqlSafe(rows_sql)).bind(search).bind(active)
-            .bind(size).bind(offset).select_as().await?;
+        let rows: Vec<PriceTypeListRow> = connection
+            .query(AssertSqlSafe(rows_sql))
+            .bind(search)
+            .bind(active)
+            .bind(size)
+            .bind(offset)
+            .select_as()
+            .await?;
         Ok((rows, total))
     }
 }

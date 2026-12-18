@@ -2,11 +2,11 @@ use laravel::db;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::shared::infrastructure::numeric::decimal_json;
 use crate::features::partners::customers::credit::application::dto::response::credit_status_response::CreditStatusResponse;
 use crate::features::partners::customers::credit::application::dto::response::overdue_invoice_response::OverdueInvoiceResponse;
 use crate::features::partners::customers::credit::application::exceptions::credit_limit_exceeded_exception::CreditError;
 use crate::features::partners::customers::credit::application::ports::r#out::credit_validation_gateway::CreditValidationGateway;
+use crate::shared::infrastructure::numeric::decimal_json;
 
 #[derive(Debug, db::FromRow)]
 struct CreditCustomerRow {
@@ -32,10 +32,7 @@ struct InvoiceRow {
 
 impl InvoiceRow {
     fn total(&self) -> Decimal {
-        self.subtotal.clone()
-            - self.returned_total.clone()
-            - self.credit_total.clone()
-            + self.debit_total.clone()
+        self.subtotal.clone() - self.returned_total.clone() - self.credit_total.clone() + self.debit_total.clone()
     }
 }
 
@@ -97,9 +94,7 @@ impl CreditValidationGateway for LocalCreditValidationGateway {
             }
         }
         let pending_balance = invoice_total - applied_total;
-        let available_raw = customer.credit_limit.clone()
-            + customer.customer_balance.clone()
-            - pending_balance.clone();
+        let available_raw = customer.credit_limit.clone() + customer.customer_balance.clone() - pending_balance.clone();
         let available_credit = if available_raw < Decimal::from(0i64) {
             Decimal::from(0i64)
         } else {

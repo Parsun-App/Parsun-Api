@@ -1,15 +1,10 @@
 pub mod adjustment;
-pub mod deduction;
 pub mod dto;
 pub mod entry;
 pub mod exceptions;
 pub mod exit;
-pub mod invoices;
 pub mod minimum;
 pub mod movements;
 pub mod ports;
-pub mod providerreturns;
-pub mod purchases;
 pub mod queries;
-pub mod returns;
 pub mod transfer;

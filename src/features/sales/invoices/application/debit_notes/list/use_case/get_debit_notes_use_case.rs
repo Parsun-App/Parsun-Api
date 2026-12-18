@@ -1,8 +1,7 @@
 use crate::features::sales::invoices::application::debit_notes::dto::response::debit_note_response::DebitNoteResponse;
 use crate::features::sales::invoices::application::debit_notes::mappers::debit_note_mapper::DebitNoteMapper;
 use crate::features::sales::invoices::domain::{
-    entity::debit_note::DebitNoteListFilters,
-    exceptions::DebitNoteError,
+    entity::debit_note::DebitNoteListFilters, exceptions::DebitNoteError,
     repository::debit_note_repository::DebitNoteRepository,
 };
 use crate::shared::dto::PageResponse;
@@ -30,7 +29,7 @@ impl<R: DebitNoteRepository> GetDebitNotesUseCase<R> {
         order_dir: Option<String>,
     ) -> Result<PageResponse<DebitNoteResponse>, DebitNoteError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         let filters = DebitNoteListFilters {
             date_from,
             date_to,
@@ -43,10 +42,7 @@ impl<R: DebitNoteRepository> GetDebitNotesUseCase<R> {
             order_dir: order_dir.unwrap_or_else(|| "desc".into()),
         };
         let (rows, total) = self.repository.find_page(&filters).await?;
-        let content = rows
-            .iter()
-            .map(DebitNoteMapper::to_projection_response)
-            .collect();
+        let content = rows.iter().map(DebitNoteMapper::to_projection_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 }

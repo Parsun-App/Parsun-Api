@@ -3,12 +3,16 @@ use laravel::http::{Created, Json, NoContent, UploadedFile};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::product_controller_helpers::*;
 use crate::features::catalog::products::application::create::request::CreateProductRequest;
 use crate::features::catalog::products::application::create::use_case::CreateProductUseCase;
 use crate::features::catalog::products::application::delete::use_case::DeleteProductUseCase;
+pub use crate::features::catalog::products::application::dto::request::product_photo_request::UploadProductPhotoRequest;
 use crate::features::catalog::products::application::dto::request::{ListLowStockQuery, ListProductsQuery};
 use crate::features::catalog::products::application::dto::response::{ProductDetailResponse, ProductListResponse};
-use crate::features::catalog::products::application::photos::use_case::{RemoveProductPhotoUseCase, UploadProductPhotoUseCase};
+use crate::features::catalog::products::application::photos::use_case::{
+    RemoveProductPhotoUseCase, UploadProductPhotoUseCase,
+};
 use crate::features::catalog::products::application::queries::use_case::{GetProductUseCase, ListProductsUseCase};
 use crate::features::catalog::products::application::stock::response::product_stock_by_warehouse_response::ProductStockByWarehouseResponse;
 use crate::features::catalog::products::application::stock::use_case::GetProductStockUseCase;
@@ -21,47 +25,6 @@ use crate::features::catalog::products::infrastructure::integration::local_produ
 use crate::features::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::input]
-#[validate(anyone)]
-pub struct UploadProductPhotoRequest {
-    pub file: UploadedFile,
-}
-
-fn to_http(error: ProductError) -> laravel::Error {
-    let status = match &error {
-        ProductError::NotFound(_) => 404,
-        ProductError::CategoryNotFound(_) => 404,
-        ProductError::PriceTypeNotFound(_) => 404,
-        ProductError::CustomerNotFound(_) => 404,
-        ProductError::Validation(_) => 400,
-        ProductError::DuplicateCode(_) => 409,
-        ProductError::DuplicateComponent(_) => 409,
-        ProductError::CompositeCannotBeComponent(_) => 409,
-        ProductError::HasAssociatedRecords(_) => 409,
-        ProductError::HasStock(_) => 409,
-        ProductError::Conflict(_) => 409,
-        ProductError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            ProductError::Validation(format!("Invalid product id: {raw}")),
-        )
-    })
-}
-
-fn repository() -> PostgresProductRepository {
-    PostgresProductRepository::new()
-}
-
-fn storage() -> LocalProductFileStorageGatewayAdapter {
-    LocalProductFileStorageGatewayAdapter::new()
-}
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -76,18 +39,7 @@ pub async fn list_products(
     Authenticated(_user): Authenticated<JwtUser>,
     Query(query): Query<ListProductsQuery>,
 ) -> laravel::Result<Response> {
-    if query.customer_id.is_some() {
-        let customer_id = query.customer_id.unwrap();
-        let customer_ids = match query.customer_ids {
-            Some(raw) if !raw.trim().is_empty() => raw
-                .split(',')
-                .map(str::trim)
-                .filter(|part| !part.is_empty())
-                .map(|part| Uuid::parse_str(part))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|_| laravel::abort(400))?,
-            _ => vec![customer_id],
-        };
+    if let Some(customer_ids) = query.transaction_customer_ids().map_err(to_http)? {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         let use_case = GetProductsForTransactionUseCase::new(repository());
@@ -135,20 +87,11 @@ pub async fn update(
     Json(request): Json<UpdateProductRequest>,
 ) -> laravel::Result<Json<ProductDetailResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM products WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdateProductUseCase::new(repository());
-    let response = use_case.execute(id, request).await.map_err(to_http)?;
+    let response = use_case
+        .execute_with_actor(id, request, Some(user.id))
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 

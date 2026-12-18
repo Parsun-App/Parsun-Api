@@ -346,9 +346,7 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
         db::query!("DELETE FROM quote_lines WHERE quote_id = {id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM quotes WHERE id = {id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM quotes WHERE id = {id}").delete().await?;
         Ok(())
     }
 
@@ -364,13 +362,11 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
         Ok(next.unwrap_or(1))
     }
 
-    async fn find_page(
-        &self,
-        filters: &QuoteListFilters,
-    ) -> Result<(Vec<QuoteListProjection>, i64), QuoteError> {
-        let search_pattern = filters.search.as_ref().map(|term| {
-            format!("%{}%", term.trim().to_lowercase())
-        });
+    async fn find_page(&self, filters: &QuoteListFilters) -> Result<(Vec<QuoteListProjection>, i64), QuoteError> {
+        let search_pattern = filters
+            .search
+            .as_ref()
+            .map(|term| format!("%{}%", term.trim().to_lowercase()));
         let from_date = filters.date_from.clone();
         let to_date = filters.date_to.clone();
         let customer_id = filters.customer_id;
@@ -401,12 +397,14 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
               AND ($7::text IS NULL OR q.quote_number ILIKE $7::text OR q.customer_name ILIKE $7::text OR q.customer_rif ILIKE $7::text)",
         );
         if filters.eligible_for_deletion_only {
-            where_sql.push_str(
-                " AND NOT EXISTS (SELECT 1 FROM invoice_quote_links iql WHERE iql.quote_id = q.id)",
-            );
+            where_sql.push_str(" AND NOT EXISTS (SELECT 1 FROM invoice_quote_links iql WHERE iql.quote_id = q.id)");
         }
 
-        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
+        let direction = if filters.order_dir.eq_ignore_ascii_case("desc") {
+            "DESC"
+        } else {
+            "ASC"
+        };
         let column = match filters.order_by.as_str() {
             "quoteNumber" => "q.quote_number",
             "customerName" => "q.customer_name",
@@ -483,12 +481,10 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
     }
 
     async fn is_linked_to_invoice(&self, id: Uuid) -> Result<bool, QuoteError> {
-        let linked: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM invoice_quote_links WHERE quote_id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let linked: bool = db::query!("SELECT EXISTS(SELECT 1 FROM invoice_quote_links WHERE quote_id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         Ok(linked)
     }
 }

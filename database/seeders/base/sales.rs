@@ -2,9 +2,9 @@ use laravel::db;
 use uuid::Uuid;
 
 use super::{
-    DUE_DATE, ISSUE_DATE, TS, admin_id, category_alimentos, category_bebidas, customer_estrella, customer_sol,
-    date, dec, id, invoice_credit, invoice_paid, order_main, product_agua, product_arroz, product_refresco,
-    quote_main, ts, warehouse_main,
+    DUE_DATE, ISSUE_DATE, TS, admin_id, category_alimentos, category_bebidas, customer_estrella, customer_sol, date,
+    dec, id, invoice_credit, invoice_paid, order_main, product_agua, product_arroz, product_refresco, quote_main, ts,
+    warehouse_main,
 };
 
 async fn insert_quote_line(

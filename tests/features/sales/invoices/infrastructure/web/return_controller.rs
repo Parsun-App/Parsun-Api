@@ -257,20 +257,14 @@ async fn gets_return_detail_and_handles_missing_or_invalid_id(app: Application) 
         .assert_json_path("customerName", fixture.customer_name.clone())
         .assert_json_count_at("lines", 1);
 
-    app.get(&format!(
-        "/api/invoices/{invoice_id}/returns/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
-    app.get(&format!(
-        "/api/invoices/{}/returns/{return_id}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.get(&format!("/api/invoices/{invoice_id}/returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
+    app.get(&format!("/api/invoices/{}/returns/{return_id}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.get(&format!("/api/invoices/{invoice_id}/returns/not-a-uuid"))
         .token(admin_token())
         .await
@@ -305,13 +299,10 @@ async fn deletes_return_and_reverts_invoice_totals(app: Application) {
     )
     .await;
 
-    app.delete(&format!(
-        "/api/invoices/{invoice_id}/returns/{}",
-        Uuid::new_v4()
-    ))
-    .token(admin_token())
-    .await
-    .assert_not_found();
+    app.delete(&format!("/api/invoices/{invoice_id}/returns/{}", Uuid::new_v4()))
+        .token(admin_token())
+        .await
+        .assert_not_found();
     app.delete(&format!("/api/invoices/{invoice_id}/returns/not-a-uuid"))
         .token(admin_token())
         .await
@@ -321,10 +312,7 @@ async fn deletes_return_and_reverts_invoice_totals(app: Application) {
 #[laravel::test]
 async fn old_top_level_return_routes_are_removed(app: Application) {
     let id = Uuid::new_v4();
-    app.get("/api/returns")
-        .token(admin_token())
-        .await
-        .assert_not_found();
+    app.get("/api/returns").token(admin_token()).await.assert_not_found();
     app.post("/api/returns")
         .token(admin_token())
         .json(json!({}))

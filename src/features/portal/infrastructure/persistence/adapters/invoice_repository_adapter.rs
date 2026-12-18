@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Invoice;
 use crate::features::portal::application::domain::repository::InvoiceRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::invoice_queries;
 
 impl InvoiceRepository for PostgresPortalRepository {
@@ -23,13 +23,27 @@ impl InvoiceRepository for PostgresPortalRepository {
         size: i64,
     ) -> Result<(Vec<Invoice>, i64), PortalError> {
         invoice_queries::list_invoices(
-            customer_id, date_from, date_to, statuses, return_status, product_id, category_id,
-            search, order_by, order_dir, page, size,
+            customer_id,
+            date_from,
+            date_to,
+            statuses,
+            return_status,
+            product_id,
+            category_id,
+            search,
+            order_by,
+            order_dir,
+            page,
+            size,
         )
         .await
     }
 
-    async fn list_invoices_for_dashboard(&self, customer_id: Uuid, statuses: &[String]) -> Result<Vec<Invoice>, PortalError> {
+    async fn list_invoices_for_dashboard(
+        &self,
+        customer_id: Uuid,
+        statuses: &[String],
+    ) -> Result<Vec<Invoice>, PortalError> {
         invoice_queries::list_invoices_for_dashboard(customer_id, statuses).await
     }
 

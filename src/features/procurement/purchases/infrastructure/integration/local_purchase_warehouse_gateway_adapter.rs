@@ -34,20 +34,17 @@ impl From<WarehouseRow> for Warehouse {
 
 impl PurchaseWarehouseGateway for LocalPurchaseWarehouseGatewayAdapter {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Warehouse>, PurchaseError> {
-        let row: Option<WarehouseRow> = db::query!(
-            "SELECT id, code, name FROM warehouses WHERE id = {id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<WarehouseRow> = db::query!("SELECT id, code, name FROM warehouses WHERE id = {id}")
+            .select_one_as()
+            .await?;
         Ok(row.map(Warehouse::from))
     }
 
     async fn active_warehouses(&self) -> Result<Vec<Warehouse>, PurchaseError> {
-        let rows: Vec<WarehouseRow> = db::query!(
-            "SELECT id, code, name FROM warehouses WHERE active = true ORDER BY code"
-        )
-        .select_as()
-        .await?;
+        let rows: Vec<WarehouseRow> =
+            db::query!("SELECT id, code, name FROM warehouses WHERE active = true ORDER BY code")
+                .select_as()
+                .await?;
         Ok(rows.into_iter().map(Warehouse::from).collect())
     }
 

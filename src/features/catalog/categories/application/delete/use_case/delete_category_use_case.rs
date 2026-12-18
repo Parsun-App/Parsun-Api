@@ -8,10 +8,16 @@ pub struct DeleteCategoryUseCase<R: CategoryRepository> {
 }
 
 impl<R: CategoryRepository> DeleteCategoryUseCase<R> {
-    pub fn new(repository: R) -> Self { Self { repository } }
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
 
     pub async fn execute(&self, id: Uuid) -> Result<(), CategoryError> {
-        let mut category = self.repository.find_by_id(id).await?.ok_or(CategoryError::NotFound(id))?;
+        let mut category = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or(CategoryError::NotFound(id))?;
         if self.repository.count_active_products(id).await? > 0 {
             return Err(CategoryError::HasActiveProducts(id));
         }

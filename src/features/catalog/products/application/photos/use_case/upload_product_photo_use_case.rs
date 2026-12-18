@@ -36,11 +36,7 @@ impl<R: ProductRepository, S: ProductFileStorageGateway> UploadProductPhotoUseCa
         }
         let stored = self
             .storage
-            .store(
-                &format!("products/{original_filename}"),
-                bytes,
-                content_type,
-            )
+            .store(&format!("products/{original_filename}"), bytes, content_type)
             .await?;
         product.assign_photo(stored);
         let saved = self.repository.update(&product).await?;
@@ -51,11 +47,7 @@ impl<R: ProductRepository, S: ProductFileStorageGateway> UploadProductPhotoUseCa
             .unwrap_or_default();
         let mut component_products = HashMap::new();
         for component in saved.components() {
-            if let Some(target) = self
-                .repository
-                .find_by_id(component.component_product_id())
-                .await?
-            {
+            if let Some(target) = self.repository.find_by_id(component.component_product_id()).await? {
                 component_products.insert(target.id(), target);
             }
         }

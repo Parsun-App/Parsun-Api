@@ -2,14 +2,16 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::payable::application::ports::out::payable_purchase_gateway::PayablePurchase;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 #[derive(Clone, Default)]
 pub struct LocalPayablePurchaseGateway;
 
 impl LocalPayablePurchaseGateway {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn find_payable_by_supplier(&self, supplier_id: Uuid) -> FinanceResult<Vec<PayablePurchase>> {
         #[derive(Debug, db::FromRow)]
@@ -23,7 +25,8 @@ impl LocalPayablePurchaseGateway {
             .query(AssertSqlSafe(
                 "SELECT id, supplier_id, subtotal, returned_total FROM purchases
                  WHERE supplier_id = $1 AND status IN ('CONFIRMED', 'PARTIALLY_PAID')
-                 ORDER BY created_at ASC".to_string(),
+                 ORDER BY created_at ASC"
+                    .to_string(),
             ))
             .bind(supplier_id)
             .select_as()

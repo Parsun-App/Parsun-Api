@@ -2,7 +2,7 @@ use crate::features::partners::suppliers::application::dto::response::supplier_l
 use crate::features::partners::suppliers::application::mappers::supplier_mapper::SupplierMapper;
 use crate::features::partners::suppliers::domain::entity::supplier::SupplierError;
 use crate::features::partners::suppliers::domain::repository::supplier_repository::{
-    order_fragment, SupplierFilters, SupplierRepository,
+    SupplierFilters, SupplierRepository, order_fragment,
 };
 use crate::shared::dto::PageResponse;
 
@@ -43,10 +43,7 @@ impl<R: SupplierRepository> ListSuppliersUseCase<R> {
         };
         let order = order_fragment(command.order_by.as_deref(), command.order_dir.as_deref());
         if command.action.as_deref() == Some("DELETE") {
-            let (suppliers, _) = self
-                .repository
-                .list(&filters, 0, i64::MAX, order)
-                .await?;
+            let (suppliers, _) = self.repository.list(&filters, 0, i64::MAX, order).await?;
             let ids: Vec<_> = suppliers.iter().map(|supplier| supplier.id).collect();
             let with_purchases = self.repository.ids_with_purchases(&ids).await?;
             let deletable: Vec<SupplierListResponse> = suppliers
@@ -68,9 +65,7 @@ impl<R: SupplierRepository> ListSuppliersUseCase<R> {
         let with_purchases = self.repository.ids_with_purchases(&ids).await?;
         let content = suppliers
             .iter()
-            .map(|supplier| {
-                SupplierMapper::to_list(supplier, with_purchases.contains(&supplier.id))
-            })
+            .map(|supplier| SupplierMapper::to_list(supplier, with_purchases.contains(&supplier.id)))
             .collect();
         Ok(PageResponse::new(content, total, command.size, command.page))
     }

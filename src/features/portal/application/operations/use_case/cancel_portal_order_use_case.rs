@@ -1,11 +1,11 @@
 use uuid::Uuid;
 
 use super::get_portal_order_use_case::GetPortalOrderUseCase;
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::CancelPortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct CancelPortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -16,7 +16,12 @@ impl<R: PortalRepository> CancelPortalOrderUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, id: Uuid, request: CancelPortalOrderRequest) -> Result<OrderDetailResponse, PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        request: CancelPortalOrderRequest,
+    ) -> Result<OrderDetailResponse, PortalError> {
         let get_order = GetPortalOrderUseCase::new(&self.repository);
         let order = get_order.find_owned(customer_id, id).await?;
         let reason = request
@@ -25,9 +30,7 @@ impl<R: PortalRepository> CancelPortalOrderUseCase<R> {
             .filter(|value| !value.is_empty())
             .ok_or_else(|| PortalError::Validation("Cancellation reason is required".into()))?;
         if reason.chars().count() > 500 {
-            return Err(PortalError::Validation(
-                "Reason must be at most 500 characters".into(),
-            ));
+            return Err(PortalError::Validation("Reason must be at most 500 characters".into()));
         }
         if !matches!(order.status.as_str(), "DRAFT" | "CUSTOMER_DRAFT" | "CONFIRMED") {
             return Err(PortalError::Validation(format!(

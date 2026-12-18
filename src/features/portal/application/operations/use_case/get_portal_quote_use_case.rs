@@ -1,11 +1,11 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::dto::response::QuoteDetailResponse;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::quote_response_mapper::QuoteResponseMapper;
 use crate::features::portal::application::domain::entity::Quote;
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
+use crate::features::portal::application::dto::response::QuoteDetailResponse;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
+use crate::features::portal::application::mappers::quote_response_mapper::QuoteResponseMapper;
 
 pub struct GetPortalQuoteUseCase<R: PortalRepository> {
     repository: R,

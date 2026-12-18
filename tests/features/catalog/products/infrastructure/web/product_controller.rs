@@ -85,7 +85,10 @@ async fn product_endpoints_require_authentication(app: Application) {
 
 #[laravel::test]
 async fn operator_token_is_forbidden_from_product_listing(app: Application) {
-    app.get("/api/products").token(operator_token()).await.assert_forbidden();
+    app.get("/api/products")
+        .token(operator_token())
+        .await
+        .assert_forbidden();
 }
 
 #[laravel::test]

@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::features::sales::invoices::application::services::invoice_status_service::recalculate_invoice_status;
 use crate::features::sales::invoices::domain::{
-    exceptions::{status_label, DebitNoteError},
+    exceptions::{DebitNoteError, status_label},
     repository::debit_note_repository::DebitNoteRepository,
     services::invoice_operation_policy,
 };
@@ -26,11 +26,10 @@ impl<R: DebitNoteRepository> DeleteDebitNoteUseCase<R> {
         if note.invoice_id() != invoice_id {
             return Err(DebitNoteError::NotFound(id));
         }
-        let invoice: Option<(String, String)> = db::query!(
-            "SELECT invoice_number, status FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice: Option<(String, String)> =
+            db::query!("SELECT invoice_number, status FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let Some((invoice_number, invoice_status)) = invoice else {
             return Err(DebitNoteError::NotFound(invoice_id));
         };

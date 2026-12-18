@@ -1,10 +1,10 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 use crate::features::portal::application::dto::response::InvoiceDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::invoice_response_mapper::InvoiceResponseMapper;
-use crate::features::portal::application::domain::repository::*;
-use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 
 pub struct GetPortalInvoiceUseCase<R: PortalRepository> {
     repository: R,

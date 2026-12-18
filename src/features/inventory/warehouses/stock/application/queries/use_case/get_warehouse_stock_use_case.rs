@@ -16,7 +16,12 @@ impl<W: WarehouseRepository, S: WarehouseStockRepository> GetWarehouseStockUseCa
         Self { warehouses, stocks }
     }
 
-    pub async fn execute(&self, warehouse_id: Uuid, page: i64, size: i64) -> Result<PageResponse<WarehouseStockResponse>, StockError> {
+    pub async fn execute(
+        &self,
+        warehouse_id: Uuid,
+        page: i64,
+        size: i64,
+    ) -> Result<PageResponse<WarehouseStockResponse>, StockError> {
         self.warehouses
             .find_by_id(warehouse_id)
             .await?

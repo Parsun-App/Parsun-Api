@@ -1,5 +1,5 @@
 use app::shared::infrastructure::i18n::{
-    current_locale, text, text_for, translate_message, supported_locale, with_locale,
+    current_locale, supported_locale, text, text_for, translate_message, with_locale,
 };
 use laravel::testing::prelude::*;
 
@@ -17,10 +17,16 @@ fn supported_locale_respects_quality_weights_and_falls_back_to_spanish() {
 
 #[test]
 fn supports_spanish_and_english_message_keys() {
-    assert_eq!(text_for("es", "errors.forbidden"), "No tienes permiso para realizar esta operación");
+    assert_eq!(
+        text_for("es", "errors.forbidden"),
+        "No tienes permiso para realizar esta operación"
+    );
     assert_eq!(text_for("en", "errors.forbidden"), "Forbidden");
     assert_eq!(text_for("en", "missing.key"), "missing.key");
-    assert_eq!(text("errors.forbidden"), "No tienes permiso para realizar esta operación");
+    assert_eq!(
+        text("errors.forbidden"),
+        "No tienes permiso para realizar esta operación"
+    );
 }
 
 #[laravel::test]

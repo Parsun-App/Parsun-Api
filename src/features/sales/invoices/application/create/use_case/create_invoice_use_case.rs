@@ -5,11 +5,7 @@ use crate::features::sales::invoices::application::create::request::create_invoi
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
 use crate::features::sales::invoices::domain::{
-    entity::{
-        invoice::Invoice,
-        invoice_line::InvoiceLine,
-        invoice_line_allocation::InvoiceLineAllocation,
-    },
+    entity::{invoice::Invoice, invoice_line::InvoiceLine, invoice_line_allocation::InvoiceLineAllocation},
     exceptions::InvoiceError,
     repository::invoice_repository::InvoiceRepository,
 };
@@ -66,11 +62,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| InvoiceError::Validation("Payment type is required".into()))?;
 
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let Some(actor_name) = actor_name else {
             return Err(InvoiceError::Validation("Usuario no encontrado".into()));
         };
@@ -85,11 +80,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
         let lines;
 
         if let Some(order_id) = request.order_id {
-            let order: Option<OrderRow> = db::query!(
-                "SELECT customer_id, customer_name, customer_rif, status FROM orders WHERE id = {order_id}"
-            )
-            .select_one_as()
-            .await?;
+            let order: Option<OrderRow> =
+                db::query!("SELECT customer_id, customer_name, customer_rif, status FROM orders WHERE id = {order_id}")
+                    .select_one_as()
+                    .await?;
             let Some(order) = order else {
                 return Err(InvoiceError::Validation(format!("Order not found: {order_id}")));
             };
@@ -98,11 +92,9 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
                     "Only CONFIRMED orders can be invoiced".into(),
                 ));
             }
-            let order_number: Option<String> = db::query!(
-                "SELECT order_number FROM orders WHERE id = {order_id}"
-            )
-            .scalar::<String>()
-            .await?;
+            let order_number: Option<String> = db::query!("SELECT order_number FROM orders WHERE id = {order_id}")
+                .scalar::<String>()
+                .await?;
             customer_id = order.customer_id;
             customer_name = order.customer_name;
             customer_rif = order.customer_rif;
@@ -150,11 +142,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
             let requested_customer_id = request
                 .customer_id
                 .ok_or_else(|| InvoiceError::Validation("Customer is required".into()))?;
-            let customer: Option<(String, String)> = db::query!(
-                "SELECT legal_name, rif FROM customers WHERE id = {requested_customer_id}"
-            )
-            .select_one_as()
-            .await?;
+            let customer: Option<(String, String)> =
+                db::query!("SELECT legal_name, rif FROM customers WHERE id = {requested_customer_id}")
+                    .select_one_as()
+                    .await?;
             let Some((name, rif)) = customer else {
                 return Err(InvoiceError::Validation(format!(
                     "Customer not found: {requested_customer_id}"
@@ -166,9 +157,7 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
 
             let line_requests = request.lines.unwrap_or_default();
             if line_requests.is_empty() {
-                return Err(InvoiceError::Validation(
-                    "At least one invoice line is required".into(),
-                ));
+                return Err(InvoiceError::Validation("At least one invoice line is required".into()));
             }
             let mut built = Vec::with_capacity(line_requests.len());
             for line_request in line_requests {
@@ -251,23 +240,17 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
         }
         self.validate_sources(&link_order_ids, &quote_ids, customer_id).await?;
 
-        let customer_exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customers WHERE id = {customer_id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let customer_exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customers WHERE id = {customer_id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         if !customer_exists {
-            return Err(InvoiceError::Validation(format!(
-                "Customer not found: {customer_id}"
-            )));
+            return Err(InvoiceError::Validation(format!("Customer not found: {customer_id}")));
         }
 
-        let credit_days: Option<i32> = db::query!(
-            "SELECT credit_days FROM customers WHERE id = {customer_id}"
-        )
-        .scalar::<i32>()
-        .await?;
+        let credit_days: Option<i32> = db::query!("SELECT credit_days FROM customers WHERE id = {customer_id}")
+            .scalar::<i32>()
+            .await?;
         let credit_days = credit_days.unwrap_or(0);
         let issue_date = match request.issue_date {
             Some(value) => value,
@@ -278,11 +261,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
                 date.unwrap_or_default()
             }
         };
-        let due_date: Option<String> = db::query!(
-            "SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date"
-        )
-        .scalar::<String>()
-        .await?;
+        let due_date: Option<String> =
+            db::query!("SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date")
+                .scalar::<String>()
+                .await?;
         let due_date = due_date.unwrap_or_else(|| issue_date.clone());
         let year: Option<i32> = db::query!("SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS year")
             .scalar::<i32>()
@@ -312,7 +294,13 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
             invoice.confirm()?;
         }
         let saved = self.repository.save(&invoice).await?;
-        Ok(InvoiceMapper::to_detail_response(&saved, 0.0, 0.0, Vec::new(), Vec::new()))
+        Ok(InvoiceMapper::to_detail_response(
+            &saved,
+            0.0,
+            0.0,
+            Vec::new(),
+            Vec::new(),
+        ))
     }
 
     async fn validate_sources(
@@ -322,11 +310,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
         customer_id: Uuid,
     ) -> Result<(), InvoiceError> {
         for order_id in order_ids {
-            let order: Option<OrderRow> = db::query!(
-                "SELECT customer_id, customer_name, customer_rif, status FROM orders WHERE id = {order_id}"
-            )
-            .select_one_as()
-            .await?;
+            let order: Option<OrderRow> =
+                db::query!("SELECT customer_id, customer_name, customer_rif, status FROM orders WHERE id = {order_id}")
+                    .select_one_as()
+                    .await?;
             let Some(order) = order else {
                 return Err(InvoiceError::Validation(format!("Order not found: {order_id}")));
             };
@@ -342,11 +329,10 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
             }
         }
         for quote_id in quote_ids {
-            let quote: Option<(Uuid, String)> = db::query!(
-                "SELECT customer_id, status FROM quotes WHERE id = {quote_id}"
-            )
-            .select_one_as()
-            .await?;
+            let quote: Option<(Uuid, String)> =
+                db::query!("SELECT customer_id, status FROM quotes WHERE id = {quote_id}")
+                    .select_one_as()
+                    .await?;
             let Some((quote_customer_id, quote_status)) = quote else {
                 return Err(InvoiceError::Validation(format!("Quote not found: {quote_id}")));
             };

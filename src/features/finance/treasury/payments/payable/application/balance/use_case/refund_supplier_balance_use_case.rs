@@ -8,9 +8,17 @@ use crate::features::finance::treasury::payments::payable::infrastructure::integ
 pub struct RefundSupplierBalanceUseCase;
 
 impl RefundSupplierBalanceUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, supplier_id: Uuid, amount: Decimal, notes: Option<String>, actor_id: Option<Uuid>) -> FinanceResult<SupplierBalanceResponse> {
+    pub async fn execute(
+        &self,
+        supplier_id: Uuid,
+        amount: Decimal,
+        notes: Option<String>,
+        actor_id: Option<Uuid>,
+    ) -> FinanceResult<SupplierBalanceResponse> {
         let description = match notes {
             Some(value) if !value.trim().is_empty() => value,
             _ => "Devolución de saldo a favor de proveedor".to_owned(),

@@ -13,7 +13,9 @@ use crate::features::finance::treasury::shared::utils::current_timestamp;
 pub struct SupplierPaymentSettlementService;
 
 impl SupplierPaymentSettlementService {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn settle(&self, mut payment: SupplierPayment, actor_id: Option<Uuid>) -> FinanceResult<SupplierPayment> {
         let purchases = LocalPayablePurchaseGateway::new();
@@ -31,7 +33,11 @@ impl SupplierPaymentSettlementService {
             if balance <= Decimal::from(0) {
                 continue;
             }
-            let to_apply = if remaining < balance { remaining.clone() } else { balance };
+            let to_apply = if remaining < balance {
+                remaining.clone()
+            } else {
+                balance
+            };
             let now = current_timestamp().await?;
             let allocation = SupplierPaymentAllocation::create(payment.id, purchase.id, to_apply.clone(), now)?;
             allocations.save(&allocation).await?;

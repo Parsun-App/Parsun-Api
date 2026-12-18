@@ -68,13 +68,13 @@ async fn handles_invalid_or_missing_invoice_pdf(app: Application) {
 }
 
 #[laravel::test]
-async fn generates_simple_and_detailed_invoices_report_pdf(app: Application) {
+async fn generates_invoices_report_pdf(app: Application) {
     let fixture = create_sales_fixture(&app).await;
     let invoice = create_draft_invoice(&app, &fixture, "CREDIT").await;
     let invoice_number = invoice["invoiceNumber"].as_str().expect("invoice number").to_owned();
 
     let url = format!(
-        "/api/reports/invoices/pdf?mode=detailed&dateFrom=2020-01-01&dateTo=2099-12-31&customerId={}",
+        "/api/reports/invoices/pdf?dateFrom=2020-01-01&dateTo=2099-12-31&customerId={}",
         fixture.customer_id
     );
     let response = app.get(&url).token(admin_token()).await;
@@ -85,7 +85,7 @@ async fn generates_simple_and_detailed_invoices_report_pdf(app: Application) {
             .is_some_and(|value| value.contains("reporte-facturas-"))
     );
 
-    let detailed = invoices_report_controller::get_invoices_report_pdf(
+    let report = invoices_report_controller::get_invoices_report_pdf(
         Authenticated(admin_jwt()),
         Query(InvoicesReportPdfQuery {
             date_from: Some("2020-01-01".into()),
@@ -94,35 +94,13 @@ async fn generates_simple_and_detailed_invoices_report_pdf(app: Application) {
             status: None,
             product_id: None,
             category_id: None,
-            mode: Some("detailed".into()),
         }),
     )
     .await
-    .expect("detailed report");
-    let detailed_bytes = download_bytes(detailed).await;
-    assert!(detailed_bytes.starts_with(b"%PDF-1."));
-    let detailed_text = pdf_text(&detailed_bytes);
-    assert!(detailed_text.contains("Reporte de Facturas"));
-    assert!(detailed_text.contains(&invoice_number));
-    assert!(detailed_text.contains("Customer"));
-    assert!(detailed_text.contains("Detallado"));
-    assert!(detailed_text.contains("CREDITO"));
-
-    let simple = invoices_report_controller::get_invoices_report_pdf(
-        Authenticated(admin_jwt()),
-        Query(InvoicesReportPdfQuery {
-            date_from: Some("2020-01-01".into()),
-            date_to: Some("2099-12-31".into()),
-            customer_id: Some(fixture.customer_id),
-            status: None,
-            product_id: None,
-            category_id: None,
-            mode: Some("simple".into()),
-        }),
-    )
-    .await
-    .expect("simple report");
-    let simple_text = pdf_text(&download_bytes(simple).await);
-    assert!(simple_text.contains("Simple"));
-    assert!(simple_text.contains(&invoice_number));
+    .expect("invoices report");
+    let bytes = download_bytes(report).await;
+    assert!(bytes.starts_with(b"%PDF-1."));
+    let text = pdf_text(&bytes);
+    assert!(text.contains("Reporte de Facturas"));
+    assert!(text.contains(&invoice_number));
 }

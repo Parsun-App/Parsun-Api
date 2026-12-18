@@ -21,10 +21,7 @@ impl<R: ProductRepository> CreateProductUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(
-        &self,
-        request: CreateProductRequest,
-    ) -> Result<ProductDetailResponse, ProductError> {
+    pub async fn execute(&self, request: CreateProductRequest) -> Result<ProductDetailResponse, ProductError> {
         let category_id = request
             .category_id
             .ok_or_else(|| ProductError::Validation("Category ID is required".into()))?;
@@ -61,11 +58,7 @@ impl<R: ProductRepository> CreateProductUseCase<R> {
             request.purchase_price,
         )?;
 
-        if self
-            .repository
-            .exists_by_code(product.code(), None)
-            .await?
-        {
+        if self.repository.exists_by_code(product.code(), None).await? {
             return Err(ProductError::DuplicateCode(product.code().to_owned()));
         }
 
@@ -170,27 +163,17 @@ impl<R: ProductRepository> CreateProductUseCase<R> {
         Ok(components)
     }
 
-    async fn load_component_products(
-        &self,
-        product: &Product,
-    ) -> Result<HashMap<Uuid, Product>, ProductError> {
+    async fn load_component_products(&self, product: &Product) -> Result<HashMap<Uuid, Product>, ProductError> {
         let mut map = HashMap::new();
         for component in product.components() {
-            if let Some(target) = self
-                .repository
-                .find_by_id(component.component_product_id())
-                .await?
-            {
+            if let Some(target) = self.repository.find_by_id(component.component_product_id()).await? {
                 map.insert(target.id(), target);
             }
         }
         Ok(map)
     }
 
-    async fn resolve_price_type_names(
-        &self,
-        product: &Product,
-    ) -> Result<HashMap<Uuid, String>, ProductError> {
+    async fn resolve_price_type_names(&self, product: &Product) -> Result<HashMap<Uuid, String>, ProductError> {
         let mut names = HashMap::new();
         for price in product.product_prices() {
             let name = self

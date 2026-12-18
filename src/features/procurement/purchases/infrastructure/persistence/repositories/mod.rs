@@ -1,2 +1,2 @@
-pub mod postgres_purchase_repository;
 pub mod postgres_purchase_number_sequence_repository;
+pub mod postgres_purchase_repository;

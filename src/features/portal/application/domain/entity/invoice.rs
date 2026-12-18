@@ -38,8 +38,7 @@ impl Invoice {
         if self.return_status.as_deref() == Some("FULL") {
             return Decimal::from(0);
         }
-        self.subtotal.clone() - self.returned_total.clone()
-            - self.credit_applied.clone() + self.debit_applied.clone()
+        self.subtotal.clone() - self.returned_total.clone() - self.credit_applied.clone() + self.debit_applied.clone()
     }
 
     pub fn balance(&self) -> Decimal {

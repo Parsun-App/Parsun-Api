@@ -1,8 +1,8 @@
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::domain::entity::product_component::ProductComponent;
+use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::domain::valueobjects::lot_type::LotType;
 use crate::features::catalog::products::domain::valueobjects::product_price::ProductPrice;
 
@@ -42,8 +42,7 @@ impl Product {
     ) -> Result<Self, ProductError> {
         let code = Self::validate_code(code)?;
         let name = Self::validate_name(name)?;
-        let category_id = category_id
-            .ok_or_else(|| ProductError::Validation("Category ID is required".into()))?;
+        let category_id = category_id.ok_or_else(|| ProductError::Validation("Category ID is required".into()))?;
         let base_unit = base_unit
             .map(|value| value.trim().to_uppercase())
             .filter(|value| !value.is_empty())
@@ -128,8 +127,7 @@ impl Product {
         active: Option<bool>,
     ) -> Result<(), ProductError> {
         self.name = Self::validate_name(name)?;
-        let category_id = category_id
-            .ok_or_else(|| ProductError::Validation("Category ID is required".into()))?;
+        let category_id = category_id.ok_or_else(|| ProductError::Validation("Category ID is required".into()))?;
         self.description = description.map(str::to_owned);
         self.category_id = category_id;
         self.purchase_price = purchase_price;
@@ -216,9 +214,7 @@ impl Product {
     fn validate_code(code: Option<&str>) -> Result<String, ProductError> {
         let value = code.map(str::trim).unwrap_or_default();
         if value.is_empty() {
-            return Err(ProductError::Validation(
-                "Product code cannot be null or blank".into(),
-            ));
+            return Err(ProductError::Validation("Product code cannot be null or blank".into()));
         }
         if value.chars().count() > 50 {
             return Err(ProductError::Validation(
@@ -231,9 +227,7 @@ impl Product {
     fn validate_name(name: Option<&str>) -> Result<String, ProductError> {
         let value = name.map(str::trim).unwrap_or_default();
         if value.is_empty() {
-            return Err(ProductError::Validation(
-                "Product name cannot be null or blank".into(),
-            ));
+            return Err(ProductError::Validation("Product name cannot be null or blank".into()));
         }
         if value.chars().count() > 200 {
             return Err(ProductError::Validation(

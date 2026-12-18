@@ -18,7 +18,7 @@ fn rejects_invalid_pagination_and_long_search() {
     let error =
         StockOverviewFilter::new(None, None, None, -1, 10, StockOverviewGroupBy::None).expect_err("negative page");
     assert!(matches!(error, StockError::Validation(_)));
-    for size in [0, 101] {
+    for size in [0, 201] {
         let error = StockOverviewFilter::new(None, None, None, 0, size, StockOverviewGroupBy::None)
             .expect_err("size out of range");
         assert!(matches!(error, StockError::Validation(_)));

@@ -2,7 +2,9 @@ use app::features::platform::audit::application::get_filter_options::use_case::g
 use app::features::platform::audit::domain::entity::audit_event::AuditEvent;
 use app::features::platform::audit::domain::repository::audit_query_port::AuditQueryPort;
 use app::features::platform::audit::domain::valueobjects::audit_filter::AuditFilter;
-use app::features::platform::audit::domain::valueobjects::audit_filter_options::{ActionCount, AuditFilterOptions, DateRange};
+use app::features::platform::audit::domain::valueobjects::audit_filter_options::{
+    ActionCount, AuditFilterOptions, DateRange,
+};
 use app::shared::dto::PageResponse;
 use uuid::Uuid;
 

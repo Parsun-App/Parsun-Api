@@ -7,7 +7,7 @@ use crate::features::sales::invoices::application::debit_notes::mappers::debit_n
 use crate::features::sales::invoices::application::services::invoice_status_service::recalculate_invoice_status;
 use crate::features::sales::invoices::domain::{
     entity::debit_note::DebitNote,
-    exceptions::{status_label, DebitNoteError},
+    exceptions::{DebitNoteError, status_label},
     repository::debit_note_repository::DebitNoteRepository,
     services::invoice_operation_policy,
 };
@@ -31,9 +31,7 @@ impl<R: DebitNoteRepository> CreateDebitNoteUseCase<R> {
             .amount
             .ok_or_else(|| DebitNoteError::Validation("Amount is required".into()))?;
         if amount <= 0.0 {
-            return Err(DebitNoteError::Validation(
-                "Amount must be greater than zero".into(),
-            ));
+            return Err(DebitNoteError::Validation("Amount must be greater than zero".into()));
         }
         let reason = request
             .reason
@@ -45,11 +43,10 @@ impl<R: DebitNoteRepository> CreateDebitNoteUseCase<R> {
             ));
         }
 
-        let invoice: Option<(String, String, Uuid)> = db::query!(
-            "SELECT invoice_number, status, customer_id FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice: Option<(String, String, Uuid)> =
+            db::query!("SELECT invoice_number, status, customer_id FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let Some((invoice_number, invoice_status, customer_id)) = invoice else {
             return Err(DebitNoteError::NotFound(invoice_id));
         };
@@ -79,11 +76,6 @@ impl<R: DebitNoteRepository> CreateDebitNoteUseCase<R> {
         recalculate_invoice_status(invoice_id)
             .await
             .map_err(DebitNoteError::from)?;
-        Ok(DebitNoteMapper::to_response(
-            &saved,
-            None,
-            None,
-            Some(invoice_number),
-        ))
+        Ok(DebitNoteMapper::to_response(&saved, None, None, Some(invoice_number)))
     }
 }

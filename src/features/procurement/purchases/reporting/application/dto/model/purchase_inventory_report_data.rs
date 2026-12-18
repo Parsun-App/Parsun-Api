@@ -22,8 +22,7 @@ pub struct PurchaseInventoryReportData {
 
 impl PurchaseInventoryReportData {
     pub fn groups(&self) -> Vec<PurchaseInventoryReportGroup> {
-        let mut by_product: HashMap<(&str, &str, &str), Vec<&PurchaseInventoryReportRow>> =
-            HashMap::new();
+        let mut by_product: HashMap<(&str, &str, &str), Vec<&PurchaseInventoryReportRow>> = HashMap::new();
         for row in &self.rows {
             by_product
                 .entry((

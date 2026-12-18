@@ -25,13 +25,20 @@ impl StockOverviewFilter {
         if page < 0 {
             return Err(StockError::Validation("Page must be zero or greater".into()));
         }
-        if !(1..=100).contains(&size) {
-            return Err(StockError::Validation("Size must be between 1 and 100".into()));
+        if !(1..=200).contains(&size) {
+            return Err(StockError::Validation("Size must be between 1 and 200".into()));
         }
         let search = search.unwrap_or_default().trim().to_owned();
         if search.chars().count() > 200 {
             return Err(StockError::Validation("Search must not exceed 200 characters".into()));
         }
-        Ok(Self { warehouse_id, category_id, search, page, size, group_by })
+        Ok(Self {
+            warehouse_id,
+            category_id,
+            search,
+            page,
+            size,
+            group_by,
+        })
     }
 }

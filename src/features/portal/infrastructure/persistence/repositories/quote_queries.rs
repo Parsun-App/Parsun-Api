@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Quote, QuoteAllocation, QuoteLine, WarehouseStockInfo};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{
     QuoteAllocationRow, QuoteLineRow, QuoteRow, WarehouseStockInfoRow,
 };
@@ -114,9 +114,8 @@ pub async fn list_quotes(
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
     let offset = page * size;
-    let rows_sql = format!(
-        "SELECT {QUOTE_COLUMNS} FROM quotes q {where_sql} ORDER BY {order_by_sql} LIMIT $8 OFFSET $9"
-    );
+    let rows_sql =
+        format!("SELECT {QUOTE_COLUMNS} FROM quotes q {where_sql} ORDER BY {order_by_sql} LIMIT $8 OFFSET $9");
     let rows: Vec<QuoteRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)
@@ -135,9 +134,7 @@ pub async fn list_quotes(
 
 pub async fn list_all_quotes_for_customer(customer_id: Uuid) -> Result<Vec<Quote>, PortalError> {
     let connection = db::default_connection()?;
-    let sql = format!(
-        "SELECT {QUOTE_COLUMNS} FROM quotes q WHERE q.customer_id = $1 ORDER BY q.created_at DESC"
-    );
+    let sql = format!("SELECT {QUOTE_COLUMNS} FROM quotes q WHERE q.customer_id = $1 ORDER BY q.created_at DESC");
     let rows: Vec<QuoteRow> = connection
         .query(AssertSqlSafe(sql))
         .bind(customer_id)
@@ -168,15 +165,12 @@ async fn load_quote_lines(quote_id: Uuid) -> Result<Vec<QuoteLine>, PortalError>
     .await?;
     let mut allocations: HashMap<Uuid, Vec<QuoteAllocation>> = HashMap::new();
     for row in allocation_rows {
-        allocations
-            .entry(row.quote_line_id)
-            .or_default()
-            .push(QuoteAllocation {
-                id: row.id,
-                warehouse_id: row.warehouse_id,
-                warehouse_name: row.warehouse_name,
-                allocated_quantity: row.allocated_quantity,
-            });
+        allocations.entry(row.quote_line_id).or_default().push(QuoteAllocation {
+            id: row.id,
+            warehouse_id: row.warehouse_id,
+            warehouse_name: row.warehouse_name,
+            allocated_quantity: row.allocated_quantity,
+        });
     }
     let mut lines = Vec::with_capacity(line_rows.len());
     for row in line_rows {

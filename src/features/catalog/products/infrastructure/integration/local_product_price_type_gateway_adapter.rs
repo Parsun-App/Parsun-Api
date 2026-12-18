@@ -18,7 +18,11 @@ impl LocalProductPriceTypeGatewayAdapter {
 
 impl ProductPriceTypeGateway for LocalProductPriceTypeGatewayAdapter {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Entry>, ProductError> {
-        Ok(self.repository.price_type_name(id).await?.map(|name| Entry { id, name }))
+        Ok(self
+            .repository
+            .price_type_name(id)
+            .await?
+            .map(|name| Entry { id, name }))
     }
 
     async fn require(&self, id: Uuid) -> Result<Entry, ProductError> {

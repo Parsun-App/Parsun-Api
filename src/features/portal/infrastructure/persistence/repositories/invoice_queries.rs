@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use laravel::db::{self, AssertSqlSafe};
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{Invoice, InvoiceLine, InvoiceLineAllocation};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{
     InvoiceAllocationRow, InvoiceLineRow, InvoiceRow,
 };
@@ -15,8 +15,12 @@ const INVOICE_COLUMNS: &str = "i.id, i.invoice_number, i.customer_id, i.customer
     COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0) AS credit_applied,
     COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0) AS debit_applied,
     COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0) AS paid_amount,
-    COALESCE((SELECT SUM(p.amount) FROM payments p
-              WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id), 0) AS pending_approval_amount,
+    (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
+                          JOIN payments p ON p.id = pt.payment_id
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(p.amount) FROM payments p
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id
+                            AND NOT EXISTS (SELECT 1 FROM payment_targets ptx WHERE ptx.payment_id = p.id)), 0)) AS pending_approval_amount,
     to_char(i.cancelled_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS cancelled_at,
     i.cancelled_reason,
     to_char(i.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
@@ -121,9 +125,8 @@ pub async fn list_invoices(
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
     let offset = page * size;
-    let rows_sql = format!(
-        "SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10"
-    );
+    let rows_sql =
+        format!("SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10");
     let rows: Vec<InvoiceRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)
@@ -167,8 +170,12 @@ pub async fn find_invoice_by_id(id: Uuid) -> Result<Option<Invoice>, PortalError
                 COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0) AS credit_applied,
                 COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0) AS debit_applied,
                 COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0) AS paid_amount,
-                COALESCE((SELECT SUM(p.amount) FROM payments p
-                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id), 0) AS pending_approval_amount,
+                (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
+                          JOIN payments p ON p.id = pt.payment_id
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(p.amount) FROM payments p
+                          WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND p.target_invoice_id = i.id
+                            AND NOT EXISTS (SELECT 1 FROM payment_targets ptx WHERE ptx.payment_id = p.id)), 0)) AS pending_approval_amount,
                 to_char(i.cancelled_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS cancelled_at,
                 i.cancelled_reason,
                 to_char(i.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,

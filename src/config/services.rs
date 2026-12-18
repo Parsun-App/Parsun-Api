@@ -8,7 +8,10 @@ pub struct Sentry {
 
 #[derive(Debug, Clone, Section)]
 pub struct AuthSettings {
-    #[env("JWT_SECRET", default = "defaultSecretKeyThatIsAtLeast256BitsLongForHS256AlgorithmSecurity")]
+    #[env(
+        "JWT_SECRET",
+        default = "defaultSecretKeyThatIsAtLeast256BitsLongForHS256AlgorithmSecurity"
+    )]
     pub jwt_secret: String,
 
     #[env("JWT_ACCESS_TOKEN_EXPIRATION", default = 900000)]

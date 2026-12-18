@@ -15,30 +15,22 @@ use crate::features::finance::treasury::payments::collection::domain::valueobjec
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_allocation_repository_adapter::PaymentAllocationRepositoryAdapter;
 use crate::features::finance::treasury::payments::collection::infrastructure::persistence::adapters::payment_repository_adapter::PaymentRepositoryAdapter;
-use crate::features::finance::treasury::shared::utils::{current_timestamp, current_year};
+use crate::features::finance::treasury::shared::payment_voucher::resolve_payment_voucher;
 
 pub async fn load_remaining_balances(
     repository: &PaymentRepositoryAdapter,
-    allocations: &PaymentAllocationRepositoryAdapter,
     customer_id: Uuid,
 ) -> FinanceResult<(Vec<InvoiceRemainingBalance>, HashMap<Uuid, Decimal>)> {
-    let unpaid = repository.find_unpaid_by_customer_id(customer_id).await?;
-    let ids: Vec<Uuid> = unpaid.iter().map(|invoice| invoice.id).collect();
-    let mut allocated_by_invoice = HashMap::new();
-    for (id, amount) in allocations.sum_by_invoice_ids(&ids).await? {
-        allocated_by_invoice.insert(id, amount);
+    let unpaid = repository.find_unpaid_with_allocated_by_customer_id(customer_id).await?;
+    let mut allocated_by_invoice = HashMap::with_capacity(unpaid.len());
+    let mut remaining = Vec::with_capacity(unpaid.len());
+    for (invoice, allocated) in unpaid {
+        allocated_by_invoice.insert(invoice.id, allocated.clone());
+        let remaining_amount = invoice.total - allocated;
+        if remaining_amount > Decimal::from(0) {
+            remaining.push(InvoiceRemainingBalance::new(invoice.id, remaining_amount));
+        }
     }
-    let remaining = unpaid
-        .into_iter()
-        .map(|invoice| {
-            let allocated = allocated_by_invoice
-                .get(&invoice.id)
-                .cloned()
-                .unwrap_or_else(|| Decimal::from(0));
-            InvoiceRemainingBalance::new(invoice.id, invoice.total - allocated)
-        })
-        .filter(|balance| balance.remaining_amount > Decimal::from(0))
-        .collect();
     Ok((remaining, allocated_by_invoice))
 }
 
@@ -79,20 +71,25 @@ pub async fn apply_planned_payments(
     user_name: &str,
     source: PaymentSource,
     notes: String,
+    voucher_path: Option<String>,
 ) -> FinanceResult<Decimal> {
     if amount <= Decimal::from(0) {
         return Ok(Decimal::from(0));
     }
-    let year = current_year().await?;
-    let mut next_sequence = repository.get_next_sequence_for_year(year).await?;
+    let (year, mut next_sequence, now) = repository.planning_context().await?;
+    let plans = PaymentAllocationService::plan_oldest_first(balances, amount);
+    if plans.is_empty() {
+        return Ok(Decimal::from(0));
+    }
+    let mut payments = Vec::with_capacity(plans.len());
+    let mut allocation_rows = Vec::with_capacity(plans.len());
     let mut allocated = Decimal::from(0);
-    for plan in PaymentAllocationService::plan_oldest_first(balances, amount) {
-        let now = current_timestamp().await?;
-        let method_id = if source == PaymentSource::CustomerBalance {
-            None
-        } else {
-            payment_method_id
-        };
+    let method_id = if source == PaymentSource::CustomerBalance {
+        None
+    } else {
+        payment_method_id
+    };
+    for plan in plans {
         let mut payment = Payment::create(
             PaymentNumber::of(year, next_sequence).value(),
             customer_id,
@@ -106,69 +103,57 @@ pub async fn apply_planned_payments(
             Some(user_name.to_owned()),
             PaymentStatus::Applied,
             Some(plan.invoice_id),
-            None,
+            voucher_path.clone(),
             now.clone(),
         )?;
         next_sequence += 1;
         payment.apply(plan.amount.clone(), now.clone())?;
-        let saved = repository.save(&payment).await?;
-        let allocation = PaymentAllocation::create(saved.id, plan.invoice_id, plan.amount.clone(), now)?;
-        allocations.save(&allocation).await?;
-        *paid_by_invoice.entry(plan.invoice_id).or_insert_with(|| Decimal::from(0)) += plan.amount.clone();
+        let payment_id = payment.id;
+        let allocation = PaymentAllocation::create(payment_id, plan.invoice_id, plan.amount.clone(), now.clone())?;
+        payments.push(payment);
+        allocation_rows.push(allocation);
+        *paid_by_invoice
+            .entry(plan.invoice_id)
+            .or_insert_with(|| Decimal::from(0)) += plan.amount.clone();
         allocated = allocated + plan.amount;
     }
+    repository.insert_many(&payments).await?;
+    allocations.insert_many(&allocation_rows).await?;
     Ok(allocated)
 }
 
 pub async fn update_invoice_statuses(
     repository: &PaymentRepositoryAdapter,
-    remaining: &[InvoiceRemainingBalance],
-    allocated_by_invoice: &HashMap<Uuid, Decimal>,
+    _remaining: &[InvoiceRemainingBalance],
+    _allocated_by_invoice: &HashMap<Uuid, Decimal>,
     paid_by_invoice: &HashMap<Uuid, Decimal>,
 ) -> FinanceResult<()> {
-    let mut totals = HashMap::new();
-    for balance in remaining {
-        let previous = allocated_by_invoice
-            .get(&balance.invoice_id)
-            .cloned()
-            .unwrap_or_else(|| Decimal::from(0));
-        totals.insert(balance.invoice_id, balance.remaining_amount.clone() + previous);
-    }
-    let mut by_status: HashMap<String, Vec<Uuid>> = HashMap::new();
-    for (invoice_id, paid_entry) in paid_by_invoice {
-        let total = totals.get(invoice_id).cloned().unwrap_or_else(|| Decimal::from(0));
-        let paid = allocated_by_invoice
-            .get(invoice_id)
-            .cloned()
-            .unwrap_or_else(|| Decimal::from(0))
-            + paid_entry.clone();
-        let status = if paid >= total {
-            "PAID"
-        } else if paid > Decimal::from(0) {
-            "PARTIALLY_PAID"
-        } else {
-            "PENDING_PAYMENT"
-        };
-        by_status.entry(status.to_owned()).or_default().push(*invoice_id);
-    }
-    for (status, ids) in by_status {
-        repository.update_statuses(&ids, &status).await?;
-    }
-    Ok(())
+    let invoice_ids: Vec<Uuid> = paid_by_invoice.keys().copied().collect();
+    repository.recalculate_statuses(&invoice_ids).await
 }
 
 pub struct PayAllCustomerDebtUseCase;
 
 impl PayAllCustomerDebtUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
-    pub async fn execute(&self, customer_id: Uuid, request: PayCustomerDebtRequest, user_id: Uuid, user_name: &str) -> FinanceResult<PaymentResultResponse> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        request: PayCustomerDebtRequest,
+        user_id: Uuid,
+        user_name: &str,
+    ) -> FinanceResult<PaymentResultResponse> {
         let repository = PaymentRepositoryAdapter::new();
         let allocations = PaymentAllocationRepositoryAdapter::new();
         let (remaining_balances, allocated_by_invoice) =
-            load_remaining_balances(&repository, &allocations, customer_id).await?;
+            load_remaining_balances(&repository, customer_id).await?;
         if remaining_balances.is_empty() {
-            return Err(FinanceError::Validation(format!("Customer has no unpaid invoices: {customer_id}")));
+            return Err(FinanceError::Validation(format!(
+                "Customer has no unpaid invoices: {customer_id}"
+            )));
         }
         let total_amount: Decimal = remaining_balances
             .iter()
@@ -186,17 +171,40 @@ impl PayAllCustomerDebtUseCase {
         }
         let payment_amount = total_amount.clone() - balance_used.clone();
         if payment_amount <= Decimal::from(0) && balance_used <= Decimal::from(0) {
-            return Err(FinanceError::Validation("Payment amount must be greater than zero".into()));
+            return Err(FinanceError::Validation(
+                "Payment amount must be greater than zero".into(),
+            ));
         }
         if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
         }
-        let payment_date = request.payment_date.ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let payment_date = request
+            .payment_date
+            .clone()
+            .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
+        let voucher_path = resolve_payment_voucher(
+            request.reference_number.as_deref(),
+            &request.justificante,
+            None,
+        )
+        .await?;
+        let custom_notes = request
+            .notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
         if balance_used > Decimal::from(0) {
             repository
-                .consume_customer_balance(customer_id, balance_used.clone(), None, Some("Pago total de deuda".to_owned()), Some(user_id))
+                .consume_customer_balance(
+                    customer_id,
+                    balance_used.clone(),
+                    None,
+                    Some("Pago total de deuda".to_owned()),
+                    Some(user_id),
+                )
                 .await?;
         }
         let mut paid_by_invoice = HashMap::new();
@@ -213,7 +221,10 @@ impl PayAllCustomerDebtUseCase {
             user_id,
             user_name,
             PaymentSource::PaymentMethod,
-            "Pago total de deuda del cliente".to_owned(),
+            custom_notes
+                .clone()
+                .unwrap_or_else(|| "Pago total de deuda del cliente".to_owned()),
+            voucher_path.clone(),
         )
         .await?;
         let remaining_after_cash = subtract_balances(&remaining_balances, payment_amount.clone());
@@ -230,13 +241,23 @@ impl PayAllCustomerDebtUseCase {
             user_id,
             user_name,
             PaymentSource::CustomerBalance,
-            "Pago con saldo a favor - Pago total de deuda".to_owned(),
+            custom_notes
+                .unwrap_or_else(|| "Pago con saldo a favor - Pago total de deuda".to_owned()),
+            voucher_path,
         )
         .await?;
         if cash_allocated != payment_amount || balance_allocated != balance_used {
-            return Err(FinanceError::Conflict("Payment could not be fully allocated to invoices".into()));
+            return Err(FinanceError::Conflict(
+                "Payment could not be fully allocated to invoices".into(),
+            ));
         }
-        update_invoice_statuses(&repository, &remaining_balances, &allocated_by_invoice, &paid_by_invoice).await?;
+        update_invoice_statuses(
+            &repository,
+            &remaining_balances,
+            &allocated_by_invoice,
+            &paid_by_invoice,
+        )
+        .await?;
         Ok(PaymentResultResponse {
             id: None,
             status: "APPLIED".to_owned(),

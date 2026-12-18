@@ -21,32 +21,8 @@ use crate::features::inventory::warehouses::stock::infrastructure::persistence::
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::adapters::postgres_warehouse_stock_repository::PostgresWarehouseStockRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct WarehouseStockQuery {
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-}
-
-pub(crate) fn to_http(error: StockError) -> laravel::Error {
-    let status = match &error {
-        StockError::ProductNotFound(_) => 404,
-        StockError::WarehouseNotFound(_) => 404,
-        StockError::WarehouseNotActive(_) => 422,
-        StockError::InsufficientStock { .. } => 409,
-        StockError::ProductNotInWarehouse { .. } => 404,
-        StockError::Validation(_) => 400,
-        StockError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-pub(crate) fn parse_uuid(raw: String, field: &str) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, StockError::Validation(format!("Invalid {field} id: {raw}")))
-    })
-}
+pub use crate::features::inventory::warehouses::stock::application::dto::query::warehouse_stock_query::{WarehouseStockQuery};
+use super::warehouse_stock_controller_helpers::*;
 
 pub async fn get_stock(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -54,7 +30,10 @@ pub async fn get_stock(
     Query(query): Query<WarehouseStockQuery>,
 ) -> laravel::Result<Json<PageResponse<WarehouseStockResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
-    let use_case = GetWarehouseStockUseCase::new(PostgresWarehouseRepository::new(), PostgresWarehouseStockRepository::new());
+    let use_case = GetWarehouseStockUseCase::new(
+        PostgresWarehouseRepository::new(),
+        PostgresWarehouseStockRepository::new(),
+    );
     let response = use_case
         .execute(warehouse_id, query.page.unwrap_or(0), query.size.unwrap_or(20))
         .await

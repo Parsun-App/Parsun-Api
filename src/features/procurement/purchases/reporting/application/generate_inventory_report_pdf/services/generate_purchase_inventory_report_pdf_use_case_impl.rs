@@ -20,10 +20,7 @@ where
     Q: PurchaseInventoryReportQueryGateway,
     P: PurchaseInventoryReportPdfPort,
 {
-    async fn execute(
-        &self,
-        filter: PurchaseInventoryReportFilter,
-    ) -> Result<Vec<u8>, PurchaseError> {
+    async fn execute(&self, filter: PurchaseInventoryReportFilter) -> Result<Vec<u8>, PurchaseError> {
         let group_by = filter.group_by;
         let data = self.query.find(&filter).await?;
         self.pdf.generate_pdf(&data, group_by)

@@ -31,10 +31,22 @@ impl ReturnLine {
         }
     }
 
-    pub fn invoice_line_id(&self) -> Uuid { self.invoice_line_id }
-    pub fn product_id(&self) -> Uuid { self.product_id }
-    pub fn quantity(&self) -> f64 { self.quantity }
-    pub fn unit_price(&self) -> f64 { self.unit_price }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn allocations(&self) -> &[ReturnLineAllocation] { &self.allocations }
+    pub fn invoice_line_id(&self) -> Uuid {
+        self.invoice_line_id
+    }
+    pub fn product_id(&self) -> Uuid {
+        self.product_id
+    }
+    pub fn quantity(&self) -> f64 {
+        self.quantity
+    }
+    pub fn unit_price(&self) -> f64 {
+        self.unit_price
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn allocations(&self) -> &[ReturnLineAllocation] {
+        &self.allocations
+    }
 }

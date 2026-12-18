@@ -3,9 +3,7 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use crate::features::partners::customers::balance::domain::entity::balance_transaction::BalanceTransaction;
-use crate::features::partners::customers::balance::domain::entity::customer_balance::{
-    BalanceError, CustomerBalance,
-};
+use crate::features::partners::customers::balance::domain::entity::customer_balance::{BalanceError, CustomerBalance};
 use crate::features::partners::customers::balance::domain::repository::customer_balance_repository::CustomerBalanceRepository;
 use crate::features::partners::customers::balance::domain::valueobjects::balance_type::BalanceType;
 
@@ -75,12 +73,10 @@ impl CustomerBalanceRepository for CustomerBalanceRepositoryAdapter {
         let id = balance.id;
         let customer_id = balance.customer_id;
         let total_balance = balance.total_balance.clone();
-        let exists: bool = db::query!(
-            "SELECT EXISTS(SELECT 1 FROM customer_balances WHERE id = {id})"
-        )
-        .scalar::<bool>()
-        .await?
-        .unwrap_or(false);
+        let exists: bool = db::query!("SELECT EXISTS(SELECT 1 FROM customer_balances WHERE id = {id})")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false);
         if exists {
             db::query!(
                 "UPDATE customer_balances SET total_balance = {total_balance}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}"
@@ -142,12 +138,10 @@ impl CustomerBalanceRepository for CustomerBalanceRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> Result<(Vec<BalanceTransaction>, i64), BalanceError> {
-        let total: i64 = db::query!(
-            "SELECT COUNT(*) FROM balance_transactions WHERE customer_id = {customer_id}"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let total: i64 = db::query!("SELECT COUNT(*) FROM balance_transactions WHERE customer_id = {customer_id}")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         let offset = page * size;
         let rows: Vec<TransactionRow> = db::query!(
             "SELECT id, customer_id, type AS kind, amount, reference_type, reference_id, number, \

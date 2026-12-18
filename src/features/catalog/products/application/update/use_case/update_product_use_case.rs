@@ -5,14 +5,13 @@ use uuid::Uuid;
 use crate::features::catalog::products::application::dto::request::ProductPriceRequest;
 use crate::features::catalog::products::application::dto::response::ProductDetailResponse;
 use crate::features::catalog::products::application::mappers::ProductMapper;
-use crate::features::catalog::products::application::update::request::{
-    ComponentRequest, UpdateProductRequest,
-};
+use crate::features::catalog::products::application::update::request::{ComponentRequest, UpdateProductRequest};
 use crate::features::catalog::products::domain::entity::product::Product;
 use crate::features::catalog::products::domain::entity::product_component::ProductComponent;
 use crate::features::catalog::products::domain::exceptions::ProductError;
 use crate::features::catalog::products::domain::repository::ProductRepository;
 use crate::features::catalog::products::domain::valueobjects::product_price::ProductPrice;
+use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdateProductUseCase<R: ProductRepository> {
     repository: R,
@@ -28,11 +27,25 @@ impl<R: ProductRepository> UpdateProductUseCase<R> {
         id: Uuid,
         request: UpdateProductRequest,
     ) -> Result<ProductDetailResponse, ProductError> {
+        self.execute_with_actor(id, request, None).await
+    }
+
+    pub async fn execute_with_actor(
+        &self,
+        id: Uuid,
+        request: UpdateProductRequest,
+        actor_id: Option<Uuid>,
+    ) -> Result<ProductDetailResponse, ProductError> {
         let mut product = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or(ProductError::NotFound(id))?;
+        if let Some(actor_id) = actor_id {
+            access_service::require_active_toggle_if_changed(actor_id, product.active(), request.active)
+                .await
+                .map_err(|error| ProductError::Forbidden(error.to_string()))?;
+        }
 
         let category_id = request
             .category_id
@@ -47,22 +60,13 @@ impl<R: ProductRepository> UpdateProductUseCase<R> {
             request.active,
         )?;
 
-        if request.sell_by_lot.is_some()
-            || request.lot_type.is_some()
-            || request.units_per_lot.is_some()
-        {
-            if request.sell_by_lot.unwrap_or(false)
-                && !self.repository.company_sell_by_lot_enabled().await?
-            {
+        if request.sell_by_lot.is_some() || request.lot_type.is_some() || request.units_per_lot.is_some() {
+            if request.sell_by_lot.unwrap_or(false) && !self.repository.company_sell_by_lot_enabled().await? {
                 return Err(ProductError::Validation(
                     "Selling by lot is disabled for this company".into(),
                 ));
             }
-            product.update_lot(
-                request.sell_by_lot,
-                request.lot_type.as_deref(),
-                request.units_per_lot,
-            )?;
+            product.update_lot(request.sell_by_lot, request.lot_type.as_deref(), request.units_per_lot)?;
         }
 
         if request.composite == Some(true) && !product.composite() {
@@ -144,27 +148,17 @@ impl<R: ProductRepository> UpdateProductUseCase<R> {
         Ok(components)
     }
 
-    async fn load_component_products(
-        &self,
-        product: &Product,
-    ) -> Result<HashMap<Uuid, Product>, ProductError> {
+    async fn load_component_products(&self, product: &Product) -> Result<HashMap<Uuid, Product>, ProductError> {
         let mut map = HashMap::new();
         for component in product.components() {
-            if let Some(target) = self
-                .repository
-                .find_by_id(component.component_product_id())
-                .await?
-            {
+            if let Some(target) = self.repository.find_by_id(component.component_product_id()).await? {
                 map.insert(target.id(), target);
             }
         }
         Ok(map)
     }
 
-    async fn resolve_price_type_names(
-        &self,
-        product: &Product,
-    ) -> Result<HashMap<Uuid, String>, ProductError> {
+    async fn resolve_price_type_names(&self, product: &Product) -> Result<HashMap<Uuid, String>, ProductError> {
         let mut names = HashMap::new();
         for price in product.product_prices() {
             let name = self

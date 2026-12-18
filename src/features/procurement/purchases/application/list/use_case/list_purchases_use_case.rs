@@ -58,11 +58,7 @@ pub fn normalize_statuses(status: Option<&str>) -> Vec<String> {
         .into_iter()
         .filter(|value| ALL_STATUSES.contains(&value.as_str()))
         .collect();
-    if valid.is_empty() {
-        default_statuses()
-    } else {
-        valid
-    }
+    if valid.is_empty() { default_statuses() } else { valid }
 }
 
 pub struct ListPurchasesUseCase<R> {
@@ -122,17 +118,15 @@ impl<R: PurchaseRepository> ListPurchasesUseCase<R> {
         action: Option<String>,
     ) -> Result<PageResponse<PurchaseListResponse>, PurchaseError> {
         let page = page.max(0);
-        let size = if size <= 0 { 10 } else { size.min(100) };
+        let size = if size <= 0 { 10 } else { size.min(200) };
         if let Some(action) = action {
             let eligible: Vec<String> = match action.to_uppercase().as_str() {
-                "EDIT" | "CONFIRM" | "DELETE" => {
-                    DRAFT_STATUSES.iter().map(|v| (*v).to_owned()).collect()
-                }
+                "EDIT" | "CONFIRM" | "DELETE" => DRAFT_STATUSES.iter().map(|v| (*v).to_owned()).collect(),
                 "CANCEL" => CANCELLABLE_STATUSES.iter().map(|v| (*v).to_owned()).collect(),
                 _ => {
                     return Err(PurchaseError::Validation(format!(
                         "Unsupported purchase action: {action}"
-                    )))
+                    )));
                 }
             };
             if let Some(status_value) = status.as_deref() {
@@ -174,20 +168,14 @@ impl<R: PurchaseRepository> ListPurchasesUseCase<R> {
                             || purchase.supplier_name().to_lowercase().contains(term)
                     }
                 })
-                .map(|(purchase, line_count)| {
-                    PurchaseMapper::to_list_response(&purchase, line_count)
-                })
+                .map(|(purchase, line_count)| PurchaseMapper::to_list_response(&purchase, line_count))
                 .collect();
             let total = filtered.len() as i64;
             let start = (page * size) as usize;
             let content = if start >= filtered.len() {
                 Vec::new()
             } else {
-                filtered
-                    .into_iter()
-                    .skip(start)
-                    .take(size as usize)
-                    .collect()
+                filtered.into_iter().skip(start).take(size as usize).collect()
             };
             return Ok(PageResponse::new(content, total, size, page));
         }

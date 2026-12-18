@@ -49,16 +49,12 @@ impl Purchase {
         due_date: Option<String>,
     ) -> Result<Self, PurchaseError> {
         if lines.is_empty() {
-            return Err(PurchaseError::Validation(
-                "Purchase must have at least one line".into(),
-            ));
+            return Err(PurchaseError::Validation("Purchase must have at least one line".into()));
         }
         let issue = issue_date.unwrap_or_else(today_string);
         let due = due_date.unwrap_or_else(|| add_days_to_date(&issue, 30));
         if due < issue {
-            return Err(PurchaseError::Validation(
-                "Due date cannot be before issue date".into(),
-            ));
+            return Err(PurchaseError::Validation("Due date cannot be before issue date".into()));
         }
         let subtotal: f64 = lines.iter().map(PurchaseLine::line_total).sum();
         Ok(Self {
@@ -144,9 +140,7 @@ impl Purchase {
             ));
         }
         if lines.is_empty() {
-            return Err(PurchaseError::Validation(
-                "Purchase must have at least one line".into(),
-            ));
+            return Err(PurchaseError::Validation("Purchase must have at least one line".into()));
         }
         self.notes = notes;
         self.subtotal = lines.iter().map(PurchaseLine::line_total).sum();
@@ -168,9 +162,7 @@ impl Purchase {
         let issue = issue_date.unwrap_or_else(today_string);
         let due = due_date.unwrap_or_else(|| add_days_to_date(&issue, 30));
         if due < issue {
-            return Err(PurchaseError::Validation(
-                "Due date cannot be before issue date".into(),
-            ));
+            return Err(PurchaseError::Validation("Due date cannot be before issue date".into()));
         }
         self.payment_type = payment_type;
         self.issue_date = issue;
@@ -216,10 +208,7 @@ impl Purchase {
     pub fn confirm(&mut self) -> Result<(), PurchaseError> {
         if !matches!(
             self.status,
-            PurchaseStatus::Draft
-                | PurchaseStatus::Manufacturing
-                | PurchaseStatus::Sent
-                | PurchaseStatus::Receiving
+            PurchaseStatus::Draft | PurchaseStatus::Manufacturing | PurchaseStatus::Sent | PurchaseStatus::Receiving
         ) {
             return Err(PurchaseError::InvalidState(format!(
                 "Only purchases pending reception can be confirmed, current: {}",
@@ -292,9 +281,7 @@ impl Purchase {
             )));
         }
         if reason.trim().is_empty() {
-            return Err(PurchaseError::Validation(
-                "Cancellation reason cannot be blank".into(),
-            ));
+            return Err(PurchaseError::Validation("Cancellation reason cannot be blank".into()));
         }
         self.status = PurchaseStatus::Cancelled;
         self.cancelled_at = Some(String::new());
@@ -328,29 +315,73 @@ impl Purchase {
         self
     }
 
-    pub fn returns(&self) -> &[PurchaseReturn] { &self.returns }
+    pub fn returns(&self) -> &[PurchaseReturn] {
+        &self.returns
+    }
 
-    pub fn id(&self) -> PurchaseId { self.id }
-    pub fn purchase_number(&self) -> &PurchaseNumber { &self.purchase_number }
-    pub fn supplier_id(&self) -> Uuid { self.supplier_id }
-    pub fn supplier_name(&self) -> &str { &self.supplier_name }
-    pub fn supplier_rif(&self) -> &str { &self.supplier_rif }
-    pub fn created_by(&self) -> Uuid { self.created_by }
-    pub fn created_by_name(&self) -> &str { &self.created_by_name }
-    pub fn status(&self) -> PurchaseStatus { self.status }
-    pub fn payment_type(&self) -> PaymentType { self.payment_type }
-    pub fn issue_date(&self) -> &str { &self.issue_date }
-    pub fn due_date(&self) -> &str { &self.due_date }
-    pub fn returned_total(&self) -> f64 { self.returned_total }
-    pub fn return_status(&self) -> Option<&str> { self.return_status.as_deref() }
-    pub fn notes(&self) -> Option<&str> { self.notes.as_deref() }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn confirmed_at(&self) -> Option<&str> { self.confirmed_at.as_deref() }
-    pub fn cancelled_at(&self) -> Option<&str> { self.cancelled_at.as_deref() }
-    pub fn cancelled_reason(&self) -> Option<&str> { self.cancelled_reason.as_deref() }
-    pub fn lines(&self) -> &[PurchaseLine] { &self.lines }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> PurchaseId {
+        self.id
+    }
+    pub fn purchase_number(&self) -> &PurchaseNumber {
+        &self.purchase_number
+    }
+    pub fn supplier_id(&self) -> Uuid {
+        self.supplier_id
+    }
+    pub fn supplier_name(&self) -> &str {
+        &self.supplier_name
+    }
+    pub fn supplier_rif(&self) -> &str {
+        &self.supplier_rif
+    }
+    pub fn created_by(&self) -> Uuid {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> &str {
+        &self.created_by_name
+    }
+    pub fn status(&self) -> PurchaseStatus {
+        self.status
+    }
+    pub fn payment_type(&self) -> PaymentType {
+        self.payment_type
+    }
+    pub fn issue_date(&self) -> &str {
+        &self.issue_date
+    }
+    pub fn due_date(&self) -> &str {
+        &self.due_date
+    }
+    pub fn returned_total(&self) -> f64 {
+        self.returned_total
+    }
+    pub fn return_status(&self) -> Option<&str> {
+        self.return_status.as_deref()
+    }
+    pub fn notes(&self) -> Option<&str> {
+        self.notes.as_deref()
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn confirmed_at(&self) -> Option<&str> {
+        self.confirmed_at.as_deref()
+    }
+    pub fn cancelled_at(&self) -> Option<&str> {
+        self.cancelled_at.as_deref()
+    }
+    pub fn cancelled_reason(&self) -> Option<&str> {
+        self.cancelled_reason.as_deref()
+    }
+    pub fn lines(&self) -> &[PurchaseLine] {
+        &self.lines
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }
 
 pub fn today_string() -> String {

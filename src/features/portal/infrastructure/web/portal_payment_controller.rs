@@ -3,17 +3,15 @@ use laravel::http::{Created, Json};
 use laravel::prelude::*;
 
 use crate::features::portal::application::dto::request::{
-    ListPortalPaymentsQuery, PayPortalDebtRequest, PayPortalInvoiceRequest,
-    PayPortalPartialDebtRequest, PaymentSummaryQuery, PendingCheckQuery,
-    RegisterPortalPaymentRequest,
+    ListPortalPaymentsQuery, PayPortalDebtRequest, PayPortalInvoiceRequest, PayPortalPartialDebtRequest,
+    PaymentSummaryQuery, PendingCheckQuery, RegisterPortalPaymentRequest,
 };
 use crate::features::portal::application::dto::response::{
     PaymentListResponse, PaymentMethodResponse, PaymentResponse, PortalPaymentSummaryResponse,
 };
-use crate::features::portal::application::mappers::customer_response_mapper::CustomerResponseMapper;
 use crate::features::portal::application::operations::use_case::{
-    GetPendingPortalPaymentsUseCase, GetPortalPaymentUseCase, ListPortalPaymentsUseCase,
-    PayPortalAllDebtUseCase, PayPortalInvoiceUseCase, PayPortalPartialDebtUseCase,
+    GetPendingPortalPaymentsUseCase, GetPortalPaymentUseCase, ListPortalPaymentMethodsUseCase,
+    ListPortalPaymentsUseCase, PayPortalAllDebtUseCase, PayPortalInvoiceUseCase, PayPortalPartialDebtUseCase,
     RegisterPortalPaymentUseCase,
 };
 use crate::features::portal::infrastructure::web::{customer_id, parse_id, repository, to_http};
@@ -107,14 +105,7 @@ pub async fn list_payment_methods(
     Authenticated(user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Vec<PaymentMethodResponse>>> {
     let _ = customer_id(&user)?;
-    let repo = repository();
-    let methods = {
-        use crate::features::portal::application::domain::repository::PaymentRepository;
-        repo.list_payment_methods().await.map_err(to_http)?
-    };
-    let response = methods
-        .iter()
-        .map(CustomerResponseMapper::to_payment_method)
-        .collect();
+    let use_case = ListPortalPaymentMethodsUseCase::new(repository());
+    let response = use_case.execute().await.map_err(to_http)?;
     Ok(Json(response))
 }

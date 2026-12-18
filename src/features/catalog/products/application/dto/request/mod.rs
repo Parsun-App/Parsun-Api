@@ -6,3 +6,4 @@ pub use list_low_stock_query::ListLowStockQuery;
 pub use list_products_query::ListProductsQuery;
 pub use product_price_request::ProductPriceRequest;
 pub use product_transactions_query::ProductTransactionsQuery;
+pub mod product_photo_request;

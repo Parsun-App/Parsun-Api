@@ -107,11 +107,9 @@ impl CustomerWarehouseAccessRepository for PostgresCustomerWarehouseAccessReposi
     }
 
     async fn find_warehouse(&self, warehouse_id: Uuid) -> Result<Option<WarehouseSnapshot>, WarehouseAccessError> {
-        let row: Option<WarehouseRow> = db::query!(
-            "SELECT id, name FROM warehouses WHERE id = {warehouse_id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<WarehouseRow> = db::query!("SELECT id, name FROM warehouses WHERE id = {warehouse_id}")
+            .select_one_as()
+            .await?;
         Ok(row.map(|row| WarehouseSnapshot {
             id: row.id,
             name: row.name,

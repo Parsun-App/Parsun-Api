@@ -3,9 +3,7 @@ use uuid::Uuid;
 
 use crate::features::sales::orders::application::convert_to_invoice::request::convert_to_invoice_request::ConvertToInvoiceRequest;
 use crate::features::sales::orders::application::convert_to_invoice::response::convert_to_invoice_response::ConvertToInvoiceResponse;
-use crate::features::sales::orders::domain::{
-    exceptions::OrderError, repository::order_repository::OrderRepository,
-};
+use crate::features::sales::orders::domain::{exceptions::OrderError, repository::order_repository::OrderRepository};
 
 pub struct ConvertToInvoiceUseCase<R: OrderRepository> {
     repository: R,
@@ -28,28 +26,23 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
             .await?
             .ok_or(OrderError::NotFound(order_id))?;
         if order.status() != "CONFIRMED" {
-            return Err(OrderError::InvalidState(
-                "Only CONFIRMED orders can be invoiced".into(),
-            ));
+            return Err(OrderError::InvalidState("Only CONFIRMED orders can be invoiced".into()));
         }
         let payment_type = request
             .payment_type
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| OrderError::Validation("Payment type is required".into()))?;
 
-        let actor_name: Option<String> = db::query!(
-            "SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let actor_name: Option<String> =
+            db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
+                .scalar::<String>()
+                .await?;
         let actor_name = actor_name.unwrap_or_else(|| "User".into());
 
         let customer_id = order.customer_id();
-        let credit_days: Option<i32> = db::query!(
-            "SELECT credit_days FROM customers WHERE id = {customer_id}"
-        )
-        .scalar::<i32>()
-        .await?;
+        let credit_days: Option<i32> = db::query!("SELECT credit_days FROM customers WHERE id = {customer_id}")
+            .scalar::<i32>()
+            .await?;
         let credit_days = credit_days.unwrap_or(0);
 
         let issue_date = match request.issue_date {
@@ -61,11 +54,10 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
                 date.unwrap_or_default()
             }
         };
-        let due_date: Option<String> = db::query!(
-            "SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date"
-        )
-        .scalar::<String>()
-        .await?;
+        let due_date: Option<String> =
+            db::query!("SELECT ({issue_date}::date + {credit_days} * INTERVAL '1 day')::date::text AS due_date")
+                .scalar::<String>()
+                .await?;
         let due_date = due_date.unwrap_or_else(|| issue_date.clone());
 
         let year: Option<i32> = db::query!("SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS year")
@@ -83,7 +75,11 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
         let sequence = next.unwrap_or(1);
         let invoice_number = format!("INV-{year}-{sequence:05}");
         let invoice_id = Uuid::new_v4();
-        let status = if payment_type == "CASH" { "PAID" } else { "PENDING_PAYMENT" };
+        let status = if payment_type == "CASH" {
+            "PAID"
+        } else {
+            "PENDING_PAYMENT"
+        };
         let order_number = order.order_number().to_owned();
         let customer_name = order.customer_name().to_owned();
         let customer_rif = order.customer_rif().to_owned();

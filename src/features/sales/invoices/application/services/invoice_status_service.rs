@@ -41,10 +41,8 @@ pub async fn recalculate_invoice_status(invoice_id: Uuid) -> laravel::Result<()>
     } else {
         "PENDING_PAYMENT"
     };
-    db::query!(
-        "UPDATE invoices SET status = {new_status}, updated_at = CURRENT_TIMESTAMP WHERE id = {invoice_id}"
-    )
-    .update()
-    .await?;
+    db::query!("UPDATE invoices SET status = {new_status}, updated_at = CURRENT_TIMESTAMP WHERE id = {invoice_id}")
+        .update()
+        .await?;
     Ok(())
 }

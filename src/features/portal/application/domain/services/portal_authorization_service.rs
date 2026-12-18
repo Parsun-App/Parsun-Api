@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::repository::ProductRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 pub struct PortalAuthorizationService;
 
@@ -33,19 +33,27 @@ impl PortalAuthorizationService {
             return Err(PortalError::Validation("Password cannot be null or empty".into()));
         }
         if raw.chars().count() < 8 {
-            return Err(PortalError::Validation("Password must be at least 8 characters long".into()));
+            return Err(PortalError::Validation(
+                "Password must be at least 8 characters long".into(),
+            ));
         }
         if raw.chars().count() > 100 {
             return Err(PortalError::Validation("Password cannot exceed 100 characters".into()));
         }
         if !raw.chars().any(|c| c.is_uppercase()) {
-            return Err(PortalError::Validation("Password must contain at least one uppercase letter".into()));
+            return Err(PortalError::Validation(
+                "Password must contain at least one uppercase letter".into(),
+            ));
         }
         if !raw.chars().any(|c| c.is_lowercase()) {
-            return Err(PortalError::Validation("Password must contain at least one lowercase letter".into()));
+            return Err(PortalError::Validation(
+                "Password must contain at least one lowercase letter".into(),
+            ));
         }
         if !raw.chars().any(|c| c.is_ascii_digit()) {
-            return Err(PortalError::Validation("Password must contain at least one digit".into()));
+            return Err(PortalError::Validation(
+                "Password must contain at least one digit".into(),
+            ));
         }
         if !raw.chars().any(|c| "!@#$%^&*()_+-=[]{};':\"\\|,.<>/?".contains(c)) {
             return Err(PortalError::Validation(

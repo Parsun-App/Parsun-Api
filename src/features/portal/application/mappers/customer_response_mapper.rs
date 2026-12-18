@@ -1,11 +1,11 @@
-use crate::features::portal::application::dto::response::{
-    AddressResponse, CustomerSummaryResponse, NotificationResponse, PaymentMethodResponse,
-    PortalDashboardResponse, PortalProductResponse, PortalProfileResponse, RecentActivityItem,
-};
-use crate::features::portal::application::mappers::money;
 use crate::features::portal::application::domain::entity::{
     Customer, CustomerProfile, Notification, PaymentMethod, Product,
 };
+use crate::features::portal::application::dto::response::{
+    AddressResponse, CustomerSummaryResponse, NotificationResponse, PaymentMethodResponse, PortalDashboardResponse,
+    PortalProductResponse, PortalProfileResponse, RecentActivityItem,
+};
+use crate::features::portal::application::mappers::money;
 
 pub struct CustomerResponseMapper;
 

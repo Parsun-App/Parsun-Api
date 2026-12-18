@@ -40,10 +40,22 @@ impl OrderLineAllocation {
         }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn warehouse_id(&self) -> Uuid { self.warehouse_id }
-    pub fn warehouse_code(&self) -> Option<&str> { self.warehouse_code.as_deref() }
-    pub fn warehouse_name(&self) -> Option<&str> { self.warehouse_name.as_deref() }
-    pub fn allocated(&self) -> f64 { self.allocated }
-    pub fn available_stock(&self) -> f64 { self.available_stock }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn warehouse_id(&self) -> Uuid {
+        self.warehouse_id
+    }
+    pub fn warehouse_code(&self) -> Option<&str> {
+        self.warehouse_code.as_deref()
+    }
+    pub fn warehouse_name(&self) -> Option<&str> {
+        self.warehouse_name.as_deref()
+    }
+    pub fn allocated(&self) -> f64 {
+        self.allocated
+    }
+    pub fn available_stock(&self) -> f64 {
+        self.available_stock
+    }
 }

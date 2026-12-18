@@ -10,5 +10,8 @@ pub fn protected_routes(route: &mut Router) {
     route.put("/notifications/read-all", notification_controller::mark_all_as_read);
     route.put("/notifications/{id}/read", notification_controller::mark_as_read);
     route.get("/notifications/preferences", notification_controller::preferences);
-    route.put("/notifications/preferences", notification_controller::update_preferences);
+    route.put(
+        "/notifications/preferences",
+        notification_controller::update_preferences,
+    );
 }

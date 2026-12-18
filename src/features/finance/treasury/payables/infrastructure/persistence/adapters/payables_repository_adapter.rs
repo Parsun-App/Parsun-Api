@@ -2,13 +2,13 @@ use laravel::db::{self, AssertSqlSafe};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payables::application::customer_debt::use_case::supplier_debt_action::SupplierDebtAction;
 use crate::features::finance::treasury::payables::application::dto::response::payable_payment_history_response::PayablePaymentHistoryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::payables_summary_response::PayablesSummaryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_list_response::SupplierDebtListResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_debt_summary_response::SupplierDebtSummaryResponse;
 use crate::features::finance::treasury::payables::application::dto::response::supplier_purchase_debt_response::SupplierPurchaseDebtResponse;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::shared::utils::current_timestamp;
 use crate::shared::dto::PageResponse;
 
@@ -34,7 +34,9 @@ fn to_f64(value: &Decimal) -> f64 {
 pub struct PayablesRepositoryAdapter;
 
 impl PayablesRepositoryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn find_summary(&self) -> FinanceResult<PayablesSummaryResponse> {
         let connection = db::default_connection()?;
@@ -98,10 +100,7 @@ impl PayablesRepositoryAdapter {
         Ok(PageResponse::new(content, total, size, page))
     }
 
-    pub async fn find_suppliers_with_debt_report(
-        &self,
-        limit: i64,
-    ) -> FinanceResult<Vec<SupplierDebtListResponse>> {
+    pub async fn find_suppliers_with_debt_report(&self, limit: i64) -> FinanceResult<Vec<SupplierDebtListResponse>> {
         let (content, _) = self
             .query_suppliers_with_debt(None, 0, limit, None, None, false)
             .await?;
@@ -140,6 +139,12 @@ impl PayablesRepositoryAdapter {
         );
         if action == Some(SupplierDebtAction::Refund) {
             base.push_str(" AND COALESCE(sb.total_balance, 0) > 0");
+        }
+        if matches!(
+            action,
+            Some(SupplierDebtAction::PayAll | SupplierDebtAction::PayPartial | SupplierDebtAction::PayWithValidation)
+        ) {
+            base.push_str(" AND d.total_debt > 0 AND COALESCE(pend.pending_amount, 0) <= 0");
         }
         let order = order_by(sort.as_deref());
         let select_sql = format!(
@@ -295,9 +300,7 @@ impl PayablesRepositoryAdapter {
             where_sql.push_str(
                 " AND p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')",
             );
-            where_sql.push_str(
-                " AND (p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0",
-            );
+            where_sql.push_str(" AND (p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0");
         }
         where_sql.push_str(" AND ($2::text IS NULL OR p.status = $2)");
         where_sql.push_str(" AND ($3::text IS NULL OR p.purchase_number ILIKE $3)");
@@ -396,7 +399,8 @@ impl PayablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PayablePaymentHistoryResponse>> {
-        self.find_payments(Some(supplier_id), purchase_id, None, page, size).await
+        self.find_payments(Some(supplier_id), purchase_id, None, page, size)
+            .await
     }
 
     async fn find_payments(
@@ -434,7 +438,7 @@ impl PayablesRepositoryAdapter {
             "SELECT sp.id, sp.payment_number, sp.supplier_id, s.legal_name,
                 sp.amount, COALESCE(sp.applied_amount, 0) AS applied_amount, pm.name,
                 sp.status, sp.source, sp.reference_number,
-                to_char(sp.payment_date, 'YYYY-MM-DD') AS payment_date, sp.notes,
+                to_char(sp.payment_date, 'YYYY-MM-DD') AS payment_date, sp.notes, sp.voucher_path,
                 to_char(sp.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                 sp.created_by_name,
                 (SELECT p.purchase_number FROM supplier_payment_allocations a
@@ -460,6 +464,7 @@ impl PayablesRepositoryAdapter {
             reference_number: Option<String>,
             payment_date: Option<String>,
             notes: Option<String>,
+            voucher_path: Option<String>,
             created_at: Option<String>,
             created_by_name: Option<String>,
             purchase_number: Option<String>,
@@ -488,6 +493,10 @@ impl PayablesRepositoryAdapter {
                 reference_number: row.reference_number,
                 payment_date: row.payment_date,
                 notes: row.notes,
+                voucher_url: row
+                    .voucher_path
+                    .as_ref()
+                    .map(|path| format!("/api/files/{path}")),
                 created_at: row.created_at,
                 created_by_name: row.created_by_name,
                 purchase_number: row.purchase_number,

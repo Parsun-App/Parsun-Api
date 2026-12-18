@@ -191,7 +191,12 @@ impl Invoice {
         }
     }
 
-    pub fn update(&mut self, payment_type: String, notes: Option<String>, lines: Vec<InvoiceLine>) -> Result<(), InvoiceError> {
+    pub fn update(
+        &mut self,
+        payment_type: String,
+        notes: Option<String>,
+        lines: Vec<InvoiceLine>,
+    ) -> Result<(), InvoiceError> {
         if self.status != "DRAFT" {
             return Err(InvoiceError::InvalidState("Only DRAFT invoices can be updated".into()));
         }
@@ -210,9 +215,7 @@ impl Invoice {
             return Err(InvoiceError::InvalidState("Only DRAFT invoices can be updated".into()));
         }
         if due_date < issue_date {
-            return Err(InvoiceError::Validation(
-                "Due date cannot be before issue date".into(),
-            ));
+            return Err(InvoiceError::Validation("Due date cannot be before issue date".into()));
         }
         self.issue_date = issue_date;
         self.due_date = due_date;
@@ -221,9 +224,15 @@ impl Invoice {
 
     pub fn confirm(&mut self) -> Result<(), InvoiceError> {
         if self.status != "DRAFT" {
-            return Err(InvoiceError::InvalidState("Only DRAFT invoices can be confirmed".into()));
+            return Err(InvoiceError::InvalidState(
+                "Only DRAFT invoices can be confirmed".into(),
+            ));
         }
-        self.status = if self.payment_type == "CASH" { "PAID".into() } else { "PENDING_PAYMENT".into() };
+        self.status = if self.payment_type == "CASH" {
+            "PAID".into()
+        } else {
+            "PENDING_PAYMENT".into()
+        };
         Ok(())
     }
 
@@ -303,31 +312,85 @@ impl Invoice {
         Ok(())
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn invoice_number(&self) -> &str { &self.invoice_number }
-    pub fn order_id(&self) -> Option<Uuid> { self.order_id }
-    pub fn order_number(&self) -> Option<&str> { self.order_number.as_deref() }
-    pub fn order_ids(&self) -> &[Uuid] { &self.order_ids }
-    pub fn quote_ids(&self) -> &[Uuid] { &self.quote_ids }
-    pub fn customer_id(&self) -> Uuid { self.customer_id }
-    pub fn customer_name(&self) -> &str { &self.customer_name }
-    pub fn customer_rif(&self) -> &str { &self.customer_rif }
-    pub fn created_by(&self) -> Uuid { self.created_by }
-    pub fn created_by_name(&self) -> &str { &self.created_by_name }
-    pub fn status(&self) -> &str { &self.status }
-    pub fn payment_type(&self) -> &str { &self.payment_type }
-    pub fn notes(&self) -> Option<&str> { self.notes.as_deref() }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn returned_total(&self) -> f64 { self.returned_total }
-    pub fn return_status(&self) -> Option<&str> { self.return_status.as_deref() }
-    pub fn cancelled_at(&self) -> Option<&str> { self.cancelled_at.as_deref() }
-    pub fn cancelled_reason(&self) -> Option<&str> { self.cancelled_reason.as_deref() }
-    pub fn issue_date(&self) -> &str { &self.issue_date }
-    pub fn due_date(&self) -> &str { &self.due_date }
-    pub fn lines(&self) -> &[InvoiceLine] { &self.lines }
-    pub fn credit_notes(&self) -> &[CreditNote] { &self.credit_notes }
-    pub fn debit_notes(&self) -> &[DebitNote] { &self.debit_notes }
-    pub fn returns(&self) -> &[Return] { &self.returns }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn invoice_number(&self) -> &str {
+        &self.invoice_number
+    }
+    pub fn order_id(&self) -> Option<Uuid> {
+        self.order_id
+    }
+    pub fn order_number(&self) -> Option<&str> {
+        self.order_number.as_deref()
+    }
+    pub fn order_ids(&self) -> &[Uuid] {
+        &self.order_ids
+    }
+    pub fn quote_ids(&self) -> &[Uuid] {
+        &self.quote_ids
+    }
+    pub fn customer_id(&self) -> Uuid {
+        self.customer_id
+    }
+    pub fn customer_name(&self) -> &str {
+        &self.customer_name
+    }
+    pub fn customer_rif(&self) -> &str {
+        &self.customer_rif
+    }
+    pub fn created_by(&self) -> Uuid {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> &str {
+        &self.created_by_name
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn payment_type(&self) -> &str {
+        &self.payment_type
+    }
+    pub fn notes(&self) -> Option<&str> {
+        self.notes.as_deref()
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn returned_total(&self) -> f64 {
+        self.returned_total
+    }
+    pub fn return_status(&self) -> Option<&str> {
+        self.return_status.as_deref()
+    }
+    pub fn cancelled_at(&self) -> Option<&str> {
+        self.cancelled_at.as_deref()
+    }
+    pub fn cancelled_reason(&self) -> Option<&str> {
+        self.cancelled_reason.as_deref()
+    }
+    pub fn issue_date(&self) -> &str {
+        &self.issue_date
+    }
+    pub fn due_date(&self) -> &str {
+        &self.due_date
+    }
+    pub fn lines(&self) -> &[InvoiceLine] {
+        &self.lines
+    }
+    pub fn credit_notes(&self) -> &[CreditNote] {
+        &self.credit_notes
+    }
+    pub fn debit_notes(&self) -> &[DebitNote] {
+        &self.debit_notes
+    }
+    pub fn returns(&self) -> &[Return] {
+        &self.returns
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

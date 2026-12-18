@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
 use super::get_portal_quote_use_case::find_owned_quote;
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::CancelPortalQuoteRequest;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct CancelPortalQuoteUseCase<R: PortalRepository> {
     repository: R,
@@ -14,7 +14,12 @@ impl<R: PortalRepository> CancelPortalQuoteUseCase<R> {
         Self { repository }
     }
 
-    pub async fn execute(&self, customer_id: Uuid, id: Uuid, request: CancelPortalQuoteRequest) -> Result<(), PortalError> {
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        request: CancelPortalQuoteRequest,
+    ) -> Result<(), PortalError> {
         let quote = find_owned_quote(&self.repository, customer_id, id).await?;
         let reason = request
             .reason
@@ -22,9 +27,7 @@ impl<R: PortalRepository> CancelPortalQuoteUseCase<R> {
             .filter(|value| !value.is_empty())
             .ok_or_else(|| PortalError::Validation("Cancellation reason is required".into()))?;
         if reason.chars().count() > 500 {
-            return Err(PortalError::Validation(
-                "Reason must be at most 500 characters".into(),
-            ));
+            return Err(PortalError::Validation("Reason must be at most 500 characters".into()));
         }
         if quote.status != "DRAFT" && quote.status != "CUSTOMER_DRAFT" {
             return Err(PortalError::Validation(format!(

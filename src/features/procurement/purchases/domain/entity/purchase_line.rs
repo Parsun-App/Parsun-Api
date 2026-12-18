@@ -30,9 +30,7 @@ impl PurchaseLine {
         allocations: Vec<PurchaseLineAllocation>,
     ) -> Result<Self, PurchaseError> {
         if quantity <= 0.0 {
-            return Err(PurchaseError::Validation(
-                "Quantity must be greater than zero".into(),
-            ));
+            return Err(PurchaseError::Validation("Quantity must be greater than zero".into()));
         }
         if unit_cost < 0.0 {
             return Err(PurchaseError::Validation(

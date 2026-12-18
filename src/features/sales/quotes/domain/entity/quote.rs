@@ -205,24 +205,64 @@ impl Quote {
         self.status == "DRAFT" || self.status == "CUSTOMER_DRAFT"
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn quote_number(&self) -> &str { &self.quote_number }
-    pub fn customer_id(&self) -> Uuid { self.customer_id }
-    pub fn customer_name(&self) -> &str { &self.customer_name }
-    pub fn customer_rif(&self) -> &str { &self.customer_rif }
-    pub fn created_by(&self) -> Option<Uuid> { self.created_by }
-    pub fn created_by_name(&self) -> Option<&str> { self.created_by_name.as_deref() }
-    pub fn status(&self) -> &str { &self.status }
-    pub fn expiry_date(&self) -> Option<&str> { self.expiry_date.as_deref() }
-    pub fn notes(&self) -> Option<&str> { self.notes.as_deref() }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn order_id(&self) -> Option<Uuid> { self.order_id }
-    pub fn order_number(&self) -> Option<&str> { self.order_number.as_deref() }
-    pub fn invoice_id(&self) -> Option<Uuid> { self.invoice_id }
-    pub fn invoice_number(&self) -> Option<&str> { self.invoice_number.as_deref() }
-    pub fn cancelled_at(&self) -> Option<&str> { self.cancelled_at.as_deref() }
-    pub fn cancelled_reason(&self) -> Option<&str> { self.cancelled_reason.as_deref() }
-    pub fn lines(&self) -> &[QuoteLine] { &self.lines }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn quote_number(&self) -> &str {
+        &self.quote_number
+    }
+    pub fn customer_id(&self) -> Uuid {
+        self.customer_id
+    }
+    pub fn customer_name(&self) -> &str {
+        &self.customer_name
+    }
+    pub fn customer_rif(&self) -> &str {
+        &self.customer_rif
+    }
+    pub fn created_by(&self) -> Option<Uuid> {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> Option<&str> {
+        self.created_by_name.as_deref()
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn expiry_date(&self) -> Option<&str> {
+        self.expiry_date.as_deref()
+    }
+    pub fn notes(&self) -> Option<&str> {
+        self.notes.as_deref()
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn order_id(&self) -> Option<Uuid> {
+        self.order_id
+    }
+    pub fn order_number(&self) -> Option<&str> {
+        self.order_number.as_deref()
+    }
+    pub fn invoice_id(&self) -> Option<Uuid> {
+        self.invoice_id
+    }
+    pub fn invoice_number(&self) -> Option<&str> {
+        self.invoice_number.as_deref()
+    }
+    pub fn cancelled_at(&self) -> Option<&str> {
+        self.cancelled_at.as_deref()
+    }
+    pub fn cancelled_reason(&self) -> Option<&str> {
+        self.cancelled_reason.as_deref()
+    }
+    pub fn lines(&self) -> &[QuoteLine] {
+        &self.lines
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

@@ -22,7 +22,9 @@ impl<S: WarehouseStockRepository> UpdateProductMinimumStockUseCase<S> {
         }
         for raw in raw_items {
             let warehouse_id = parse_uuid(raw.warehouse_id, "Warehouse ID is required", "warehouse")?;
-            let minimum_stock = raw.minimum_stock.ok_or_else(|| StockError::Validation("Minimum stock is required".into()))?;
+            let minimum_stock = raw
+                .minimum_stock
+                .ok_or_else(|| StockError::Validation("Minimum stock is required".into()))?;
             if minimum_stock < Decimal::from(0_i64) {
                 return Err(StockError::Validation("Minimum stock cannot be negative".into()));
             }

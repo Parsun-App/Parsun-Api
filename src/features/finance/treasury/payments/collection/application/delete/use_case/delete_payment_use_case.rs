@@ -6,7 +6,9 @@ use crate::features::finance::treasury::payments::collection::infrastructure::pe
 pub struct DeletePaymentUseCase;
 
 impl DeletePaymentUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, id: Uuid) -> FinanceResult<()> {
         let repository = PaymentRepositoryAdapter::new();

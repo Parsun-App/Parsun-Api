@@ -23,7 +23,15 @@ impl Role {
     ) -> Result<Self, String> {
         let name = validate_text(Some(name), 100, true)?.unwrap_or_default();
         let description = validate_text(description, 500, false)?;
-        Ok(Self { id, name, description, active, version, system_key, codes })
+        Ok(Self {
+            id,
+            name,
+            description,
+            active,
+            version,
+            system_key,
+            codes,
+        })
     }
 
     pub fn reconstitute(
@@ -35,22 +43,48 @@ impl Role {
         system_key: Option<String>,
         codes: Vec<String>,
     ) -> Self {
-        Self { id, name, description, active, version, system_key, codes }
+        Self {
+            id,
+            name,
+            description,
+            active,
+            version,
+            system_key,
+            codes,
+        }
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn name(&self) -> &str { &self.name }
-    pub fn description(&self) -> Option<&str> { self.description.as_deref() }
-    pub fn active(&self) -> bool { self.active }
-    pub fn version(&self) -> i64 { self.version }
-    pub fn system_key(&self) -> Option<&str> { self.system_key.as_deref() }
-    pub fn codes(&self) -> &[String] { &self.codes }
-    pub fn system_administrator(&self) -> bool { self.system_key.as_deref() == Some("SYSTEM_ADMIN") }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+    pub fn active(&self) -> bool {
+        self.active
+    }
+    pub fn version(&self) -> i64 {
+        self.version
+    }
+    pub fn system_key(&self) -> Option<&str> {
+        self.system_key.as_deref()
+    }
+    pub fn codes(&self) -> &[String] {
+        &self.codes
+    }
+    pub fn system_administrator(&self) -> bool {
+        self.system_key.as_deref() == Some("SYSTEM_ADMIN")
+    }
 }
 
 pub fn validate_text(value: Option<&str>, max: usize, required: bool) -> Result<Option<String>, String> {
     let Some(value) = value else {
-        if required { return Err("Required text is missing".into()); }
+        if required {
+            return Err("Required text is missing".into());
+        }
         return Ok(None);
     };
     let trimmed = value.trim();

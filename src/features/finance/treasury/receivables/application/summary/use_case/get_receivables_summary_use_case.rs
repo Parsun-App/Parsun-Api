@@ -5,7 +5,9 @@ use crate::features::finance::treasury::receivables::infrastructure::persistence
 pub struct GetReceivablesSummaryUseCase;
 
 impl GetReceivablesSummaryUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self) -> FinanceResult<ReceivablesSummaryResponse> {
         ReceivablesRepositoryAdapter::new().find_summary().await

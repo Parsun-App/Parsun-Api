@@ -114,18 +114,13 @@ async fn generates_purchase_pdf_document(app: Application) {
 }
 
 #[laravel::test]
-async fn generates_purchases_report_pdf_simple_and_detailed(app: Application) {
+async fn generates_purchases_report_pdf(app: Application) {
     let _ = setup_purchase(&app).await;
-    for mode in ["SIMPLE", "DETAILED"] {
-        let response = app
-            .get(&format!("/api/reports/purchases/pdf?mode={mode}"))
-            .token(admin_token())
-            .await;
-        response
-            .assert_ok()
-            .assert_header_contains("content-type", "application/pdf");
-        assert!(response.text().starts_with("%PDF-"));
-    }
+    let response = app.get("/api/reports/purchases/pdf").token(admin_token()).await;
+    response
+        .assert_ok()
+        .assert_header_contains("content-type", "application/pdf");
+    assert!(response.text().starts_with("%PDF-"));
 }
 
 #[laravel::test]
@@ -134,7 +129,7 @@ async fn purchase_report_filters_can_be_empty(app: Application) {
     let purchase_id = parse_id(&json!(Uuid::new_v4().to_string()));
     let response = app
         .get(&format!(
-            "/api/reports/purchases/pdf?supplierId={purchase_id}&status=DRAFT&mode=simple"
+            "/api/reports/purchases/pdf?supplierId={purchase_id}&status=DRAFT"
         ))
         .token(admin_token())
         .await;

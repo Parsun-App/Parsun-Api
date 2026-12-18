@@ -1,9 +1,9 @@
 use crate::features::platform::auth::authentication::application::dto::response::{
     AuthenticatedEntityResponse, AuthenticationResponse,
 };
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::RefreshTokenRequest;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::domain::repository::*;
 use crate::shared::infrastructure::security::{auth_settings, issue_access_token};
 
 pub struct RefreshTokenUseCase<R: PortalRepository> {
@@ -26,9 +26,7 @@ impl<R: PortalRepository> RefreshTokenUseCase<R> {
             .await?
             .ok_or_else(|| PortalError::Unauthorized("Invalid refresh token".into()))?;
         if !stored.valid {
-            return Err(PortalError::Unauthorized(
-                "Refresh token is expired or revoked".into(),
-            ));
+            return Err(PortalError::Unauthorized("Refresh token is expired or revoked".into()));
         }
         if stored.subject_type != "CUSTOMER" {
             return Err(PortalError::Unauthorized("Invalid refresh token".into()));
@@ -55,11 +53,8 @@ impl<R: PortalRepository> RefreshTokenUseCase<R> {
             .save_refresh_token(customer.id, &new_refresh_token, expires_secs)
             .await?;
 
-        let (access_token, expires_in) = issue_access_token(
-            customer.id,
-            customer.email.as_deref().unwrap_or(""),
-            "PORTAL_CUSTOMER",
-        )?;
+        let (access_token, expires_in) =
+            issue_access_token(customer.id, customer.email.as_deref().unwrap_or(""), "PORTAL_CUSTOMER")?;
 
         Ok(AuthenticationResponse {
             access_token,

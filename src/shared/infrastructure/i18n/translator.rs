@@ -49,7 +49,9 @@ pub fn supported_locale(header: Option<&str>) -> String {
             selected = Some((language, weight));
         }
     }
-    selected.map(|(language, _)| language.to_owned()).unwrap_or_else(|| "es".to_owned())
+    selected
+        .map(|(language, _)| language.to_owned())
+        .unwrap_or_else(|| "es".to_owned())
 }
 
 pub fn current_locale() -> String {

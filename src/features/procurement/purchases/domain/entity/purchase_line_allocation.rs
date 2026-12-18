@@ -25,7 +25,11 @@ impl PurchaseLineAllocation {
     }
 
     pub fn reconstitute(id: PurchaseLineAllocationId, warehouse_id: Uuid, quantity: f64) -> Self {
-        Self { id, warehouse_id, quantity }
+        Self {
+            id,
+            warehouse_id,
+            quantity,
+        }
     }
 
     pub fn id(&self) -> PurchaseLineAllocationId {

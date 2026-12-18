@@ -1,3 +1,3 @@
+pub mod i18n;
 pub mod persistence;
 pub mod web;
-pub mod i18n;

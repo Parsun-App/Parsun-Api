@@ -1,13 +1,17 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::Notification;
 use crate::features::portal::application::domain::repository::NotificationRepository;
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::notification_queries;
 
 impl NotificationRepository for PostgresPortalRepository {
-    async fn list_notifications(&self, customer_id: Uuid, unread: Option<bool>) -> Result<Vec<Notification>, PortalError> {
+    async fn list_notifications(
+        &self,
+        customer_id: Uuid,
+        unread: Option<bool>,
+    ) -> Result<Vec<Notification>, PortalError> {
         notification_queries::list_notifications(customer_id, unread).await
     }
 

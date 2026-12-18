@@ -246,8 +246,6 @@ fn cancel_rules_and_delete_only_draft() {
     draft_purchase().delete().expect("draft deletable");
 }
 
-
-
 #[test]
 fn aggregate_can_attach_and_expose_purchase_returns() {
     use app::features::procurement::purchases::domain::entity::purchase_return::PurchaseReturn;

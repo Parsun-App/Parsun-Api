@@ -3,58 +3,18 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::credit_note_controller_helpers::*;
 use crate::features::sales::invoices::application::credit_notes::create::request::create_credit_note_request::CreateCreditNoteRequest;
 use crate::features::sales::invoices::application::credit_notes::create::use_case::create_credit_note_use_case::CreateCreditNoteUseCase;
 use crate::features::sales::invoices::application::credit_notes::delete::use_case::delete_credit_note_use_case::DeleteCreditNoteUseCase;
 use crate::features::sales::invoices::application::credit_notes::dto::response::credit_note_response::CreditNoteResponse;
 use crate::features::sales::invoices::application::credit_notes::get::use_case::get_credit_note_by_id_use_case::GetCreditNoteByIdUseCase;
 use crate::features::sales::invoices::application::credit_notes::list::use_case::get_credit_notes_use_case::GetCreditNotesUseCase;
+pub use crate::features::sales::invoices::application::dto::query::credit_note_query::ListCreditNotesQuery;
 use crate::features::sales::invoices::domain::exceptions::CreditNoteError;
 use crate::features::sales::invoices::infrastructure::persistence::adapters::credit_note_repository_adapter::CreditNoteRepositoryAdapter;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListCreditNotesQuery {
-    pub date_from: Option<String>,
-    pub date_to: Option<String>,
-    pub customer_id: Option<Uuid>,
-    pub search: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-}
-
-fn to_http(error: CreditNoteError) -> laravel::Error {
-    let status = match &error {
-        CreditNoteError::NotFound(_) => 404,
-        CreditNoteError::InvalidState(_) => 409,
-        CreditNoteError::Validation(_) => 400,
-        CreditNoteError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, CreditNoteError::Validation(format!("Invalid credit note id: {raw}")))
-    })
-}
-
-fn parse_invoice_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(
-            400,
-            CreditNoteError::Validation(format!("Invalid invoice id: {raw}")),
-        )
-    })
-}
-
-fn repository() -> CreditNoteRepositoryAdapter {
-    CreditNoteRepositoryAdapter::new()
-}
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
@@ -63,10 +23,7 @@ pub async fn create(
 ) -> laravel::Result<Created<CreditNoteResponse>> {
     let invoice_id = parse_invoice_id(invoice_id)?;
     let use_case = CreateCreditNoteUseCase::new(repository());
-    let response = use_case
-        .execute(invoice_id, request, user.id)
-        .await
-        .map_err(to_http)?;
+    let response = use_case.execute(invoice_id, request, user.id).await.map_err(to_http)?;
     Ok(Created(response))
 }
 
@@ -101,12 +58,7 @@ pub async fn get(
     let invoice_id = parse_invoice_id(invoice_id)?;
     let id = parse_id(id)?;
     let use_case = GetCreditNoteByIdUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(invoice_id, id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(invoice_id, id).await.map_err(to_http)?))
 }
 
 pub async fn delete(
@@ -116,10 +68,7 @@ pub async fn delete(
     let invoice_id = parse_invoice_id(invoice_id)?;
     let id = parse_id(id)?;
     let use_case = DeleteCreditNoteUseCase::new(repository());
-    use_case
-        .execute(invoice_id, id)
-        .await
-        .map_err(to_http)?;
+    use_case.execute(invoice_id, id).await.map_err(to_http)?;
     Ok(NoContent)
 }
 

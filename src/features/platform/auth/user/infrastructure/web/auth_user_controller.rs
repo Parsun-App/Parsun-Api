@@ -2,6 +2,7 @@ use laravel::auth::Authenticated;
 use laravel::http::{Created, Json};
 use laravel::prelude::*;
 
+use super::auth_user_controller_helpers::*;
 use crate::features::platform::auth::user::application::dto::response::user_response::UserResponse;
 use crate::features::platform::auth::user::application::email::request::update_user_email_request::UpdateUserEmailRequest;
 use crate::features::platform::auth::user::application::email::use_case::update_user_email_use_case;
@@ -14,12 +15,6 @@ use crate::features::platform::auth::user::application::update::request::update_
 use crate::features::platform::auth::user::application::update::use_case::update_own_profile_use_case;
 use crate::features::platform::auth::user::infrastructure::persistence::adapters::postgres_user_repository::PostgresUserRepository;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: UserError) -> laravel::Error {
-    crate::shared::infrastructure::i18n::http_error(error.status(), error)
-}
-
-fn repository() -> PostgresUserRepository { PostgresUserRepository::new() }
 
 pub async fn register(
     Authenticated(user): Authenticated<JwtUser>,

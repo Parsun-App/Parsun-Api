@@ -45,12 +45,7 @@ fn create_rejects_blank_and_too_long_fields() {
 fn update_replaces_fields_and_optional_active_flag() {
     let mut warehouse = Warehouse::create("WH-1", "Original", None, None).expect("warehouse");
     warehouse
-        .update(
-            "Updated",
-            Some("New address".into()),
-            Some("2000".into()),
-            Some(false),
-        )
+        .update("Updated", Some("New address".into()), Some("2000".into()), Some(false))
         .expect("update");
     assert_eq!(warehouse.name(), "Updated");
     assert_eq!(warehouse.address(), Some("New address"));
@@ -66,8 +61,7 @@ fn update_replaces_fields_and_optional_active_flag() {
 
 #[test]
 fn update_rejects_invalid_name_without_mutating() {
-    let mut warehouse =
-        Warehouse::create("WH-2", "Original", Some("Address".into()), None).expect("warehouse");
+    let mut warehouse = Warehouse::create("WH-2", "Original", Some("Address".into()), None).expect("warehouse");
     let error = warehouse
         .update("   ", None, None, Some(false))
         .expect_err("blank name");

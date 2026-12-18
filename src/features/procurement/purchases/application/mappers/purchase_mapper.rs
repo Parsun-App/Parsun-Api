@@ -6,9 +6,7 @@ use crate::features::procurement::purchases::application::dto::response::purchas
     PurchaseReturnDetailResponse, PurchaseReturnLineDetailResponse, StockItemDetail,
 };
 use crate::features::procurement::purchases::application::dto::response::purchase_list_response::PurchaseListResponse;
-use crate::features::procurement::purchases::application::ports::out::purchase_warehouse_gateway::{
-    Stock, Warehouse,
-};
+use crate::features::procurement::purchases::application::ports::out::purchase_warehouse_gateway::{Stock, Warehouse};
 use crate::features::procurement::purchases::domain::entity::purchase::Purchase;
 use crate::features::procurement::purchases::domain::entity::purchase_line::PurchaseLine;
 
@@ -25,9 +23,7 @@ impl PurchaseMapper {
         let lines = purchase
             .lines()
             .iter()
-            .map(|line| {
-                Self::to_line_detail_response(line, all_warehouses, stock_by_product, returned_by_line)
-            })
+            .map(|line| Self::to_line_detail_response(line, all_warehouses, stock_by_product, returned_by_line))
             .collect();
         let subtotal = purchase.subtotal();
         let returned = purchase.returned_total();
@@ -128,10 +124,7 @@ impl PurchaseMapper {
             })
             .collect();
         let stock_items = Self::build_stock_items(line.product_id(), all_warehouses, stock_by_product);
-        let returned_quantity = returned_by_line
-            .get(&line.id().value())
-            .copied()
-            .unwrap_or(0.0);
+        let returned_quantity = returned_by_line.get(&line.id().value()).copied().unwrap_or(0.0);
         LineDetailResponse {
             id: line.id().value(),
             product_id: line.product_id(),
@@ -161,9 +154,7 @@ impl PurchaseMapper {
         warehouses
             .into_iter()
             .map(|warehouse| {
-                let stock = stocks.and_then(|list| {
-                    list.iter().find(|s| s.warehouse_id == warehouse.id)
-                });
+                let stock = stocks.and_then(|list| list.iter().find(|s| s.warehouse_id == warehouse.id));
                 StockItemDetail {
                     warehouse_id: warehouse.id,
                     warehouse_code: warehouse.code.clone(),

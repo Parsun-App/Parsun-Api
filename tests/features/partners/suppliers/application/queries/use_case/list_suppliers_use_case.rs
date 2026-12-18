@@ -5,7 +5,9 @@ use app::features::partners::suppliers::application::queries::use_case::list_sup
     ListSuppliersCommand, ListSuppliersUseCase,
 };
 use app::features::partners::suppliers::domain::entity::supplier::{Supplier, SupplierError};
-use app::features::partners::suppliers::domain::repository::supplier_repository::{SupplierFilters, SupplierRepository};
+use app::features::partners::suppliers::domain::repository::supplier_repository::{
+    SupplierFilters, SupplierRepository,
+};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Default)]

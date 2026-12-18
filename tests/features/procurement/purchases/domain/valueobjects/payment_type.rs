@@ -1,4 +1,6 @@
-use app::features::procurement::purchases::domain::{exceptions::PurchaseError, valueobjects::payment_type::PaymentType};
+use app::features::procurement::purchases::domain::{
+    exceptions::PurchaseError, valueobjects::payment_type::PaymentType,
+};
 
 #[test]
 fn parses_case_insensitive_and_rejects_unknown() {

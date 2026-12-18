@@ -10,11 +10,7 @@ pub struct CustomerWarehouseAccess {
 }
 
 impl CustomerWarehouseAccess {
-    pub fn create(
-        customer_id: Uuid,
-        warehouse_id: Uuid,
-        granted_by: Uuid,
-    ) -> Self {
+    pub fn create(customer_id: Uuid, warehouse_id: Uuid, granted_by: Uuid) -> Self {
         Self {
             id: Uuid::new_v4(),
             customer_id,
@@ -24,13 +20,7 @@ impl CustomerWarehouseAccess {
         }
     }
 
-    pub fn reconstitute(
-        id: Uuid,
-        customer_id: Uuid,
-        warehouse_id: Uuid,
-        granted_at: String,
-        granted_by: Uuid,
-    ) -> Self {
+    pub fn reconstitute(id: Uuid, customer_id: Uuid, warehouse_id: Uuid, granted_at: String, granted_by: Uuid) -> Self {
         Self {
             id,
             customer_id,

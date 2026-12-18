@@ -3,6 +3,7 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::price_type_controller_helpers::*;
 use crate::features::catalog::price_types::application::create::request::CreatePriceTypeRequest;
 use crate::features::catalog::price_types::application::create::use_case::CreatePriceTypeUseCase;
 use crate::features::catalog::price_types::application::delete::use_case::DeletePriceTypeUseCase;
@@ -16,23 +17,6 @@ use crate::features::catalog::price_types::application::update::use_case::Update
 use crate::features::catalog::price_types::infrastructure::persistence::adapters::PostgresPriceTypeRepository;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-fn to_http(error: PriceTypeError) -> laravel::Error {
-    let status = match &error {
-        PriceTypeError::NotFound(_) => 404,
-        PriceTypeError::DuplicateName(_) => 409,
-        PriceTypeError::InUse(_) => 409,
-        PriceTypeError::Validation(_) => 400,
-        PriceTypeError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| crate::shared::infrastructure::i18n::http_error(400, PriceTypeError::Validation(format!("Invalid price type id: {raw}"))))
-}
-
-fn repository() -> PostgresPriceTypeRepository { PostgresPriceTypeRepository::new() }
 
 pub async fn create(
     Authenticated(_user): Authenticated<JwtUser>,
@@ -65,20 +49,13 @@ pub async fn update(
     Json(request): Json<UpdatePriceTypeRequest>,
 ) -> laravel::Result<Json<PriceTypeResponse>> {
     let id = parse_id(id)?;
-    let current_active: Option<bool> = laravel::db::query!("SELECT active FROM price_types WHERE id = {id}")
-        .scalar::<bool>()
-        .await?;
-    if let Some(current_active) = current_active {
-        crate::features::platform::auth::authorization::application::services::access_service::require_active_toggle_if_changed(
-            user.id,
-            current_active,
-            request.active,
-        )
-        .await
-        .map_err(|error| crate::shared::infrastructure::i18n::http_error(error.status(), error))?;
-    }
     let use_case = UpdatePriceTypeUseCase::new(repository());
-    Ok(Json(use_case.execute(id, request).await.map_err(to_http)?))
+    Ok(Json(
+        use_case
+            .execute_with_actor(id, request, Some(user.id))
+            .await
+            .map_err(to_http)?,
+    ))
 }
 
 pub async fn delete(

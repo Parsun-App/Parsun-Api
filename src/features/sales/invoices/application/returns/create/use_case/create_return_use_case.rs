@@ -5,11 +5,7 @@ use crate::features::sales::invoices::application::returns::create::request::cre
 use crate::features::sales::invoices::application::returns::dto::response::return_response::ReturnResponse;
 use crate::features::sales::invoices::application::returns::mappers::return_mapper::ReturnMapper;
 use crate::features::sales::invoices::domain::{
-    entity::{
-        r#return::Return,
-        return_line::ReturnLine,
-        return_line_allocation::ReturnLineAllocation,
-    },
+    entity::{r#return::Return, return_line::ReturnLine, return_line_allocation::ReturnLineAllocation},
     exceptions::ReturnError,
     repository::return_repository::ReturnRepository,
     services::invoice_operation_policy,
@@ -40,16 +36,13 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
             .filter(|value| !value.trim().is_empty())
             .ok_or_else(|| ReturnError::Validation("Reason is required".into()))?;
         if reason.chars().count() > 500 {
-            return Err(ReturnError::Validation(
-                "Reason must be at most 500 characters".into(),
-            ));
+            return Err(ReturnError::Validation("Reason must be at most 500 characters".into()));
         }
 
-        let invoice: Option<(String, Uuid)> = db::query!(
-            "SELECT status, customer_id FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice: Option<(String, Uuid)> =
+            db::query!("SELECT status, customer_id FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let Some((invoice_status, customer_id)) = invoice else {
             return Err(ReturnError::NotFound(invoice_id));
         };
@@ -61,9 +54,7 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
 
         let line_requests = request.lines.unwrap_or_default();
         if line_requests.is_empty() {
-            return Err(ReturnError::Validation(
-                "At least one return line is required".into(),
-            ));
+            return Err(ReturnError::Validation("At least one return line is required".into()));
         }
         let mut lines = Vec::with_capacity(line_requests.len());
         for line_request in line_requests {
@@ -111,9 +102,7 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
             }
             let allocation_requests = line_request.allocations.unwrap_or_default();
             if allocation_requests.is_empty() {
-                return Err(ReturnError::Validation(
-                    "At least one allocation is required".into(),
-                ));
+                return Err(ReturnError::Validation("At least one allocation is required".into()));
             }
             let allocations = allocation_requests
                 .into_iter()
@@ -191,11 +180,10 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
         .update()
         .await?;
 
-        let invoice_info: Option<(String, String, String)> = db::query!(
-            "SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice_info: Option<(String, String, String)> =
+            db::query!("SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let (invoice_number, customer_name, customer_rif) =
             invoice_info.unwrap_or_else(|| (String::new(), String::new(), String::new()));
         Ok(ReturnMapper::to_response(

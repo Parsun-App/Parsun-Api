@@ -7,7 +7,7 @@ use crate::features::sales::invoices::application::credit_notes::mappers::credit
 use crate::features::sales::invoices::application::services::invoice_status_service::recalculate_invoice_status;
 use crate::features::sales::invoices::domain::{
     entity::credit_note::CreditNote,
-    exceptions::{status_label, CreditNoteError},
+    exceptions::{CreditNoteError, status_label},
     repository::credit_note_repository::CreditNoteRepository,
     services::invoice_operation_policy,
 };
@@ -31,9 +31,7 @@ impl<R: CreditNoteRepository> CreateCreditNoteUseCase<R> {
             .amount
             .ok_or_else(|| CreditNoteError::Validation("Amount is required".into()))?;
         if amount <= 0.0 {
-            return Err(CreditNoteError::Validation(
-                "Amount must be greater than zero".into(),
-            ));
+            return Err(CreditNoteError::Validation("Amount must be greater than zero".into()));
         }
         let reason = request
             .reason
@@ -45,11 +43,10 @@ impl<R: CreditNoteRepository> CreateCreditNoteUseCase<R> {
             ));
         }
 
-        let invoice: Option<(String, String, Uuid)> = db::query!(
-            "SELECT invoice_number, status, customer_id FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice: Option<(String, String, Uuid)> =
+            db::query!("SELECT invoice_number, status, customer_id FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let Some((invoice_number, invoice_status, customer_id)) = invoice else {
             return Err(CreditNoteError::NotFound(invoice_id));
         };
@@ -79,11 +76,6 @@ impl<R: CreditNoteRepository> CreateCreditNoteUseCase<R> {
         recalculate_invoice_status(invoice_id)
             .await
             .map_err(CreditNoteError::from)?;
-        Ok(CreditNoteMapper::to_response(
-            &saved,
-            None,
-            None,
-            Some(invoice_number),
-        ))
+        Ok(CreditNoteMapper::to_response(&saved, None, None, Some(invoice_number)))
     }
 }

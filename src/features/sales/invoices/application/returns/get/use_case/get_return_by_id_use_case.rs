@@ -17,19 +17,14 @@ impl<R: ReturnRepository> GetReturnByIdUseCase<R> {
     }
 
     pub async fn execute(&self, invoice_id: Uuid, id: Uuid) -> Result<ReturnResponse, ReturnError> {
-        let returned = self
-            .repository
-            .find_by_id(id)
-            .await?
-            .ok_or(ReturnError::NotFound(id))?;
+        let returned = self.repository.find_by_id(id).await?.ok_or(ReturnError::NotFound(id))?;
         if returned.invoice_id() != invoice_id {
             return Err(ReturnError::NotFound(id));
         }
-        let invoice_info: Option<(String, String, String)> = db::query!(
-            "SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}"
-        )
-        .select_one_as()
-        .await?;
+        let invoice_info: Option<(String, String, String)> =
+            db::query!("SELECT invoice_number, customer_name, customer_rif FROM invoices WHERE id = {invoice_id}")
+                .select_one_as()
+                .await?;
         let (invoice_number, customer_name, customer_rif) =
             invoice_info.unwrap_or_else(|| (String::new(), String::new(), String::new()));
         Ok(ReturnMapper::to_response(

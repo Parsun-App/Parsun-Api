@@ -1,1 +1,2 @@
 pub mod email_verification_controller;
+pub mod email_verification_controller_helpers;

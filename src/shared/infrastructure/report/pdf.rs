@@ -3,8 +3,8 @@ use std::fmt::Write as FmtWrite;
 use std::io::Write;
 use std::sync::OnceLock;
 
-use flate2::write::ZlibEncoder;
 use flate2::Compression;
+use flate2::write::ZlibEncoder;
 
 const MARGIN: f32 = 40.0;
 const ROW_HEIGHT: f32 = 15.0;
@@ -29,7 +29,11 @@ pub struct Column {
 
 impl Column {
     pub fn new(header: &str, weight: f32, align: Align) -> Self {
-        Self { header: header.to_owned(), weight, align }
+        Self {
+            header: header.to_owned(),
+            weight,
+            align,
+        }
     }
 }
 
@@ -76,24 +80,91 @@ pub(crate) fn escape(value: &str) -> String {
 
 fn helvetica_width(ch: char) -> f32 {
     match ch {
-        ' ' => 278.0, '!' => 278.0, '"' => 355.0, '#' => 556.0, '$' => 556.0,
-        '%' => 889.0, '&' => 667.0, '\'' => 191.0, '(' => 333.0, ')' => 333.0,
-        '*' => 389.0, '+' => 584.0, ',' => 278.0, '-' => 333.0, '.' => 278.0,
-        '/' => 278.0, ':' => 278.0, ';' => 278.0, '<' => 584.0, '=' => 584.0,
-        '>' => 584.0, '?' => 556.0, '@' => 1015.0,
-        'A' => 667.0, 'B' => 667.0, 'C' => 722.0, 'D' => 722.0, 'E' => 667.0,
-        'F' => 611.0, 'G' => 778.0, 'H' => 722.0, 'I' => 278.0, 'J' => 500.0,
-        'K' => 667.0, 'L' => 556.0, 'M' => 833.0, 'N' => 722.0, 'O' => 778.0,
-        'P' => 667.0, 'Q' => 778.0, 'R' => 722.0, 'S' => 667.0, 'T' => 611.0,
-        'U' => 722.0, 'V' => 667.0, 'W' => 944.0, 'X' => 667.0, 'Y' => 667.0,
-        'Z' => 611.0, '[' => 278.0, '\\' => 278.0, ']' => 278.0, '^' => 469.0,
-        '_' => 556.0, '`' => 333.0,
-        'a' => 556.0, 'b' => 556.0, 'c' => 500.0, 'd' => 556.0, 'e' => 556.0,
-        'f' => 278.0, 'g' => 556.0, 'h' => 556.0, 'i' => 222.0, 'j' => 222.0,
-        'k' => 500.0, 'l' => 222.0, 'm' => 833.0, 'n' => 556.0, 'o' => 556.0,
-        'p' => 556.0, 'q' => 556.0, 'r' => 333.0, 's' => 500.0, 't' => 278.0,
-        'u' => 556.0, 'v' => 500.0, 'w' => 722.0, 'x' => 500.0, 'y' => 500.0,
-        'z' => 500.0, '{' => 334.0, '|' => 260.0, '}' => 334.0, '~' => 584.0,
+        ' ' => 278.0,
+        '!' => 278.0,
+        '"' => 355.0,
+        '#' => 556.0,
+        '$' => 556.0,
+        '%' => 889.0,
+        '&' => 667.0,
+        '\'' => 191.0,
+        '(' => 333.0,
+        ')' => 333.0,
+        '*' => 389.0,
+        '+' => 584.0,
+        ',' => 278.0,
+        '-' => 333.0,
+        '.' => 278.0,
+        '/' => 278.0,
+        ':' => 278.0,
+        ';' => 278.0,
+        '<' => 584.0,
+        '=' => 584.0,
+        '>' => 584.0,
+        '?' => 556.0,
+        '@' => 1015.0,
+        'A' => 667.0,
+        'B' => 667.0,
+        'C' => 722.0,
+        'D' => 722.0,
+        'E' => 667.0,
+        'F' => 611.0,
+        'G' => 778.0,
+        'H' => 722.0,
+        'I' => 278.0,
+        'J' => 500.0,
+        'K' => 667.0,
+        'L' => 556.0,
+        'M' => 833.0,
+        'N' => 722.0,
+        'O' => 778.0,
+        'P' => 667.0,
+        'Q' => 778.0,
+        'R' => 722.0,
+        'S' => 667.0,
+        'T' => 611.0,
+        'U' => 722.0,
+        'V' => 667.0,
+        'W' => 944.0,
+        'X' => 667.0,
+        'Y' => 667.0,
+        'Z' => 611.0,
+        '[' => 278.0,
+        '\\' => 278.0,
+        ']' => 278.0,
+        '^' => 469.0,
+        '_' => 556.0,
+        '`' => 333.0,
+        'a' => 556.0,
+        'b' => 556.0,
+        'c' => 500.0,
+        'd' => 556.0,
+        'e' => 556.0,
+        'f' => 278.0,
+        'g' => 556.0,
+        'h' => 556.0,
+        'i' => 222.0,
+        'j' => 222.0,
+        'k' => 500.0,
+        'l' => 222.0,
+        'm' => 833.0,
+        'n' => 556.0,
+        'o' => 556.0,
+        'p' => 556.0,
+        'q' => 556.0,
+        'r' => 333.0,
+        's' => 500.0,
+        't' => 278.0,
+        'u' => 556.0,
+        'v' => 500.0,
+        'w' => 722.0,
+        'x' => 500.0,
+        'y' => 500.0,
+        'z' => 500.0,
+        '{' => 334.0,
+        '|' => 260.0,
+        '}' => 334.0,
+        '~' => 584.0,
         '0'..='9' => 556.0,
         _ => 556.0,
     }
@@ -194,15 +265,14 @@ static LOGO: OnceLock<Option<(u32, u32, Vec<u8>, Vec<u8>)>> = OnceLock::new();
 static LOGO_COMPRESSED: OnceLock<Option<(u32, u32, Vec<u8>, Vec<u8>)>> = OnceLock::new();
 
 fn decode_logo() -> Option<&'static (u32, u32, Vec<u8>, Vec<u8>)> {
-    LOGO.get_or_init(|| decode_png(include_bytes!("parsun-logo.png"))).as_ref()
+    LOGO.get_or_init(|| decode_png(include_bytes!("parsun-logo.png")))
+        .as_ref()
 }
 
 pub(crate) fn compressed_logo() -> Option<&'static (u32, u32, Vec<u8>, Vec<u8>)> {
     LOGO_COMPRESSED
         .get_or_init(|| {
-            decode_logo().map(|(width, height, rgb, alpha)| {
-                (*width, *height, compress(rgb), compress(alpha))
-            })
+            decode_logo().map(|(width, height, rgb, alpha)| (*width, *height, compress(rgb), compress(alpha)))
         })
         .as_ref()
 }
@@ -228,9 +298,7 @@ pub(crate) fn compress_many(inputs: &[&[u8]]) -> Vec<Vec<u8>> {
     std::thread::scope(|scope| {
         let handles: Vec<_> = inputs
             .chunks(chunk_size)
-            .map(|chunk| {
-                scope.spawn(move || chunk.iter().map(|bytes| compress(bytes)).collect::<Vec<_>>())
-            })
+            .map(|chunk| scope.spawn(move || chunk.iter().map(|bytes| compress(bytes)).collect::<Vec<_>>()))
             .collect();
         let mut output = Vec::with_capacity(inputs.len());
         for handle in handles {
@@ -249,11 +317,15 @@ struct Content {
 
 impl Content {
     fn new() -> Self {
-        Self { stream: String::with_capacity(4096) }
+        Self {
+            stream: String::with_capacity(4096),
+        }
     }
 
     fn with_capacity(capacity: usize) -> Self {
-        Self { stream: String::with_capacity(capacity) }
+        Self {
+            stream: String::with_capacity(capacity),
+        }
     }
 
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, rgb: (f32, f32, f32)) {
@@ -284,7 +356,17 @@ impl Content {
         );
     }
 
-    fn text(&mut self, value: &str, x: f32, y: f32, size: f32, bold: bool, rgb: (f32, f32, f32), max_width: f32, align: Align) {
+    fn text(
+        &mut self,
+        value: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        bold: bool,
+        rgb: (f32, f32, f32),
+        max_width: f32,
+        align: Align,
+    ) {
         let font = if bold { "/F2" } else { "/F1" };
         let text = truncate(value, size, bold, max_width.max(4.0));
         let draw_x = match align {
@@ -355,16 +437,49 @@ fn build_table_page(
             let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
             content.image("Logo", MARGIN, logo_y, 125.0, draw_height);
         }
-        content.text(title, MARGIN, PAGE_HEIGHT - MARGIN - 70.0, 18.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
+        content.text(
+            title,
+            MARGIN,
+            PAGE_HEIGHT - MARGIN - 70.0,
+            18.0,
+            true,
+            (0.0, 0.0, 0.0),
+            content_width,
+            Align::Left,
+        );
         if let Some(subtitle) = subtitle {
-            content.text(subtitle, MARGIN, PAGE_HEIGHT - MARGIN - 88.0, 9.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
+            content.text(
+                subtitle,
+                MARGIN,
+                PAGE_HEIGHT - MARGIN - 88.0,
+                9.0,
+                false,
+                (80.0, 80.0, 80.0),
+                content_width,
+                Align::Left,
+            );
         }
     }
-    content.rect(MARGIN, table_top - HEADER_HEIGHT, content_width, HEADER_HEIGHT, (30.0, 30.0, 30.0));
+    content.rect(
+        MARGIN,
+        table_top - HEADER_HEIGHT,
+        content_width,
+        HEADER_HEIGHT,
+        (30.0, 30.0, 30.0),
+    );
     let mut x = MARGIN;
     for (index, column) in columns.iter().enumerate() {
         let width = column_widths[index];
-        content.text(&column.header, x + 4.0, table_top - HEADER_HEIGHT + 5.0, 9.0, true, (255.0, 255.0, 255.0), width - 8.0, Align::Center);
+        content.text(
+            &column.header,
+            x + 4.0,
+            table_top - HEADER_HEIGHT + 5.0,
+            9.0,
+            true,
+            (255.0, 255.0, 255.0),
+            width - 8.0,
+            Align::Center,
+        );
         x += width;
     }
     let mut y = table_top - HEADER_HEIGHT - ROW_HEIGHT + 4.0;
@@ -376,7 +491,16 @@ fn build_table_page(
         for (index, column) in columns.iter().enumerate() {
             let width = column_widths[index];
             let value = row.get(index).map(String::as_str).unwrap_or("");
-            content.text(value, column_x + 4.0, y, FONT_SIZE, false, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            content.text(
+                value,
+                column_x + 4.0,
+                y,
+                FONT_SIZE,
+                false,
+                (0.0, 0.0, 0.0),
+                width - 8.0,
+                column.align,
+            );
             column_x += width;
         }
         content.line(MARGIN, y - 4.0, MARGIN + content_width, y - 4.0, (220.0, 220.0, 220.0));
@@ -389,7 +513,16 @@ fn build_table_page(
                 line_y -= ROW_HEIGHT;
                 continue;
             }
-            content.text(line, MARGIN, line_y, 10.0, true, (0.0, 0.0, 0.0), content_width, Align::Right);
+            content.text(
+                line,
+                MARGIN,
+                line_y,
+                10.0,
+                true,
+                (0.0, 0.0, 0.0),
+                content_width,
+                Align::Right,
+            );
             line_y -= ROW_HEIGHT;
         }
     }
@@ -440,7 +573,11 @@ pub fn render_table(
         })
         .collect();
     let build = |page_index: usize, page_rows: &[Vec<String>], is_last: bool| {
-        let table_top = if page_index == 0 { first_table_top } else { next_table_top };
+        let table_top = if page_index == 0 {
+            first_table_top
+        } else {
+            next_table_top
+        };
         build_table_page(
             page_index,
             page_count,
@@ -521,10 +658,7 @@ fn assemble_pdf(pages: &[Content], logo: Option<&'static (u32, u32, Vec<u8>, Vec
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_vec());
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
-    let page_streams: Vec<&[u8]> = pages
-        .iter()
-        .map(|content| content.stream.as_bytes())
-        .collect();
+    let page_streams: Vec<&[u8]> = pages.iter().map(|content| content.stream.as_bytes()).collect();
     let compressed_streams = compress_many(&page_streams);
     for (index, content) in pages.iter().enumerate() {
         let page_id = first_page_id + (index as u32) * 2;
@@ -601,7 +735,6 @@ fn assemble_pdf(pages: &[Content], logo: Option<&'static (u32, u32, Vec<u8>, Vec
     pdf
 }
 
-
 struct SectionedPages<'a> {
     pages: Vec<Content>,
     current: Content,
@@ -626,9 +759,27 @@ impl<'a> SectionedPages<'a> {
             let logo_y = PAGE_HEIGHT - MARGIN - 45.0 + (45.0 - draw_height) / 2.0;
             current.image("Logo", MARGIN, logo_y, 125.0, draw_height);
         }
-        current.text(title, MARGIN, PAGE_HEIGHT - MARGIN - 70.0, 18.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
+        current.text(
+            title,
+            MARGIN,
+            PAGE_HEIGHT - MARGIN - 70.0,
+            18.0,
+            true,
+            (0.0, 0.0, 0.0),
+            content_width,
+            Align::Left,
+        );
         if let Some(subtitle) = subtitle {
-            current.text(subtitle, MARGIN, PAGE_HEIGHT - MARGIN - 88.0, 9.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
+            current.text(
+                subtitle,
+                MARGIN,
+                PAGE_HEIGHT - MARGIN - 88.0,
+                9.0,
+                false,
+                (80.0, 80.0, 80.0),
+                content_width,
+                Align::Left,
+            );
         }
         Self {
             pages: Vec::new(),
@@ -652,17 +803,41 @@ impl<'a> SectionedPages<'a> {
     }
 
     fn draw_section_title(&mut self, title: &str) {
-        self.current.text(title, MARGIN, self.y - 11.0, 9.0, true, (0.0, 0.0, 0.0), self.content_width, Align::Left);
+        self.current.text(
+            title,
+            MARGIN,
+            self.y - 11.0,
+            9.0,
+            true,
+            (0.0, 0.0, 0.0),
+            self.content_width,
+            Align::Left,
+        );
         self.y -= 16.0;
     }
 
     fn draw_header(&mut self, columns: &[Column]) {
         let top = self.y;
-        self.current.rect(MARGIN, top - HEADER_HEIGHT, self.content_width, HEADER_HEIGHT, (30.0, 30.0, 30.0));
+        self.current.rect(
+            MARGIN,
+            top - HEADER_HEIGHT,
+            self.content_width,
+            HEADER_HEIGHT,
+            (30.0, 30.0, 30.0),
+        );
         let mut x = MARGIN;
         for (index, column) in columns.iter().enumerate() {
             let width = self.column_widths[index];
-            self.current.text(&column.header, x + 4.0, top - HEADER_HEIGHT + 5.0, 9.0, true, (255.0, 255.0, 255.0), width - 8.0, column.align);
+            self.current.text(
+                &column.header,
+                x + 4.0,
+                top - HEADER_HEIGHT + 5.0,
+                9.0,
+                true,
+                (255.0, 255.0, 255.0),
+                width - 8.0,
+                column.align,
+            );
             x += width;
         }
         self.y -= HEADER_HEIGHT;
@@ -671,30 +846,67 @@ impl<'a> SectionedPages<'a> {
     fn draw_row(&mut self, row: &[String], columns: &[Column], zebra: bool, bold: bool) {
         let top = self.y;
         if zebra {
-            self.current.rect(MARGIN, top - ROW_HEIGHT, self.content_width, ROW_HEIGHT, (245.0, 245.0, 245.0));
+            self.current.rect(
+                MARGIN,
+                top - ROW_HEIGHT,
+                self.content_width,
+                ROW_HEIGHT,
+                (245.0, 245.0, 245.0),
+            );
         }
         let mut x = MARGIN;
         for (index, column) in columns.iter().enumerate() {
             let width = self.column_widths[index];
             let value = row.get(index).map(String::as_str).unwrap_or("");
-            self.current.text(value, x + 4.0, top - ROW_HEIGHT + 4.0, FONT_SIZE, bold, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            self.current.text(
+                value,
+                x + 4.0,
+                top - ROW_HEIGHT + 4.0,
+                FONT_SIZE,
+                bold,
+                (0.0, 0.0, 0.0),
+                width - 8.0,
+                column.align,
+            );
             x += width;
         }
-        self.current.line(MARGIN, top - ROW_HEIGHT, MARGIN + self.content_width, top - ROW_HEIGHT, (220.0, 220.0, 220.0));
+        self.current.line(
+            MARGIN,
+            top - ROW_HEIGHT,
+            MARGIN + self.content_width,
+            top - ROW_HEIGHT,
+            (220.0, 220.0, 220.0),
+        );
         self.y -= ROW_HEIGHT;
     }
 
     fn draw_total(&mut self, total: &[String], columns: &[Column]) {
         let top = self.y;
-        self.current.rect(MARGIN, top - 17.0, self.content_width, 17.0, (235.0, 235.0, 235.0));
+        self.current
+            .rect(MARGIN, top - 17.0, self.content_width, 17.0, (235.0, 235.0, 235.0));
         let mut x = MARGIN;
         for (index, column) in columns.iter().enumerate() {
             let width = self.column_widths[index];
             let value = total.get(index).map(String::as_str).unwrap_or("");
-            self.current.text(value, x + 4.0, top - 17.0 + 4.0, FONT_SIZE, true, (0.0, 0.0, 0.0), width - 8.0, column.align);
+            self.current.text(
+                value,
+                x + 4.0,
+                top - 17.0 + 4.0,
+                FONT_SIZE,
+                true,
+                (0.0, 0.0, 0.0),
+                width - 8.0,
+                column.align,
+            );
             x += width;
         }
-        self.current.line(MARGIN, top - 17.0, MARGIN + self.content_width, top - 17.0, (180.0, 180.0, 180.0));
+        self.current.line(
+            MARGIN,
+            top - 17.0,
+            MARGIN + self.content_width,
+            top - 17.0,
+            (180.0, 180.0, 180.0),
+        );
         self.y -= 17.0;
     }
 
@@ -760,7 +972,16 @@ pub fn render_sectioned_table(
         if !builder.fits(15.0) {
             builder.new_page();
         }
-        builder.current.text(line, MARGIN, builder.y - 10.0, 10.0, true, (0.0, 0.0, 0.0), content_width, Align::Right);
+        builder.current.text(
+            line,
+            MARGIN,
+            builder.y - 10.0,
+            10.0,
+            true,
+            (0.0, 0.0, 0.0),
+            content_width,
+            Align::Right,
+        );
         builder.y -= 15.0;
     }
     builder.finish()
@@ -779,12 +1000,17 @@ pub fn render(title: &str, headers: &[&str], rows: &[Vec<String>]) -> Vec<u8> {
     render_table(title, Some(&subtitle), &columns, rows, &[])
 }
 
-pub fn render_weighted(title: &str, headers: &[&str], rows: &[Vec<String>], weights: &[f32], trailing: &[String]) -> Vec<u8> {
+pub fn render_weighted(
+    title: &str,
+    headers: &[&str],
+    rows: &[Vec<String>],
+    weights: &[f32],
+    trailing: &[String],
+) -> Vec<u8> {
     let columns = columns(headers, Some(weights));
     let subtitle = format!("Generado el {}", laravel::time::today());
     render_table(title, Some(&subtitle), &columns, rows, trailing)
 }
-
 
 #[derive(Debug, Clone)]
 pub struct InfoItem {
@@ -794,7 +1020,10 @@ pub struct InfoItem {
 
 impl InfoItem {
     pub fn new(label: &str, value: impl Into<String>) -> Self {
-        Self { label: label.to_owned(), value: value.into() }
+        Self {
+            label: label.to_owned(),
+            value: value.into(),
+        }
     }
 }
 
@@ -802,7 +1031,10 @@ impl InfoItem {
 pub enum DocBlock {
     SectionTitle(String),
     InfoGrid(Vec<InfoItem>),
-    Table { columns: Vec<Column>, rows: Vec<Vec<String>> },
+    Table {
+        columns: Vec<Column>,
+        rows: Vec<Vec<String>>,
+    },
     Totals(Vec<InfoItem>),
     Text(String),
     Space(f32),
@@ -819,7 +1051,11 @@ fn wrap_text(value: &str, size: f32, max_width: f32) -> Vec<String> {
     let mut lines = Vec::new();
     let mut current = String::new();
     for word in value.split_whitespace() {
-        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
+        let candidate = if current.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{current} {word}")
+        };
         if text_width(&candidate, size, false) > max_width && !current.is_empty() {
             lines.push(current);
             current = word.to_owned();
@@ -855,14 +1091,41 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
     let right_width = 250.0;
     let right_x = portrait_width - margin - right_width;
     let mut right_y = portrait_height - margin - 22.0;
-    current.text(&spec.right_title, right_x, right_y, 11.0, true, (0.0, 0.0, 0.0), right_width, Align::Right);
+    current.text(
+        &spec.right_title,
+        right_x,
+        right_y,
+        11.0,
+        true,
+        (0.0, 0.0, 0.0),
+        right_width,
+        Align::Right,
+    );
     if !spec.right_subtitle.is_empty() {
         right_y -= 14.0;
-        current.text(&spec.right_subtitle, right_x, right_y, 10.0, false, (80.0, 80.0, 80.0), right_width, Align::Right);
+        current.text(
+            &spec.right_subtitle,
+            right_x,
+            right_y,
+            10.0,
+            false,
+            (80.0, 80.0, 80.0),
+            right_width,
+            Align::Right,
+        );
     }
     for extra in &spec.right_extra {
         right_y -= 14.0;
-        current.text(extra, right_x, right_y, 10.0, false, (80.0, 80.0, 80.0), right_width, Align::Right);
+        current.text(
+            extra,
+            right_x,
+            right_y,
+            10.0,
+            false,
+            (80.0, 80.0, 80.0),
+            right_width,
+            Align::Right,
+        );
     }
 
     let mut new_page = |pages: &mut Vec<Content>, current: &mut Content| {
@@ -889,7 +1152,16 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
             DocBlock::SectionTitle(title) => {
                 ensure_space(30.0, &mut y, &mut pages, &mut current);
                 y -= 16.0;
-                current.text(title, margin, y, 11.0, true, (0.0, 0.0, 0.0), content_width, Align::Left);
+                current.text(
+                    title,
+                    margin,
+                    y,
+                    11.0,
+                    true,
+                    (0.0, 0.0, 0.0),
+                    content_width,
+                    Align::Left,
+                );
                 current.line(margin, y - 4.0, margin + content_width, y - 4.0, (200.0, 200.0, 200.0));
                 y -= 18.0;
             }
@@ -907,9 +1179,27 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                         current.line(x, y, x + cell_width, y, (200.0, 200.0, 200.0));
                         current.line(x, bottom, x, y, (200.0, 200.0, 200.0));
                         current.line(x + cell_width, bottom, x + cell_width, y, (200.0, 200.0, 200.0));
-                        current.text(&item.label, x + 8.0, bottom + 11.0, 10.0, true, (0.0, 0.0, 0.0), cell_width - 16.0, Align::Left);
+                        current.text(
+                            &item.label,
+                            x + 8.0,
+                            bottom + 11.0,
+                            10.0,
+                            true,
+                            (0.0, 0.0, 0.0),
+                            cell_width - 16.0,
+                            Align::Left,
+                        );
                         let label_width = text_width(&item.label, 10.0, true);
-                        current.text(&item.value, x + 8.0 + label_width + 2.0, bottom + 11.0, 10.0, false, (0.0, 0.0, 0.0), (cell_width - 16.0 - label_width - 2.0).max(4.0), Align::Left);
+                        current.text(
+                            &item.value,
+                            x + 8.0 + label_width + 2.0,
+                            bottom + 11.0,
+                            10.0,
+                            false,
+                            (0.0, 0.0, 0.0),
+                            (cell_width - 16.0 - label_width - 2.0).max(4.0),
+                            Align::Left,
+                        );
                     }
                     y -= cell_height + 4.0;
                 }
@@ -920,10 +1210,25 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                 let header_height = 18.0;
                 let line_height = 13.5;
                 let draw_header = |content: &mut Content, top: f32| {
-                    content.rect(margin, top - header_height, content_width, header_height, (30.0, 30.0, 30.0));
+                    content.rect(
+                        margin,
+                        top - header_height,
+                        content_width,
+                        header_height,
+                        (30.0, 30.0, 30.0),
+                    );
                     let mut x = margin;
                     for (index, column) in columns.iter().enumerate() {
-                        content.text(&column.header, x + 4.0, top - header_height + 5.0, 9.0, true, (255.0, 255.0, 255.0), widths[index] - 8.0, Align::Center);
+                        content.text(
+                            &column.header,
+                            x + 4.0,
+                            top - header_height + 5.0,
+                            9.0,
+                            true,
+                            (255.0, 255.0, 255.0),
+                            widths[index] - 8.0,
+                            Align::Center,
+                        );
                         x += widths[index];
                     }
                 };
@@ -953,7 +1258,13 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                         row_index = 0;
                     }
                     if row_index % 2 != 0 {
-                        current.rect(margin, row_top - row_height, content_width, row_height, (245.0, 245.0, 245.0));
+                        current.rect(
+                            margin,
+                            row_top - row_height,
+                            content_width,
+                            row_height,
+                            (245.0, 245.0, 245.0),
+                        );
                     }
                     let mut x = margin;
                     for (index, column) in columns.iter().enumerate() {
@@ -963,7 +1274,16 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                                 continue;
                             }
                             let baseline = row_top - 13.0 - line_index as f32 * line_height;
-                            current.text(line, x + 4.0, baseline, 9.0, false, (0.0, 0.0, 0.0), widths[index] - 8.0, column.align);
+                            current.text(
+                                line,
+                                x + 4.0,
+                                baseline,
+                                9.0,
+                                false,
+                                (0.0, 0.0, 0.0),
+                                widths[index] - 8.0,
+                                column.align,
+                            );
                         }
                         x += widths[index];
                     }
@@ -982,11 +1302,35 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                 current.line(x, top, x + width, top, (200.0, 200.0, 200.0));
                 for (index, item) in items.iter().enumerate() {
                     let is_total = index + 1 == items.len();
-                    current.line(x, row_top - row_height, x + width, row_top - row_height, (200.0, 200.0, 200.0));
+                    current.line(
+                        x,
+                        row_top - row_height,
+                        x + width,
+                        row_top - row_height,
+                        (200.0, 200.0, 200.0),
+                    );
                     let baseline = row_top - row_height + 6.0;
-                    current.text(&item.label, x + 6.0, baseline, 9.0, true, (0.0, 0.0, 0.0), width * 0.55, Align::Left);
+                    current.text(
+                        &item.label,
+                        x + 6.0,
+                        baseline,
+                        9.0,
+                        true,
+                        (0.0, 0.0, 0.0),
+                        width * 0.55,
+                        Align::Left,
+                    );
                     let color = if is_total { (34.0, 139.0, 34.0) } else { (0.0, 0.0, 0.0) };
-                    current.text(&item.value, x + width * 0.45, baseline, 9.0, true, color, width * 0.55 - 6.0, Align::Right);
+                    current.text(
+                        &item.value,
+                        x + width * 0.45,
+                        baseline,
+                        9.0,
+                        true,
+                        color,
+                        width * 0.55 - 6.0,
+                        Align::Right,
+                    );
                     row_top -= row_height;
                 }
                 current.line(x, row_top, x + width, row_top, (200.0, 200.0, 200.0));
@@ -998,7 +1342,16 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
                 let lines = wrap_text(text, 10.0, content_width);
                 for line in lines {
                     ensure_space(14.0, &mut y, &mut pages, &mut current);
-                    current.text(&line, margin, y, 10.0, false, (80.0, 80.0, 80.0), content_width, Align::Left);
+                    current.text(
+                        &line,
+                        margin,
+                        y,
+                        10.0,
+                        false,
+                        (80.0, 80.0, 80.0),
+                        content_width,
+                        Align::Left,
+                    );
                     y -= 14.0;
                 }
             }
@@ -1017,7 +1370,10 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
     let has_logo = logo.is_some();
     let mut objects: Vec<Vec<u8>> = Vec::new();
     objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
-    let kids = (0..page_count).map(|index| format!("{} 0 R", first_page_id + (index as u32) * 2)).collect::<Vec<_>>().join(" ");
+    let kids = (0..page_count)
+        .map(|index| format!("{} 0 R", first_page_id + (index as u32) * 2))
+        .collect::<Vec<_>>()
+        .join(" ");
     objects.push(format!("<< /Type /Pages /Kids [{kids}] /Count {page_count} >>").into_bytes());
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_vec());
     objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
@@ -1032,15 +1388,16 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
         push_escaped(&mut page.stream, &footer_text);
         page.stream.push_str(") Tj ET\n");
     }
-    let page_streams: Vec<&[u8]> = pages
-        .iter()
-        .map(|page| page.stream.as_bytes())
-        .collect();
+    let page_streams: Vec<&[u8]> = pages.iter().map(|page| page.stream.as_bytes()).collect();
     let compressed_streams = compress_many(&page_streams);
     for (index, _page) in pages.iter().enumerate() {
         let page_id = first_page_id + (index as u32) * 2;
         let content_id = page_id + 1;
-        let xobjects = if has_logo { format!("/XObject << /Logo {logo_rgb_id} 0 R >>") } else { String::new() };
+        let xobjects = if has_logo {
+            format!("/XObject << /Logo {logo_rgb_id} 0 R >>")
+        } else {
+            String::new()
+        };
         objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {portrait_width} {portrait_height}] /Resources << /Font << /F1 {font_regular_id} 0 R /F2 {font_bold_id} 0 R >> {xobjects} >> /Contents {content_id} 0 R >>").into_bytes());
         let compressed = &compressed_streams[index];
         let mut body = format!("<< /Filter /FlateDecode /Length {} >>\nstream\n", compressed.len()).into_bytes();
@@ -1081,6 +1438,12 @@ pub fn render_document(spec: &DocumentSpec) -> Vec<u8> {
     for offset in offsets {
         pdf.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
     }
-    pdf.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n", objects.len() + 1).as_bytes());
+    pdf.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n",
+            objects.len() + 1
+        )
+        .as_bytes(),
+    );
     pdf
 }

@@ -69,12 +69,10 @@ impl WarehouseRepository for PostgresWarehouseRepository {
     }
 
     async fn exists_by_code(&self, code: &str) -> Result<bool, WarehouseError> {
-        let count: i64 = db::query!(
-            "SELECT COUNT(*) FROM warehouses WHERE lower(code) = lower({code})"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let count: i64 = db::query!("SELECT COUNT(*) FROM warehouses WHERE lower(code) = lower({code})")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         Ok(count > 0)
     }
 
@@ -158,9 +156,14 @@ impl WarehouseRepository for PostgresWarehouseRepository {
             .into_iter()
             .map(|row| {
                 let warehouse = Warehouse::reconstitute(
-                    row.id, row.code, row.name, row.address,
-                    row.postal_code, row.active,
-                    row.created_at, row.updated_at,
+                    row.id,
+                    row.code,
+                    row.name,
+                    row.address,
+                    row.postal_code,
+                    row.active,
+                    row.created_at,
+                    row.updated_at,
                 );
                 (warehouse, row.deletable)
             })

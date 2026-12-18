@@ -6,10 +6,7 @@ pub fn code(value: &str) -> String {
     if value.trim().is_empty() {
         return String::new();
     }
-    let key = format!(
-        "shared.reports.codes.{}",
-        value.trim().replace(' ', "_").to_uppercase()
-    );
+    let key = format!("shared.reports.codes.{}", value.trim().replace(' ', "_").to_uppercase());
     let translated = crate::shared::infrastructure::i18n::text(&key);
     if translated == key {
         value.to_owned()

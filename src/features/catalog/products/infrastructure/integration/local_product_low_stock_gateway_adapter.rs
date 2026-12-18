@@ -21,10 +21,7 @@ impl ProductLowStockGateway for LocalProductLowStockGatewayAdapter {
         self.repository.find_low_stock_product_ids().await
     }
 
-    async fn low_stock_product_ids(
-        &self,
-        product_ids: &[Uuid],
-    ) -> Result<HashSet<Uuid>, ProductError> {
+    async fn low_stock_product_ids(&self, product_ids: &[Uuid]) -> Result<HashSet<Uuid>, ProductError> {
         self.repository.find_low_stock_ids_for_products(product_ids).await
     }
 }

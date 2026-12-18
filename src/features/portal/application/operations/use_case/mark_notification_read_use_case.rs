@@ -1,9 +1,9 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::response::NotificationResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::customer_response_mapper::CustomerResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 
 pub struct MarkNotificationReadUseCase<R: PortalRepository> {
     repository: R,

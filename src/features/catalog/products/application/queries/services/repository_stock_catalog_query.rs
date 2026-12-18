@@ -6,9 +6,9 @@ use uuid::Uuid;
 use crate::features::catalog::products::application::ports::r#in::stock_catalog_entry::StockCatalogEntry;
 use crate::features::catalog::products::application::ports::r#in::stock_catalog_query::StockCatalogQuery;
 use crate::features::catalog::products::domain::exceptions::ProductError;
+use crate::features::catalog::products::domain::repository::ProductOrderFilters;
 use crate::features::catalog::products::domain::repository::ProductRepository;
 use crate::features::catalog::products::infrastructure::persistence::adapters::PostgresProductRepository;
-use crate::features::catalog::products::domain::repository::ProductOrderFilters;
 use crate::shared::dto::PageResponse;
 
 pub struct RepositoryStockCatalogQuery {

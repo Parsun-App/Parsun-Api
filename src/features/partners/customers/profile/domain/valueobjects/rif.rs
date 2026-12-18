@@ -6,9 +6,7 @@ pub struct Rif(String);
 impl Rif {
     pub fn new(value: &str) -> Result<Self, CustomerError> {
         if value.trim().is_empty() {
-            return Err(CustomerError::Validation(
-                "RIF cannot be null or blank".into(),
-            ));
+            return Err(CustomerError::Validation("RIF cannot be null or blank".into()));
         }
         let trimmed = value.trim().to_uppercase();
         if !valid_rif(&trimmed) {

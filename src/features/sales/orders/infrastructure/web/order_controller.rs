@@ -3,6 +3,7 @@ use laravel::http::{Created, Json, NoContent};
 use laravel::prelude::*;
 use uuid::Uuid;
 
+use super::order_controller_helpers::*;
 use crate::features::sales::orders::application::cancel::request::cancel_order_request::CancelOrderRequest;
 use crate::features::sales::orders::application::cancel::use_case::cancel_order_use_case::CancelOrderUseCase;
 use crate::features::sales::orders::application::confirm::use_case::confirm_order_use_case::ConfirmOrderUseCase;
@@ -12,6 +13,7 @@ use crate::features::sales::orders::application::convert_to_invoice::use_case::c
 use crate::features::sales::orders::application::create::request::create_order_request::CreateOrderRequest;
 use crate::features::sales::orders::application::create::use_case::create_order_use_case::CreateOrderUseCase;
 use crate::features::sales::orders::application::delete::use_case::delete_order_use_case::DeleteOrderUseCase;
+pub use crate::features::sales::orders::application::dto::query::order_query::ListOrdersQuery;
 use crate::features::sales::orders::application::dto::response::order_detail_response::OrderDetailResponse;
 use crate::features::sales::orders::application::dto::response::order_list_response::OrderListResponse;
 use crate::features::sales::orders::application::get::use_case::get_order_by_id_use_case::GetOrderByIdUseCase;
@@ -22,44 +24,6 @@ use crate::features::sales::orders::domain::exceptions::OrderError;
 use crate::features::sales::orders::infrastructure::persistence::adapters::order_repository_adapter::OrderRepositoryAdapter;
 use crate::shared::dto::PageResponse;
 use crate::shared::infrastructure::security::JwtUser;
-
-#[laravel::query]
-#[serde(rename_all = "camelCase")]
-pub struct ListOrdersQuery {
-    pub from_date: Option<String>,
-    pub to_date: Option<String>,
-    pub customer_id: Option<Uuid>,
-    pub status: Option<String>,
-    pub product_id: Option<Uuid>,
-    pub category_id: Option<Uuid>,
-    pub search: Option<String>,
-    pub page: Option<i64>,
-    pub size: Option<i64>,
-    pub order_by: Option<String>,
-    pub order_dir: Option<String>,
-    pub action: Option<String>,
-}
-
-fn to_http(error: OrderError) -> laravel::Error {
-    let status = match &error {
-        OrderError::NotFound(_) => 404,
-        OrderError::InvalidState(_) => 409,
-        OrderError::Validation(_) => 400,
-        OrderError::CannotDelete(_, _) => 409,
-        OrderError::Infrastructure(_) => 500,
-    };
-    crate::shared::infrastructure::i18n::http_error(status, &error)
-}
-
-fn parse_id(raw: String) -> laravel::Result<Uuid> {
-    Uuid::parse_str(&raw).map_err(|_| {
-        crate::shared::infrastructure::i18n::http_error(400, OrderError::Validation(format!("Invalid order id: {raw}")))
-    })
-}
-
-fn repository() -> OrderRepositoryAdapter {
-    OrderRepositoryAdapter::new()
-}
 
 pub async fn create(
     Authenticated(user): Authenticated<JwtUser>,
@@ -140,12 +104,7 @@ pub async fn convert_to_invoice(
 ) -> laravel::Result<Json<ConvertToInvoiceResponse>> {
     let id = parse_id(id)?;
     let use_case = ConvertToInvoiceUseCase::new(repository());
-    Ok(Json(
-        use_case
-            .execute(id, request, user.id)
-            .await
-            .map_err(to_http)?,
-    ))
+    Ok(Json(use_case.execute(id, request, user.id).await.map_err(to_http)?))
 }
 
 pub async fn delete(

@@ -3,10 +3,9 @@ use laravel::prelude::*;
 use crate::features::portal::reporting::infrastructure::web::portal_catalog_report_controller;
 
 use super::{
-    portal_auth_controller as auth, portal_dashboard_controller as dashboard,
-    portal_invoice_controller as invoices, portal_notification_controller as notifications,
-    portal_order_controller as orders, portal_payment_controller as payments,
-    portal_product_controller as products, portal_profile_controller as profile,
+    portal_auth_controller as auth, portal_dashboard_controller as dashboard, portal_invoice_controller as invoices,
+    portal_notification_controller as notifications, portal_order_controller as orders,
+    portal_payment_controller as payments, portal_product_controller as products, portal_profile_controller as profile,
     portal_quote_controller as quotes,
 };
 

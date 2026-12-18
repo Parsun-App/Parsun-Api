@@ -16,7 +16,9 @@ pub struct TransactionsQuery {
 pub struct GetSupplierBalanceUseCase;
 
 impl GetSupplierBalanceUseCase {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn execute(&self, supplier_id: Uuid) -> FinanceResult<SupplierBalanceResponse> {
         let snapshot = LocalSupplierBalanceGateway::new().get_snapshot(supplier_id).await?;
@@ -28,7 +30,12 @@ impl GetSupplierBalanceUseCase {
         })
     }
 
-    pub async fn transactions(&self, supplier_id: Uuid, page: i64, size: i64) -> FinanceResult<PageResponse<SupplierBalanceTransactionResponse>> {
+    pub async fn transactions(
+        &self,
+        supplier_id: Uuid,
+        page: i64,
+        size: i64,
+    ) -> FinanceResult<PageResponse<SupplierBalanceTransactionResponse>> {
         let result = LocalSupplierBalanceGateway::new()
             .find_transactions(supplier_id, page, size)
             .await?;

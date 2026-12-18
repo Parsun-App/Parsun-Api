@@ -23,11 +23,10 @@ impl PurchaseReturnProjectionQueryGateway for LocalPurchaseReturnProjectionQuery
             supplier_name: Option<String>,
             supplier_rif: Option<String>,
         }
-        let row: Option<PurchaseLabelsRow> = db::query!(
-            "SELECT purchase_number, supplier_name, supplier_rif FROM purchases WHERE id = {purchase_id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<PurchaseLabelsRow> =
+            db::query!("SELECT purchase_number, supplier_name, supplier_rif FROM purchases WHERE id = {purchase_id}")
+                .select_one_as()
+                .await?;
         Ok(row.map(|row| PurchaseLabels {
             number: row.purchase_number,
             supplier_name: row.supplier_name.unwrap_or_default(),
@@ -36,11 +35,9 @@ impl PurchaseReturnProjectionQueryGateway for LocalPurchaseReturnProjectionQuery
     }
 
     async fn find_warehouse_name(&self, warehouse_id: Uuid) -> Result<Option<String>, PurchaseReturnError> {
-        let name: Option<String> = db::query!(
-            "SELECT name FROM warehouses WHERE id = {warehouse_id}"
-        )
-        .scalar::<String>()
-        .await?;
+        let name: Option<String> = db::query!("SELECT name FROM warehouses WHERE id = {warehouse_id}")
+            .scalar::<String>()
+            .await?;
         Ok(name)
     }
 }

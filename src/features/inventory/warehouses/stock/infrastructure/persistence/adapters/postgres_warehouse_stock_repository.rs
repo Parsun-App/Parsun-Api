@@ -4,7 +4,9 @@ use uuid::Uuid;
 
 use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
 use crate::features::inventory::warehouses::stock::domain::entity::warehouse_stock::WarehouseStock;
-use crate::features::inventory::warehouses::stock::domain::repository::warehouse_stock_repository::{WarehouseStockEntry, WarehouseStockRepository};
+use crate::features::inventory::warehouses::stock::domain::repository::warehouse_stock_repository::{
+    WarehouseStockEntry, WarehouseStockRepository,
+};
 use crate::features::inventory::warehouses::stock::infrastructure::persistence::entities::warehouse_stock_entity::WarehouseStockEntity;
 
 #[derive(Clone, Default)]
@@ -55,7 +57,11 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
             .ok_or_else(|| StockError::Infrastructure("Unable to save warehouse stock".into()))
     }
 
-    async fn exists_by_warehouse_id_and_product_id(&self, warehouse_id: Uuid, product_id: Uuid) -> Result<bool, StockError> {
+    async fn exists_by_warehouse_id_and_product_id(
+        &self,
+        warehouse_id: Uuid,
+        product_id: Uuid,
+    ) -> Result<bool, StockError> {
         let count: i64 = db::query!(
             "SELECT COUNT(*) FROM warehouse_stock WHERE warehouse_id = {warehouse_id} AND product_id = {product_id}"
         )
@@ -65,7 +71,11 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
         Ok(count > 0)
     }
 
-    async fn find_by_warehouse_id_and_product_id_for_update(&self, warehouse_id: Uuid, product_id: Uuid) -> Result<Option<WarehouseStock>, StockError> {
+    async fn find_by_warehouse_id_and_product_id_for_update(
+        &self,
+        warehouse_id: Uuid,
+        product_id: Uuid,
+    ) -> Result<Option<WarehouseStock>, StockError> {
         let row: Option<WarehouseStockEntity> = db::query!(
             "SELECT id, warehouse_id, product_id, quantity, reserved, minimum_stock,
                     to_char(last_movement_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS last_movement_at,
@@ -79,7 +89,11 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
         Ok(row.map(WarehouseStockEntity::into_domain))
     }
 
-    async fn find_or_create_by_warehouse_id_and_product_id_for_update(&self, warehouse_id: Uuid, product_id: Uuid) -> Result<WarehouseStock, StockError> {
+    async fn find_or_create_by_warehouse_id_and_product_id_for_update(
+        &self,
+        warehouse_id: Uuid,
+        product_id: Uuid,
+    ) -> Result<WarehouseStock, StockError> {
         let id = Uuid::new_v4();
         db::query!(
             "INSERT INTO warehouse_stock (id, warehouse_id, product_id, quantity, reserved, minimum_stock, last_movement_at, updated_at)
@@ -93,7 +107,12 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
             .ok_or_else(|| StockError::Infrastructure("Stock row was not available after creation".into()))
     }
 
-    async fn find_by_warehouse_id_paged(&self, warehouse_id: Uuid, page: i64, size: i64) -> Result<(Vec<WarehouseStockEntry>, i64), StockError> {
+    async fn find_by_warehouse_id_paged(
+        &self,
+        warehouse_id: Uuid,
+        page: i64,
+        size: i64,
+    ) -> Result<(Vec<WarehouseStockEntry>, i64), StockError> {
         #[derive(Debug, db::FromRow)]
         struct PageRow {
             id: Uuid,
@@ -110,7 +129,9 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
         }
         let connection = db::default_connection()?;
         let total: i64 = connection
-            .query(AssertSqlSafe("SELECT COUNT(*) FROM warehouse_stock WHERE warehouse_id = $1".to_owned()))
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM warehouse_stock WHERE warehouse_id = $1".to_owned(),
+            ))
             .bind(warehouse_id)
             .scalar::<i64>()
             .await?
@@ -138,8 +159,13 @@ impl WarehouseStockRepository for PostgresWarehouseStockRepository {
             .into_iter()
             .map(|row| WarehouseStockEntry {
                 stock: WarehouseStock::reconstitute(
-                    row.id, row.warehouse_id, row.product_id, row.quantity,
-                    row.reserved, row.minimum_stock, row.last_movement_at,
+                    row.id,
+                    row.warehouse_id,
+                    row.product_id,
+                    row.quantity,
+                    row.reserved,
+                    row.minimum_stock,
+                    row.last_movement_at,
                     row.updated_at,
                 ),
                 product_code: row.product_code,

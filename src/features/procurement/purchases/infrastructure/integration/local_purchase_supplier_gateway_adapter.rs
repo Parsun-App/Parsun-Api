@@ -23,11 +23,9 @@ impl PurchaseSupplierGateway for LocalPurchaseSupplierGatewayAdapter {
             legal_name: String,
             rif: String,
         }
-        let row: Option<SupplierRow> = db::query!(
-            "SELECT id, legal_name, rif FROM suppliers WHERE id = {id}"
-        )
-        .select_one_as()
-        .await?;
+        let row: Option<SupplierRow> = db::query!("SELECT id, legal_name, rif FROM suppliers WHERE id = {id}")
+            .select_one_as()
+            .await?;
         Ok(row.map(|row| SupplierEntry {
             id: row.id,
             name: row.legal_name,

@@ -10,6 +10,7 @@ use crate::features::partners::customers::profile::domain::entity::customer::{Cu
 use crate::features::partners::customers::profile::domain::repository::customer_repository::CustomerRepository;
 use crate::features::partners::customers::profile::domain::valueobjects::rif::Rif;
 use crate::features::partners::customers::profile::infrastructure::integration::local_portal_password_encoder::LocalPortalPasswordEncoder;
+use crate::features::platform::auth::authorization::application::services::access_service;
 
 pub struct UpdateCustomerUseCase<R: CustomerRepository> {
     repository: R,
@@ -25,11 +26,25 @@ impl<R: CustomerRepository> UpdateCustomerUseCase<R> {
         id: Uuid,
         request: UpdateCustomerRequest,
     ) -> Result<CustomerDetailResponse, CustomerError> {
+        self.execute_with_actor(id, request, None).await
+    }
+
+    pub async fn execute_with_actor(
+        &self,
+        id: Uuid,
+        request: UpdateCustomerRequest,
+        actor_id: Option<Uuid>,
+    ) -> Result<CustomerDetailResponse, CustomerError> {
         let mut customer = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| CustomerError::NotFound(format!("Customer not found with id: {id}")))?;
+        if let Some(actor_id) = actor_id {
+            access_service::require_active_toggle_if_changed(actor_id, customer.active, request.active)
+                .await
+                .map_err(|error| CustomerError::Forbidden(error.to_string()))?;
+        }
 
         let legal_name = required_text(request.legal_name, "Legal name is required")?;
         let kind = required_text(request.kind, "Customer type is required")?;
@@ -46,11 +61,7 @@ impl<R: CustomerRepository> UpdateCustomerUseCase<R> {
             .ok_or_else(|| CustomerError::Validation("Active status is required".into()))?;
 
         let rif = Rif::new(&rif_raw)?;
-        if self
-            .repository
-            .exists_by_rif_excluding(rif.value(), id)
-            .await?
-        {
+        if self.repository.exists_by_rif_excluding(rif.value(), id).await? {
             return Err(CustomerError::DuplicateRif(rif.value().to_owned()));
         }
 
@@ -87,9 +98,7 @@ impl<R: CustomerRepository> UpdateCustomerUseCase<R> {
 
         let addresses = request.addresses.unwrap_or_default();
         if addresses.is_empty() {
-            return Err(CustomerError::Validation(
-                "At least one address is required".into(),
-            ));
+            return Err(CustomerError::Validation("At least one address is required".into()));
         }
 
         customer.clear_emails();
@@ -128,10 +137,7 @@ fn apply_phones(customer: &mut Customer, phones: Vec<PhoneRequest>) -> Result<()
     Ok(())
 }
 
-fn apply_addresses(
-    customer: &mut Customer,
-    addresses: Vec<AddressRequest>,
-) -> Result<(), CustomerError> {
+fn apply_addresses(customer: &mut Customer, addresses: Vec<AddressRequest>) -> Result<(), CustomerError> {
     for address in addresses {
         let raw = required_text(address.address, "Address is required")?;
         let billing = address

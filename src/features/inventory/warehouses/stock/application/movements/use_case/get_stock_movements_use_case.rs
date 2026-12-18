@@ -11,16 +11,28 @@ use crate::features::inventory::warehouses::stock::domain::repository::stock_mov
 use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use crate::shared::dto::PageResponse;
 
-pub struct GetStockMovementsUseCase<W: WarehouseRepository, M: StockMovementRepository, C: StockCatalogGateway, G: StockMovementQueryGateway> {
+pub struct GetStockMovementsUseCase<
+    W: WarehouseRepository,
+    M: StockMovementRepository,
+    C: StockCatalogGateway,
+    G: StockMovementQueryGateway,
+> {
     warehouses: W,
     movements: M,
     catalog: C,
     query_gateway: G,
 }
 
-impl<W: WarehouseRepository, M: StockMovementRepository, C: StockCatalogGateway, G: StockMovementQueryGateway> GetStockMovementsUseCase<W, M, C, G> {
+impl<W: WarehouseRepository, M: StockMovementRepository, C: StockCatalogGateway, G: StockMovementQueryGateway>
+    GetStockMovementsUseCase<W, M, C, G>
+{
     pub fn new(warehouses: W, movements: M, catalog: C, query_gateway: G) -> Self {
-        Self { warehouses, movements, catalog, query_gateway }
+        Self {
+            warehouses,
+            movements,
+            catalog,
+            query_gateway,
+        }
     }
 
     pub async fn execute(
@@ -45,8 +57,14 @@ impl<W: WarehouseRepository, M: StockMovementRepository, C: StockCatalogGateway,
         let mut content = Vec::with_capacity(movements.len());
         for movement in movements {
             let product = self.catalog.find_product(movement.product_id()).await?;
-            let code = product.as_ref().map(|p| p.code.clone()).unwrap_or_else(|| "UNKNOWN".to_owned());
-            let name = product.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| "Unknown".to_owned());
+            let code = product
+                .as_ref()
+                .map(|p| p.code.clone())
+                .unwrap_or_else(|| "UNKNOWN".to_owned());
+            let name = product
+                .as_ref()
+                .map(|p| p.name.clone())
+                .unwrap_or_else(|| "Unknown".to_owned());
             content.push(StockMovementResponse::from_movement(
                 &movement,
                 Some(warehouse.name().to_owned()),

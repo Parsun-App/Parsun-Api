@@ -1,7 +1,5 @@
 fn escape(text: &str) -> String {
-    text.replace('\\', "\\\\")
-        .replace('(', "\\(")
-        .replace(')', "\\)")
+    text.replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)")
 }
 
 pub fn render_pdf(title: &str, lines: &[String]) -> Vec<u8> {

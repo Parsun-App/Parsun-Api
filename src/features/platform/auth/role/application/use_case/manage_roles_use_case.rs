@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::features::platform::auth::authorization::application::exceptions::AccessError;
 use crate::features::platform::auth::authorization::application::services::access_service;
-use crate::features::platform::auth::authorization::domain::services::permission_registry::{parse_code, require_module_roots};
+use crate::features::platform::auth::authorization::domain::services::permission_registry::{
+    parse_code, require_module_roots,
+};
 use crate::features::platform::auth::role::domain::entity::role::Role;
 use crate::features::platform::auth::role::domain::repository::access_repository::RoleRepository;
 
@@ -53,7 +55,9 @@ async fn assignable(actor_id: Uuid, role: &Role) -> bool {
 
 fn parse_permissions(codes: Option<Vec<String>>) -> Result<Vec<String>, String> {
     let mut result: Vec<String> = Vec::new();
-    let Some(codes) = codes else { return Ok(result); };
+    let Some(codes) = codes else {
+        return Ok(result);
+    };
     for code in codes {
         let trimmed = code.trim().to_owned();
         let Some((module, action)) = parse_code(&trimmed) else {
@@ -70,7 +74,11 @@ fn parse_permissions(codes: Option<Vec<String>>) -> Result<Vec<String>, String> 
     Ok(result)
 }
 
-pub async fn list<R: RoleRepository>(repository: &R, actor_id: Uuid, action: Option<&str>) -> Result<Vec<Role>, AccessError> {
+pub async fn list<R: RoleRepository>(
+    repository: &R,
+    actor_id: Uuid,
+    action: Option<&str>,
+) -> Result<Vec<Role>, AccessError> {
     access_service::require_permission(actor_id, "ROLES", "VIEW_LIST").await?;
     if action == Some("EDIT") {
         access_service::require_permission(actor_id, "ROLES", "EDIT").await?;
@@ -111,7 +119,10 @@ pub async fn options<R: RoleRepository>(repository: &R, actor_id: Uuid) -> Resul
     let mut result = Vec::new();
     for role in roles {
         if role.active() && assignable(actor_id, &role).await {
-            result.push(RoleOption { id: role.id(), name: role.name().to_owned() });
+            result.push(RoleOption {
+                id: role.id(),
+                name: role.name().to_owned(),
+            });
         }
     }
     Ok(result)
@@ -119,7 +130,10 @@ pub async fn options<R: RoleRepository>(repository: &R, actor_id: Uuid) -> Resul
 
 pub async fn find<R: RoleRepository>(repository: &R, actor_id: Uuid, id: Uuid) -> Result<Role, AccessError> {
     access_service::require_permission(actor_id, "ROLES", "VIEW_DETAIL").await?;
-    repository.role(id).await?.ok_or_else(|| AccessError::NotFound("Role not found".into()))
+    repository
+        .role(id)
+        .await?
+        .ok_or_else(|| AccessError::NotFound("Role not found".into()))
 }
 
 pub async fn save<R: RoleRepository>(
@@ -170,9 +184,10 @@ pub async fn save<R: RoleRepository>(
     .map_err(AccessError::Validation)?;
 
     let all = repository.roles().await?;
-    if all.iter().any(|other| {
-        other.id() != role.id() && other.name().eq_ignore_ascii_case(role.name())
-    }) {
+    if all
+        .iter()
+        .any(|other| other.id() != role.id() && other.name().eq_ignore_ascii_case(role.name()))
+    {
         return Err(AccessError::Conflict("Role name already exists".into()));
     }
     if !role.active() && repository.role_referenced(role.id()).await? {
@@ -205,7 +220,9 @@ pub async fn delete<R: RoleRepository>(repository: &R, actor_id: Uuid, id: Uuid)
         .await?
         .ok_or_else(|| AccessError::NotFound("Role not found".into()))?;
     if role.system_administrator() || repository.role_referenced(id).await? {
-        return Err(AccessError::Conflict("Protected or referenced role cannot be deleted".into()));
+        return Err(AccessError::Conflict(
+            "Protected or referenced role cannot be deleted".into(),
+        ));
     }
     let snapshot = access_service::RoleSnapshot {
         id: role.id(),

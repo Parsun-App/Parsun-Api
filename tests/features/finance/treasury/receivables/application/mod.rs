@@ -1,9 +1,0 @@
-pub mod customer_debt;
-pub mod customer_invoices;
-pub mod dto;
-pub mod exceptions;
-pub mod mappers;
-pub mod payment_history;
-pub mod ports;
-pub mod services;
-pub mod summary;

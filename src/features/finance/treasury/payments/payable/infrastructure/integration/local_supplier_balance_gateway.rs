@@ -38,7 +38,9 @@ pub struct TransactionPage {
 pub struct LocalSupplierBalanceGateway;
 
 impl LocalSupplierBalanceGateway {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     pub async fn register_transaction(
         &self,
@@ -82,7 +84,8 @@ impl LocalSupplierBalanceGateway {
         if let Some(row) = existing {
             connection
                 .query(AssertSqlSafe(
-                    "UPDATE supplier_balances SET total_balance = $2, updated_at = CAST($3 AS timestamp) WHERE id = $1".to_string(),
+                    "UPDATE supplier_balances SET total_balance = $2, updated_at = CAST($3 AS timestamp) WHERE id = $1"
+                        .to_string(),
                 ))
                 .bind(row.id)
                 .bind(new_balance.clone())
@@ -93,7 +96,8 @@ impl LocalSupplierBalanceGateway {
             connection
                 .query(AssertSqlSafe(
                     "INSERT INTO supplier_balances (id, supplier_id, total_balance, created_at, updated_at)
-                     VALUES ($1, $2, $3, CAST($4 AS timestamp), CAST($4 AS timestamp))".to_string(),
+                     VALUES ($1, $2, $3, CAST($4 AS timestamp), CAST($4 AS timestamp))"
+                        .to_string(),
                 ))
                 .bind(Uuid::new_v4())
                 .bind(supplier_id)
@@ -106,7 +110,8 @@ impl LocalSupplierBalanceGateway {
             .query(AssertSqlSafe(
                 "INSERT INTO supplier_balance_transactions (id, supplier_id, type, amount, reference_type,
                     reference_id, number, reference_number, created_by, created_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CAST($10 AS timestamp))".to_string(),
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CAST($10 AS timestamp))"
+                    .to_string(),
             ))
             .bind(Uuid::new_v4())
             .bind(supplier_id)
@@ -160,7 +165,8 @@ impl LocalSupplierBalanceGateway {
                 "SELECT supplier_id, total_balance,
                     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-                 FROM supplier_balances WHERE supplier_id = $1".to_string(),
+                 FROM supplier_balances WHERE supplier_id = $1"
+                    .to_string(),
             ))
             .bind(supplier_id)
             .select_one_as()
@@ -209,7 +215,8 @@ impl LocalSupplierBalanceGateway {
                 "SELECT id, type, amount, reference_type, reference_id, number, reference_number, created_by,
                     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at
                  FROM supplier_balance_transactions WHERE supplier_id = $1
-                 ORDER BY created_at DESC LIMIT $2 OFFSET $3".to_string(),
+                 ORDER BY created_at DESC LIMIT $2 OFFSET $3"
+                    .to_string(),
             ))
             .bind(supplier_id)
             .bind(size)

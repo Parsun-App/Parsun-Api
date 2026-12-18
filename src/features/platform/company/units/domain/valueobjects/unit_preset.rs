@@ -8,16 +8,58 @@ pub struct UnitPreset {
 }
 
 pub const ALL: &[UnitPreset] = &[
-    UnitPreset { code: "RETAIL", label: "Comercio / Retail", recommended: &["UNIT", "KG", "G", "L", "ML", "M", "CM", "M2"] },
-    UnitPreset { code: "CONSTRUCTION", label: "Construcción / Ferretería", recommended: &["UNIT", "KG", "G", "L", "ML", "M", "CM", "MM", "M2", "M3", "T", "IN", "FT", "YD"] },
-    UnitPreset { code: "FOOD", label: "Alimentos / Abarrotes", recommended: &["UNIT", "KG", "G", "L", "ML", "LB", "OZ", "GAL"] },
-    UnitPreset { code: "TEXTILE", label: "Textil / Confección", recommended: &["UNIT", "M", "CM", "MM", "M2", "KG", "G", "YD", "IN", "FT"] },
-    UnitPreset { code: "PHARMA", label: "Farmacia / Química", recommended: &["UNIT", "MG", "G", "KG", "ML", "L", "OZ"] },
-    UnitPreset { code: "INDUSTRIAL", label: "Metalmecánica / Industrial", recommended: &["UNIT", "KG", "G", "T", "M", "CM", "MM", "M2", "M3", "L", "ML"] },
-    UnitPreset { code: "AGRO", label: "Agro / Granos", recommended: &["KG", "G", "T", "LB", "OZ", "L", "ML"] },
-    UnitPreset { code: "FUEL", label: "Lubricantes / Combustibles", recommended: &["L", "ML", "GAL", "QT", "PT", "FLOZ"] },
-    UnitPreset { code: "OFFICE", label: "Papelería / Oficina", recommended: &["UNIT", "KG", "G", "M", "CM"] },
-    UnitPreset { code: "CUSTOM", label: "Personalizado", recommended: &["UNIT"] },
+    UnitPreset {
+        code: "RETAIL",
+        label: "Comercio / Retail",
+        recommended: &["UNIT", "KG", "G", "L", "ML", "M", "CM", "M2"],
+    },
+    UnitPreset {
+        code: "CONSTRUCTION",
+        label: "Construcción / Ferretería",
+        recommended: &[
+            "UNIT", "KG", "G", "L", "ML", "M", "CM", "MM", "M2", "M3", "T", "IN", "FT", "YD",
+        ],
+    },
+    UnitPreset {
+        code: "FOOD",
+        label: "Alimentos / Abarrotes",
+        recommended: &["UNIT", "KG", "G", "L", "ML", "LB", "OZ", "GAL"],
+    },
+    UnitPreset {
+        code: "TEXTILE",
+        label: "Textil / Confección",
+        recommended: &["UNIT", "M", "CM", "MM", "M2", "KG", "G", "YD", "IN", "FT"],
+    },
+    UnitPreset {
+        code: "PHARMA",
+        label: "Farmacia / Química",
+        recommended: &["UNIT", "MG", "G", "KG", "ML", "L", "OZ"],
+    },
+    UnitPreset {
+        code: "INDUSTRIAL",
+        label: "Metalmecánica / Industrial",
+        recommended: &["UNIT", "KG", "G", "T", "M", "CM", "MM", "M2", "M3", "L", "ML"],
+    },
+    UnitPreset {
+        code: "AGRO",
+        label: "Agro / Granos",
+        recommended: &["KG", "G", "T", "LB", "OZ", "L", "ML"],
+    },
+    UnitPreset {
+        code: "FUEL",
+        label: "Lubricantes / Combustibles",
+        recommended: &["L", "ML", "GAL", "QT", "PT", "FLOZ"],
+    },
+    UnitPreset {
+        code: "OFFICE",
+        label: "Papelería / Oficina",
+        recommended: &["UNIT", "KG", "G", "M", "CM"],
+    },
+    UnitPreset {
+        code: "CUSTOM",
+        label: "Personalizado",
+        recommended: &["UNIT"],
+    },
 ];
 
 impl UnitPreset {

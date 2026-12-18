@@ -1,11 +1,11 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::{ListPortalPaymentsQuery, PaymentSummaryQuery};
 use crate::features::portal::application::dto::response::{PaymentListResponse, PortalPaymentSummaryResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::money;
 use crate::features::portal::application::mappers::payment_response_mapper::PaymentResponseMapper;
-use crate::features::portal::application::domain::repository::*;
 use crate::shared::dto::PageResponse;
 
 pub struct ListPortalPaymentsUseCase<R: PortalRepository> {
@@ -13,10 +13,7 @@ pub struct ListPortalPaymentsUseCase<R: PortalRepository> {
 }
 
 fn effective_status(status: &Option<String>, payment_type: &Option<String>) -> Option<String> {
-    let status_value = status
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
+    let status_value = status.as_deref().map(str::trim).filter(|value| !value.is_empty());
     if status_value.is_some() {
         return status_value.map(str::to_owned);
     }
@@ -66,10 +63,7 @@ impl<R: PortalRepository> ListPortalPaymentsUseCase<R> {
                 size,
             )
             .await?;
-        let content = payments
-            .iter()
-            .map(PaymentResponseMapper::to_list_response)
-            .collect();
+        let content = payments.iter().map(PaymentResponseMapper::to_list_response).collect();
         Ok(PageResponse::new(content, total, size, page))
     }
 
@@ -112,10 +106,7 @@ impl<R: PortalRepository> ListPortalPaymentsUseCase<R> {
             .filter(|value| !value.is_empty())
             .is_none();
         let total_payments = if status_missing {
-            payments
-                .iter()
-                .filter(|payment| payment.status == "APPLIED")
-                .count() as i64
+            payments.iter().filter(|payment| payment.status == "APPLIED").count() as i64
         } else {
             payments.len() as i64
         };

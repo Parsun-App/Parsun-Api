@@ -104,3 +104,23 @@ async fn renders_stock_line_only_when_show_stock_provided_it(_app: Application) 
         .expect("pdf");
     assert!(!pdf_text(&bytes).contains("Stock: "));
 }
+
+#[laravel::test]
+async fn references_product_images_at_their_actual_pdf_object_ids(_app: Application) {
+    let logo_bytes = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/shared/infrastructure/report/parsun-logo.png"),
+    )
+    .expect("logo fixture");
+    let generator = CommercialCatalogPdfGenerator::new(FakeMedia {
+        bytes: Some(logo_bytes),
+    });
+    let bytes = generator
+        .generate_pdf(&[item("Alimentos", "Rice", "R-1", Some("12.50"))])
+        .await
+        .expect("pdf");
+    let pdf = String::from_utf8_lossy(&bytes);
+    assert!(pdf.contains("/Logo 7 0 R"));
+    assert!(pdf.contains("/Img2 9 0 R"));
+    assert!(pdf.contains("9 0 obj"));
+}

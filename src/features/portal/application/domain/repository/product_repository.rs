@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
-use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::domain::entity::{OrderProductInfo, Product};
+use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 #[allow(async_fn_in_trait)]
 pub trait ProductRepository {

@@ -149,9 +149,7 @@ impl Order {
         if !self.is_draft() {
             return Err(OrderError::InvalidState("Only DRAFT orders can be confirmed".into()));
         }
-        if self.status == "CUSTOMER_DRAFT"
-            && self.lines.iter().any(|line| line.allocations().is_empty())
-        {
+        if self.status == "CUSTOMER_DRAFT" && self.lines.iter().any(|line| line.allocations().is_empty()) {
             return Err(OrderError::InvalidState(
                 "Customer draft order requires warehouse stock assignment before confirmation".into(),
             ));
@@ -197,21 +195,55 @@ impl Order {
         self.status == "DRAFT" || self.status == "CUSTOMER_DRAFT"
     }
 
-    pub fn id(&self) -> Uuid { self.id }
-    pub fn order_number(&self) -> &str { &self.order_number }
-    pub fn customer_id(&self) -> Uuid { self.customer_id }
-    pub fn customer_name(&self) -> &str { &self.customer_name }
-    pub fn customer_rif(&self) -> &str { &self.customer_rif }
-    pub fn created_by(&self) -> Option<Uuid> { self.created_by }
-    pub fn created_by_name(&self) -> Option<&str> { self.created_by_name.as_deref() }
-    pub fn status(&self) -> &str { &self.status }
-    pub fn notes(&self) -> Option<&str> { self.notes.as_deref() }
-    pub fn subtotal(&self) -> f64 { self.subtotal }
-    pub fn invoice_id(&self) -> Option<Uuid> { self.invoice_id }
-    pub fn invoice_number(&self) -> Option<&str> { self.invoice_number.as_deref() }
-    pub fn cancelled_at(&self) -> Option<&str> { self.cancelled_at.as_deref() }
-    pub fn cancelled_reason(&self) -> Option<&str> { self.cancelled_reason.as_deref() }
-    pub fn lines(&self) -> &[OrderLine] { &self.lines }
-    pub fn created_at(&self) -> &str { &self.created_at }
-    pub fn updated_at(&self) -> &str { &self.updated_at }
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+    pub fn order_number(&self) -> &str {
+        &self.order_number
+    }
+    pub fn customer_id(&self) -> Uuid {
+        self.customer_id
+    }
+    pub fn customer_name(&self) -> &str {
+        &self.customer_name
+    }
+    pub fn customer_rif(&self) -> &str {
+        &self.customer_rif
+    }
+    pub fn created_by(&self) -> Option<Uuid> {
+        self.created_by
+    }
+    pub fn created_by_name(&self) -> Option<&str> {
+        self.created_by_name.as_deref()
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn notes(&self) -> Option<&str> {
+        self.notes.as_deref()
+    }
+    pub fn subtotal(&self) -> f64 {
+        self.subtotal
+    }
+    pub fn invoice_id(&self) -> Option<Uuid> {
+        self.invoice_id
+    }
+    pub fn invoice_number(&self) -> Option<&str> {
+        self.invoice_number.as_deref()
+    }
+    pub fn cancelled_at(&self) -> Option<&str> {
+        self.cancelled_at.as_deref()
+    }
+    pub fn cancelled_reason(&self) -> Option<&str> {
+        self.cancelled_reason.as_deref()
+    }
+    pub fn lines(&self) -> &[OrderLine] {
+        &self.lines
+    }
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+    pub fn updated_at(&self) -> &str {
+        &self.updated_at
+    }
 }

@@ -1,4 +1,4 @@
-use app::features::platform::auth::authorization::domain::services::permission_catalog::ALL_PERMISSIONS;
+use app::features::platform::auth::authorization::domain::services::permission_catalog::all_permissions;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
@@ -11,6 +11,7 @@ async fn requires_authentication_for_current_access(app: Application) {
 
 #[laravel::test]
 async fn returns_all_permissions_for_system_administrator(app: Application) {
+    let expected = all_permissions();
     app.get("/api/auth/access")
         .token(admin_token())
         .await
@@ -19,8 +20,8 @@ async fn returns_all_permissions_for_system_administrator(app: Application) {
         .assert_json_path("roleName", "System administrator")
         .assert_json_path("departmentId", "039202ac-5005-397d-9d7f-3738bf175d13")
         .assert_json_path("systemAdministrator", true)
-        .assert_json_path("permissions", ALL_PERMISSIONS)
-        .assert_json_count_at("permissions", ALL_PERMISSIONS.len());
+        .assert_json_path("permissions", expected.clone())
+        .assert_json_count_at("permissions", expected.len());
 }
 
 #[laravel::test]

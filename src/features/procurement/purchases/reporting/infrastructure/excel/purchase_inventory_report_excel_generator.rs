@@ -82,6 +82,20 @@ impl PurchaseInventoryReportExcelPort for PurchaseInventoryReportExcelGenerator 
                 ]
             })
             .collect::<Vec<_>>();
-        Ok(xlsx::render_aligned(&headers, &body, &[FormatAlign::Left, FormatAlign::Left, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right, FormatAlign::Right]))
+        Ok(xlsx::render_aligned(
+            &headers,
+            &body,
+            &[
+                FormatAlign::Left,
+                FormatAlign::Left,
+                FormatAlign::Right,
+                FormatAlign::Right,
+                FormatAlign::Right,
+                FormatAlign::Right,
+                FormatAlign::Right,
+                FormatAlign::Right,
+                FormatAlign::Right,
+            ],
+        ))
     }
 }

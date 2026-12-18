@@ -53,27 +53,15 @@ impl<R: CustomerRepository, W: CustomerWarehouseAccessRepository> RegisterCustom
 
         let address_requests = request.addresses.unwrap_or_default();
         if address_requests.is_empty() {
-            return Err(CustomerError::Validation(
-                "At least one address is required".into(),
-            ));
+            return Err(CustomerError::Validation("At least one address is required".into()));
         }
         let warehouse_ids = request.warehouse_ids.unwrap_or_default();
         if warehouse_ids.is_empty() {
-            return Err(CustomerError::Validation(
-                "At least one warehouse is required".into(),
-            ));
+            return Err(CustomerError::Validation("At least one warehouse is required".into()));
         }
 
         let code = self.repository.next_code().await?;
-        let mut customer = Customer::create(
-            code,
-            &legal_name,
-            &kind,
-            rif.value(),
-            &alias,
-            credit_days,
-            credit_limit,
-        )?;
+        let mut customer = Customer::create(code, &legal_name, &kind, rif.value(), &alias, credit_days, credit_limit)?;
 
         if !active {
             customer.deactivate();
@@ -137,10 +125,7 @@ fn apply_phones(customer: &mut Customer, phones: Vec<PhoneRequest>) -> Result<()
     Ok(())
 }
 
-fn apply_addresses(
-    customer: &mut Customer,
-    addresses: Vec<AddressRequest>,
-) -> Result<(), CustomerError> {
+fn apply_addresses(customer: &mut Customer, addresses: Vec<AddressRequest>) -> Result<(), CustomerError> {
     for address in addresses {
         let raw = required_text(address.address, "Address is required")?;
         let billing = address

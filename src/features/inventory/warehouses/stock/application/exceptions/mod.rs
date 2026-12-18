@@ -14,7 +14,9 @@ pub enum StockError {
     WarehouseNotFound(Uuid),
     #[error("Warehouse is not active: {0}")]
     WarehouseNotActive(Uuid),
-    #[error("Insufficient stock for product {product_id} in warehouse {warehouse_id}: available={available}, requested={requested}")]
+    #[error(
+        "Insufficient stock for product {product_id} in warehouse {warehouse_id}: available={available}, requested={requested}"
+    )]
     InsufficientStock {
         product_id: Uuid,
         warehouse_id: Uuid,

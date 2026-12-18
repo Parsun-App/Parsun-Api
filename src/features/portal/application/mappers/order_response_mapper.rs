@@ -1,9 +1,8 @@
+use crate::features::portal::application::domain::entity::Order;
 use crate::features::portal::application::dto::response::{
-    OrderAllocationDetail, OrderDetailResponse, OrderLineDetailResponse, OrderListResponse,
-    OrderWarehouseStockDetail,
+    OrderAllocationDetail, OrderDetailResponse, OrderLineDetailResponse, OrderListResponse, OrderWarehouseStockDetail,
 };
 use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::domain::entity::Order;
 
 pub struct OrderResponseMapper;
 

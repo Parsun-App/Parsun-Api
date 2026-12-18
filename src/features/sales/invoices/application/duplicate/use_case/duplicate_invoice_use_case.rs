@@ -33,11 +33,10 @@ impl<R: InvoiceRepository> DuplicateInvoiceUseCase<R> {
         let mut customer_name = original.customer_name().to_owned();
         let mut customer_rif = original.customer_rif().to_owned();
         if let Some(new_customer_id) = new_customer_id {
-            let customer: Option<(String, String)> = db::query!(
-                "SELECT legal_name, rif FROM customers WHERE id = {new_customer_id}"
-            )
-            .select_one_as()
-            .await?;
+            let customer: Option<(String, String)> =
+                db::query!("SELECT legal_name, rif FROM customers WHERE id = {new_customer_id}")
+                    .select_one_as()
+                    .await?;
             let Some((name, rif)) = customer else {
                 return Err(InvoiceError::Validation(format!(
                     "Customer not found: {new_customer_id}"
@@ -64,12 +63,7 @@ impl<R: InvoiceRepository> DuplicateInvoiceUseCase<R> {
             let allocations = line
                 .allocations()
                 .iter()
-                .map(|allocation| {
-                    InvoiceLineAllocation::create(
-                        allocation.warehouse_id(),
-                        allocation.allocated(),
-                    )
-                })
+                .map(|allocation| InvoiceLineAllocation::create(allocation.warehouse_id(), allocation.allocated()))
                 .collect();
             let mut copied = InvoiceLine::create(
                 line.product_id(),
@@ -106,6 +100,12 @@ impl<R: InvoiceRepository> DuplicateInvoiceUseCase<R> {
             today,
         )?;
         let saved = self.repository.save(&invoice).await?;
-        Ok(InvoiceMapper::to_detail_response(&saved, 0.0, 0.0, Vec::new(), Vec::new()))
+        Ok(InvoiceMapper::to_detail_response(
+            &saved,
+            0.0,
+            0.0,
+            Vec::new(),
+            Vec::new(),
+        ))
     }
 }

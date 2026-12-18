@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use laravel::db::{self, AssertSqlSafe};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::features::analytics::dashboard::application::dto::response::dashboard_summary_response::DashboardSummaryResponse;
@@ -29,7 +29,9 @@ fn normalize_period(period: Option<&str>) -> String {
 fn bucket_expression(period: &str) -> &'static str {
     match period {
         "DAY" => "to_char(created_at, 'YYYY-MM-DD')",
-        "WEEK" => "to_char(created_at, 'YYYY-MM') || '-W' || LEAST(CEIL(EXTRACT(DAY FROM created_at) / 7), 4)::int::text",
+        "WEEK" => {
+            "to_char(created_at, 'YYYY-MM') || '-W' || LEAST(CEIL(EXTRACT(DAY FROM created_at) / 7), 4)::int::text"
+        }
         "YEAR" => "to_char(created_at, 'YYYY')",
         _ => "to_char(created_at, 'YYYY-MM')",
     }
@@ -75,7 +77,37 @@ fn profit_window(period: &str) -> (&'static str, &'static str) {
 }
 
 impl PostgresDashboardQueryAdapter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
+
+    async fn sum_collected(start: &str, end: &str) -> laravel::Result<f64> {
+        let sql = format!(
+            "SELECT COALESCE(SUM(CASE WHEN status = 'REFUND' THEN -amount ELSE amount END), 0)::float8
+             FROM payments
+             WHERE status IN ('APPLIED', 'REFUND')
+               AND payment_date >= ({start})::date AND payment_date < ({end})::date"
+        );
+        let total: Option<f64> = db::default_connection()?
+            .query(AssertSqlSafe(sql))
+            .scalar::<f64>()
+            .await?;
+        Ok(total.unwrap_or(0.0))
+    }
+
+    async fn sum_paid_expenses(start: &str, end: &str) -> laravel::Result<f64> {
+        let sql = format!(
+            "SELECT COALESCE(SUM(CASE WHEN status = 'REFUND' THEN -amount ELSE amount END), 0)::float8
+             FROM supplier_payments
+             WHERE status IN ('APPLIED', 'REFUND')
+               AND payment_date >= ({start})::date AND payment_date < ({end})::date"
+        );
+        let total: Option<f64> = db::default_connection()?
+            .query(AssertSqlSafe(sql))
+            .scalar::<f64>()
+            .await?;
+        Ok(total.unwrap_or(0.0))
+    }
 
     async fn sum_billing(start: &str, end: &str) -> laravel::Result<f64> {
         let sql = format!(
@@ -92,30 +124,6 @@ impl PostgresDashboardQueryAdapter {
                 UNION ALL
                 SELECT dn.amount FROM debit_notes dn
                  WHERE dn.created_at >= {start} AND dn.created_at < {end}
-             ) t"
-        );
-        let total: Option<f64> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .scalar::<f64>()
-            .await?;
-        Ok(total.unwrap_or(0.0))
-    }
-
-    async fn sum_expenses(start: &str, end: &str) -> laravel::Result<f64> {
-        let sql = format!(
-            "SELECT COALESCE(SUM(delta), 0)::float8 FROM (
-                SELECT p.subtotal AS delta FROM purchases p
-                 WHERE p.status NOT IN ('CANCELLED', 'DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING')
-                   AND p.created_at >= {start} AND p.created_at < {end}
-                UNION ALL
-                SELECT -pr.total FROM purchase_returns pr
-                 WHERE pr.created_at >= {start} AND pr.created_at < {end}
-                UNION ALL
-                SELECT -pcn.amount FROM purchase_credit_notes pcn
-                 WHERE pcn.created_at >= {start} AND pcn.created_at < {end}
-                UNION ALL
-                SELECT pdn.amount FROM purchase_debit_notes pdn
-                 WHERE pdn.created_at >= {start} AND pdn.created_at < {end}
              ) t"
         );
         let total: Option<f64> = db::default_connection()?
@@ -220,10 +228,7 @@ impl PostgresDashboardQueryAdapter {
             bucket: String,
             total: f64,
         }
-        let rows: Vec<BucketTotal> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<BucketTotal> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         let totals: HashMap<String, f64> = rows.into_iter().map(|row| (row.bucket, row.total)).collect();
         Ok(buckets
             .into_iter()
@@ -237,22 +242,15 @@ impl PostgresDashboardQueryAdapter {
 
 impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
     async fn get_summary(&self) -> laravel::Result<DashboardSummaryResponse> {
-        let monthly_sales = Self::sum_billing(
-            "date_trunc('month', CURRENT_DATE)",
-            "date_trunc('month', CURRENT_DATE) + interval '1 month'",
-        )
-        .await?;
-        let monthly_expenses = Self::sum_expenses(
-            "date_trunc('month', CURRENT_DATE)",
-            "date_trunc('month', CURRENT_DATE) + interval '1 month'",
-        )
-        .await?;
-        let pending_orders: i64 = db::query!(
-            "SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let month_start = "date_trunc('month', CURRENT_DATE)";
+        let month_end = "date_trunc('month', CURRENT_DATE) + interval '1 month'";
+        let monthly_sales = Self::sum_billing(month_start, month_end).await?;
+        let monthly_collected = Self::sum_collected(month_start, month_end).await?;
+        let monthly_expenses = Self::sum_paid_expenses(month_start, month_end).await?;
+        let pending_orders: i64 = db::query!("SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
         let pending_invoices = Self::count_outstanding_invoices(">=").await?;
         let overdue_invoices = Self::count_outstanding_invoices("<").await?;
         let overdue_receivables: f64 = db::query!(
@@ -280,8 +278,9 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .unwrap_or(0);
         Ok(DashboardSummaryResponse {
             monthly_sales,
+            monthly_collected,
             monthly_expenses,
-            monthly_profit: monthly_sales - monthly_expenses,
+            monthly_profit: monthly_collected - monthly_expenses,
             pending_orders,
             pending_invoices,
             overdue_invoices,
@@ -301,9 +300,13 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
     async fn get_profit_summary(&self, period: &str) -> laravel::Result<ProfitSummaryResponse> {
         let normalized = normalize_period(Some(period));
         let (start, end) = profit_window(&normalized);
-        let billing = Self::sum_billing(start, end).await?;
-        let expenses = Self::sum_expenses(start, end).await?;
-        Ok(ProfitSummaryResponse { billing, expenses, net: billing - expenses })
+        let billing = Self::sum_collected(start, end).await?;
+        let expenses = Self::sum_paid_expenses(start, end).await?;
+        Ok(ProfitSummaryResponse {
+            billing,
+            expenses,
+            net: billing - expenses,
+        })
     }
 
     async fn get_top_products(&self, limit: i64) -> laravel::Result<Vec<TopItemResponse>> {
@@ -315,13 +318,15 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
             total: f64,
         }
         let rows: Vec<TopRow> = db::query!(
-            "SELECT p.id::text AS id, p.name AS name,
+            "SELECT p.id::text AS id,
+                    CASE WHEN COALESCE(p.code, '') = '' THEN p.name
+                         ELSE p.code || ' · ' || p.name END AS name,
                     COALESCE(SUM(il.quantity * il.unit_price), 0)::float8 AS total
              FROM invoice_lines il
              JOIN invoices i ON i.id = il.invoice_id
              JOIN products p ON p.id = il.product_id
              WHERE i.status NOT IN ('CANCELLED', 'DRAFT')
-             GROUP BY p.id, p.name
+             GROUP BY p.id, p.code, p.name
              ORDER BY total DESC, p.name ASC
              LIMIT {limit}"
         )
@@ -329,7 +334,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| TopItemResponse { id: row.id, name: row.name, total: row.total })
+            .map(|row| TopItemResponse {
+                id: row.id,
+                name: row.name,
+                total: row.total,
+            })
             .collect())
     }
 
@@ -355,7 +364,11 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| TopItemResponse { id: row.id, name: row.name, total: row.total })
+            .map(|row| TopItemResponse {
+                id: row.id,
+                name: row.name,
+                total: row.total,
+            })
             .collect())
     }
 
@@ -411,10 +424,8 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         };
         let balance = "(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0))";
         let sql = format!(
-            "SELECT i.id AS invoice_id, i.invoice_number AS invoice_number,
-                    c.id AS customer_id, c.legal_name AS customer_name,
-                    to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
-                    ({balance})::float8 AS amount
+            "SELECT c.id AS customer_id, c.legal_name AS customer_name,
+                    SUM({balance})::float8 AS amount
              FROM invoices i
              JOIN customers c ON c.id = i.customer_id
              LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON pa.invoice_id = i.id
@@ -423,30 +434,22 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
              WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
                AND {balance} > 0
                {due_filter}
-             ORDER BY i.due_date ASC, c.legal_name ASC, i.invoice_number ASC
+             GROUP BY c.id, c.legal_name
+             ORDER BY amount DESC, c.legal_name ASC
              LIMIT 10"
         );
         #[derive(Debug, db::FromRow)]
         struct DueRow {
-            invoice_id: Uuid,
-            invoice_number: String,
             customer_id: Uuid,
             customer_name: String,
-            due_date: String,
             amount: f64,
         }
-        let rows: Vec<DueRow> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<DueRow> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         Ok(rows
             .into_iter()
             .map(|row| InvoiceDueResponse {
-                invoice_id: row.invoice_id,
-                invoice_number: row.invoice_number,
                 customer_id: row.customer_id,
                 customer_name: row.customer_name,
-                due_date: row.due_date,
                 amount: row.amount,
             })
             .collect())
@@ -461,40 +464,30 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         };
         let balance = "(p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0))";
         let sql = format!(
-            "SELECT p.id AS purchase_id, p.purchase_number AS purchase_number,
-                    s.id AS supplier_id, s.legal_name AS supplier_name,
-                    to_char(p.due_date, 'YYYY-MM-DD') AS due_date,
-                    ({balance})::float8 AS amount
+            "SELECT s.id AS supplier_id, s.legal_name AS supplier_name,
+                    SUM({balance})::float8 AS amount
              FROM purchases p
              JOIN suppliers s ON s.id = p.supplier_id
              LEFT JOIN (SELECT purchase_id, SUM(allocated_amount) AS paid FROM supplier_payment_allocations GROUP BY purchase_id) pa ON pa.purchase_id = p.id
              WHERE p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')
                AND {balance} > 0
                {due_filter}
-             ORDER BY p.due_date ASC, s.legal_name ASC, p.purchase_number ASC
+             GROUP BY s.id, s.legal_name
+             ORDER BY amount DESC, s.legal_name ASC
              LIMIT 10"
         );
         #[derive(Debug, db::FromRow)]
         struct DueRow {
-            purchase_id: Uuid,
-            purchase_number: String,
             supplier_id: Uuid,
             supplier_name: String,
-            due_date: String,
             amount: f64,
         }
-        let rows: Vec<DueRow> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .select_as()
-            .await?;
+        let rows: Vec<DueRow> = db::default_connection()?.query(AssertSqlSafe(sql)).select_as().await?;
         Ok(rows
             .into_iter()
             .map(|row| PurchaseDueResponse {
-                purchase_id: row.purchase_id,
-                purchase_number: row.purchase_number,
                 supplier_id: row.supplier_id,
                 supplier_name: row.supplier_name,
-                due_date: row.due_date,
                 amount: row.amount,
             })
             .collect())

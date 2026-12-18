@@ -15,7 +15,9 @@ pub struct PaymentAllocation {
 impl PaymentAllocation {
     pub fn create(payment_id: Uuid, invoice_id: Uuid, allocated_amount: Decimal, now: String) -> FinanceResult<Self> {
         if allocated_amount <= Decimal::from(0) {
-            return Err(FinanceError::Validation("Allocated amount must be greater than zero".into()));
+            return Err(FinanceError::Validation(
+                "Allocated amount must be greater than zero".into(),
+            ));
         }
         Ok(Self {
             id: Uuid::new_v4(),

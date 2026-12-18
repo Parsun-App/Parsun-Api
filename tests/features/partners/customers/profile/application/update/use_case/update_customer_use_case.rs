@@ -6,7 +6,9 @@ use app::features::partners::customers::profile::application::dto::request::emai
 use app::features::partners::customers::profile::application::update::request::update_customer_request::UpdateCustomerRequest;
 use app::features::partners::customers::profile::application::update::use_case::update_customer_use_case::UpdateCustomerUseCase;
 use app::features::partners::customers::profile::domain::entity::customer::{Customer, CustomerError};
-use app::features::partners::customers::profile::domain::repository::customer_repository::{CustomerFilters, CustomerRepository};
+use app::features::partners::customers::profile::domain::repository::customer_repository::{
+    CustomerFilters, CustomerRepository,
+};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 

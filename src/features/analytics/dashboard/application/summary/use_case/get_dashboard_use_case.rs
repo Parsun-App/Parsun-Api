@@ -14,19 +14,31 @@ pub async fn get_monthly_sales<G: DashboardQueryGateway>(gateway: &G) -> laravel
     gateway.get_monthly_sales().await
 }
 
-pub async fn get_sales_trend<G: DashboardQueryGateway>(gateway: &G, period: &str) -> laravel::Result<Vec<MonthlySalesResponse>> {
+pub async fn get_sales_trend<G: DashboardQueryGateway>(
+    gateway: &G,
+    period: &str,
+) -> laravel::Result<Vec<MonthlySalesResponse>> {
     gateway.get_sales_trend(period).await
 }
 
-pub async fn get_profit_summary<G: DashboardQueryGateway>(gateway: &G, period: &str) -> laravel::Result<ProfitSummaryResponse> {
+pub async fn get_profit_summary<G: DashboardQueryGateway>(
+    gateway: &G,
+    period: &str,
+) -> laravel::Result<ProfitSummaryResponse> {
     gateway.get_profit_summary(period).await
 }
 
-pub async fn get_top_products<G: DashboardQueryGateway>(gateway: &G, limit: i64) -> laravel::Result<Vec<TopItemResponse>> {
+pub async fn get_top_products<G: DashboardQueryGateway>(
+    gateway: &G,
+    limit: i64,
+) -> laravel::Result<Vec<TopItemResponse>> {
     gateway.get_top_products(limit).await
 }
 
-pub async fn get_top_customers<G: DashboardQueryGateway>(gateway: &G, limit: i64) -> laravel::Result<Vec<TopItemResponse>> {
+pub async fn get_top_customers<G: DashboardQueryGateway>(
+    gateway: &G,
+    limit: i64,
+) -> laravel::Result<Vec<TopItemResponse>> {
     gateway.get_top_customers(limit).await
 }
 
@@ -34,10 +46,16 @@ pub async fn get_recent_activity<G: DashboardQueryGateway>(gateway: &G) -> larav
     gateway.get_recent_activity().await
 }
 
-pub async fn get_invoice_due_schedule<G: DashboardQueryGateway>(gateway: &G, scope: &str) -> laravel::Result<Vec<InvoiceDueResponse>> {
+pub async fn get_invoice_due_schedule<G: DashboardQueryGateway>(
+    gateway: &G,
+    scope: &str,
+) -> laravel::Result<Vec<InvoiceDueResponse>> {
     gateway.get_invoice_due_schedule(scope).await
 }
 
-pub async fn get_purchase_due_schedule<G: DashboardQueryGateway>(gateway: &G, scope: &str) -> laravel::Result<Vec<PurchaseDueResponse>> {
+pub async fn get_purchase_due_schedule<G: DashboardQueryGateway>(
+    gateway: &G,
+    scope: &str,
+) -> laravel::Result<Vec<PurchaseDueResponse>> {
     gateway.get_purchase_due_schedule(scope).await
 }

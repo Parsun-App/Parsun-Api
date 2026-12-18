@@ -1,6 +1,6 @@
-use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payment_methods::domain::repository::payment_method_repository::PaymentMethodRepository;
 use crate::features::finance::treasury::payment_methods::infrastructure::persistence::adapters::PaymentMethodRepositoryAdapter;
+use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 pub struct DeletePaymentMethodUseCase;
 

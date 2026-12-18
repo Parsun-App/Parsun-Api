@@ -18,10 +18,7 @@ impl RepositoryPurchaseProductCatalogQuery {
 }
 
 impl PurchaseProductCatalogQuery for RepositoryPurchaseProductCatalogQuery {
-    async fn find_product(
-        &self,
-        product_id: Uuid,
-    ) -> Result<Option<PurchaseProductCatalogEntry>, ProductError> {
+    async fn find_product(&self, product_id: Uuid) -> Result<Option<PurchaseProductCatalogEntry>, ProductError> {
         let Some(product) = self.repository.find_by_id(product_id).await? else {
             return Ok(None);
         };
