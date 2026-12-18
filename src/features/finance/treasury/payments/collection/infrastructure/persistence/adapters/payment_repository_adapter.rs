@@ -85,6 +85,18 @@ impl PaymentRepositoryAdapter {
         Self
     }
 
+    pub async fn has_pending_payment_for_customer(&self, customer_id: Uuid) -> FinanceResult<bool> {
+        let count: i64 = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT COUNT(*) FROM payments WHERE customer_id = $1 AND status = 'PENDING'".to_string(),
+            ))
+            .bind(customer_id)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        Ok(count > 0)
+    }
+
     pub async fn save(&self, payment: &Payment) -> FinanceResult<Payment> {
         let sql = format!(
             "INSERT INTO payments (id, payment_number, customer_id, amount, payment_method_id, source,
@@ -398,6 +410,34 @@ impl PaymentRepositoryAdapter {
         }))
     }
 
+    pub async fn invoice_available_amount(&self, invoice_id: Uuid) -> FinanceResult<Option<Decimal>> {
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            available: Decimal,
+        }
+        let row: Option<Row> = db::query!(
+            "SELECT GREATEST(
+                i.subtotal - COALESCE(i.returned_total, 0)
+                - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    WHERE pa.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
+                    JOIN payments p ON p.id = pt.payment_id AND p.status = 'PENDING'
+                    WHERE pt.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(p.amount) FROM payments p
+                    WHERE p.status = 'PENDING' AND p.target_invoice_id = i.id
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = p.id)), 0),
+                0
+            ) AS available
+            FROM invoices i WHERE i.id = {invoice_id}"
+        )
+        .select_one_as()
+        .await?;
+        Ok(row.map(|row| row.available))
+    }
+
     pub async fn find_unpaid_with_allocated_by_customer_id(
         &self,
         customer_id: Uuid,
@@ -427,11 +467,26 @@ impl PaymentRepositoryAdapter {
                 JOIN customer_invoices ci ON ci.id = dn.invoice_id
                 GROUP BY dn.invoice_id
             ), allocations AS (
-                SELECT pa.invoice_id, SUM(pa.allocated_amount) AS total
-                FROM payment_allocations pa
-                JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
-                JOIN customer_invoices ci ON ci.id = pa.invoice_id
-                GROUP BY pa.invoice_id
+                SELECT x.invoice_id, SUM(x.amount) AS total
+                FROM (
+                    SELECT pa.invoice_id, pa.allocated_amount AS amount
+                    FROM payment_allocations pa
+                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    JOIN customer_invoices ci ON ci.id = pa.invoice_id
+                    UNION ALL
+                    SELECT pt.invoice_id, pt.amount
+                    FROM payment_targets pt
+                    JOIN payments p ON p.id = pt.payment_id AND p.status = 'PENDING'
+                    JOIN customer_invoices ci ON ci.id = pt.invoice_id
+                    UNION ALL
+                    SELECT p.target_invoice_id AS invoice_id, p.amount
+                    FROM payments p
+                    JOIN customer_invoices ci ON ci.id = p.target_invoice_id
+                    WHERE p.status = 'PENDING'
+                      AND p.target_invoice_id IS NOT NULL
+                      AND NOT EXISTS (SELECT 1 FROM payment_targets pt WHERE pt.payment_id = p.id)
+                ) x
+                GROUP BY x.invoice_id
             )
             SELECT ci.id, ci.customer_id, ci.invoice_number,
                 (ci.subtotal - COALESCE(ci.returned_total, 0) - COALESCE(cr.total, 0) + COALESCE(db.total, 0)) AS total,

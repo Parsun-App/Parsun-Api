@@ -50,6 +50,9 @@ impl RegisterSupplierPaymentUseCase {
                 "Supplier not found: {supplier_id}"
             )));
         }
+        if repository.has_pending_payment_for_supplier(supplier_id).await? {
+            return Err(FinanceError::Validation("El proveedor ya tiene un pago pendiente de validación".into()));
+        }
         let year = current_year().await?;
         let sequence = repository.get_next_sequence_for_year(year).await?;
         let now = current_timestamp().await?;

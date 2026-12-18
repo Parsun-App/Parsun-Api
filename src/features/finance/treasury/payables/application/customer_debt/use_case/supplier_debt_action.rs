@@ -2,6 +2,7 @@
 pub enum SupplierDebtAction {
     PayAll,
     PayPartial,
+    PayWithValidation,
     Refund,
 }
 
@@ -10,6 +11,7 @@ impl SupplierDebtAction {
         match value {
             "PAY_ALL" => Some(Self::PayAll),
             "PAY_PARTIAL" => Some(Self::PayPartial),
+            "PAY_WITH_VALIDATION" => Some(Self::PayWithValidation),
             "REFUND" => Some(Self::Refund),
             _ => None,
         }

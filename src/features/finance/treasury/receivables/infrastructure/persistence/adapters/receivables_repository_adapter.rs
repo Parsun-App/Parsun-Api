@@ -177,8 +177,12 @@ impl ReceivablesRepositoryAdapter {
         );
         if let Some(action) = action {
             match action {
-                CustomerDebtAction::PayAll | CustomerDebtAction::PayPartial => {
-                    query_sql.push_str(" AND COALESCE(d.total_debt, 0) > 0");
+                CustomerDebtAction::PayAll
+                | CustomerDebtAction::PayPartial
+                | CustomerDebtAction::PayWithValidation => {
+                    query_sql.push_str(
+                        " AND COALESCE(d.total_debt, 0) - COALESCE(pending.pending_amount, 0) > 0",
+                    );
                 }
                 CustomerDebtAction::Refund => {
                     query_sql.push_str(" AND COALESCE(cb.total_balance, 0) > 0");

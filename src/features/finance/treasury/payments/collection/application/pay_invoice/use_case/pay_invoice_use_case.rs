@@ -34,7 +34,11 @@ impl PayInvoiceUseCase {
             .invoice_snapshot(invoice_id)
             .await?
             .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {invoice_id}")))?;
-        let amount = request.amount.clone().unwrap_or_else(|| invoice.total.clone());
+        let available = repository
+            .invoice_available_amount(invoice_id)
+            .await?
+            .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {invoice_id}")))?;
+        let amount = request.amount.clone().unwrap_or(available);
         let balance_used = if request.use_balance == Some(true) {
             request.balance_amount.clone().unwrap_or_else(|| Decimal::from(0))
         } else {

@@ -293,6 +293,107 @@ async fn lists_and_gets_payments_with_filters(app: Application) {
 }
 
 #[laravel::test]
+async fn allows_paying_remaining_balance_while_partial_validation_payment_exists(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let pending = create_payment(&app, customer, invoice, Some(method), 30.0, "PENDING").await;
+    let pending_id = pending["id"].as_str().unwrap().to_owned();
+
+    let invoices = app
+        .get(&format!("/api/receivables/customers/{customer}/invoices"))
+        .token(operator_token())
+        .await;
+    invoices.assert_ok();
+    let item = &invoices.json()["content"][0];
+    assert_eq!(item["realBalance"], 70.0);
+    assert_eq!(item["displayStatus"], "PARTIAL_PENDING_APPROVAL");
+
+    app.post(&format!("/api/payments/customers/{customer}/pay-partial"))
+        .token(operator_token())
+        .json(json!({
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "amount": 70.0,
+            "referenceNumber": "REMAINING-70"
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED");
+    app.assert_database_has(
+        "invoices",
+        json!({ "id": invoice.to_string(), "status": "PARTIALLY_PAID" }),
+    )
+    .await;
+
+    app.post(&format!("/api/payments/{pending_id}/approve"))
+        .token(admin_token())
+        .json(json!({ "reason": "Validated remaining" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "APPLIED");
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+}
+
+#[laravel::test]
+async fn accepts_additional_validation_payment_for_remaining_amount(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let first = create_payment(&app, customer, invoice, Some(method), 30.0, "PENDING").await;
+    let first_id = first["id"].as_str().unwrap().to_owned();
+
+    let second = app
+        .post("/api/payments")
+        .token(operator_token())
+        .json(json!({
+            "customerId": customer,
+            "status": "PENDING",
+            "amount": 70.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "referenceNumber": "REMAINING-VALIDATION",
+            "targets": [{ "invoiceId": invoice, "amount": 70.0 }]
+        }))
+        .await;
+    second
+        .assert_created()
+        .assert_json_path("status", "PENDING")
+        .assert_json_path("amount", 70.0);
+    let second_id = second.json()["id"].as_str().unwrap().to_owned();
+
+    let pending = app
+        .get("/api/receivables/payments/pending?page=0&size=50")
+        .token(operator_token())
+        .await;
+    pending.assert_ok();
+    let matching = pending
+        .json()["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["customerId"] == customer.to_string())
+        .count();
+    assert_eq!(matching, 2);
+
+    let invoices = app
+        .get(&format!("/api/receivables/customers/{customer}/invoices"))
+        .token(operator_token())
+        .await;
+    invoices.assert_ok();
+    let item = &invoices.json()["content"][0];
+    assert_eq!(item["realBalance"], 0.0);
+    assert_eq!(item["displayStatus"], "PENDING_APPROVAL");
+
+    for id in [first_id, second_id] {
+        app.post(&format!("/api/payments/{id}/approve"))
+            .token(admin_token())
+            .json(json!({ "reason": "Validated" }))
+            .await
+            .assert_ok();
+    }
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+}
+
+#[laravel::test]
 async fn approves_pending_payment_and_marks_invoice_paid(app: Application) {
     let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
     let payment = create_payment(&app, customer, invoice, Some(method), 100.0, "PENDING").await;

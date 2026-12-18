@@ -124,39 +124,12 @@ pub async fn apply_planned_payments(
 
 pub async fn update_invoice_statuses(
     repository: &PaymentRepositoryAdapter,
-    remaining: &[InvoiceRemainingBalance],
-    allocated_by_invoice: &HashMap<Uuid, Decimal>,
+    _remaining: &[InvoiceRemainingBalance],
+    _allocated_by_invoice: &HashMap<Uuid, Decimal>,
     paid_by_invoice: &HashMap<Uuid, Decimal>,
 ) -> FinanceResult<()> {
-    let mut totals = HashMap::new();
-    for balance in remaining {
-        let previous = allocated_by_invoice
-            .get(&balance.invoice_id)
-            .cloned()
-            .unwrap_or_else(|| Decimal::from(0));
-        totals.insert(balance.invoice_id, balance.remaining_amount.clone() + previous);
-    }
-    let mut by_status: HashMap<String, Vec<Uuid>> = HashMap::new();
-    for (invoice_id, paid_entry) in paid_by_invoice {
-        let total = totals.get(invoice_id).cloned().unwrap_or_else(|| Decimal::from(0));
-        let paid = allocated_by_invoice
-            .get(invoice_id)
-            .cloned()
-            .unwrap_or_else(|| Decimal::from(0))
-            + paid_entry.clone();
-        let status = if paid >= total {
-            "PAID"
-        } else if paid > Decimal::from(0) {
-            "PARTIALLY_PAID"
-        } else {
-            "PENDING_PAYMENT"
-        };
-        by_status.entry(status.to_owned()).or_default().push(*invoice_id);
-    }
-    for (status, ids) in by_status {
-        repository.update_statuses(&ids, &status).await?;
-    }
-    Ok(())
+    let invoice_ids: Vec<Uuid> = paid_by_invoice.keys().copied().collect();
+    repository.recalculate_statuses(&invoice_ids).await
 }
 
 pub struct PayAllCustomerDebtUseCase;

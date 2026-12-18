@@ -140,6 +140,12 @@ impl PayablesRepositoryAdapter {
         if action == Some(SupplierDebtAction::Refund) {
             base.push_str(" AND COALESCE(sb.total_balance, 0) > 0");
         }
+        if matches!(
+            action,
+            Some(SupplierDebtAction::PayAll | SupplierDebtAction::PayPartial | SupplierDebtAction::PayWithValidation)
+        ) {
+            base.push_str(" AND d.total_debt > 0 AND COALESCE(pend.pending_amount, 0) <= 0");
+        }
         let order = order_by(sort.as_deref());
         let select_sql = format!(
             "SELECT s.id, s.legal_name, s.rif, d.total_debt,
