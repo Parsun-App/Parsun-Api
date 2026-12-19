@@ -28,8 +28,7 @@ const DEBT_SUBQUERY: &str = "SELECT p.supplier_id AS supplier_id,
 
 fn safe_date_filter(value: Option<&str>) -> Option<String> {
     let trimmed = value?.trim();
-    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-'))
-        .then(|| trimmed.to_string())
+    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-')).then(|| trimmed.to_string())
 }
 
 fn supplier_purchase_filter_conditions(
@@ -81,24 +80,21 @@ fn supplier_purchase_filter_conditions(
             .map(|value| format!("'{value}'"))
             .collect::<Vec<_>>()
             .join(", ");
-        conditions.push(format!(
-            "LOWER(COALESCE(p.return_status, 'NONE')) IN ({list})"
-        ));
+        conditions.push(format!("LOWER(COALESCE(p.return_status, 'NONE')) IN ({list})"));
     }
     if let Some(date_from) = safe_date_filter(date_from) {
         conditions.push(format!("p.created_at >= '{date_from}'::date"));
     }
     if let Some(date_to) = safe_date_filter(date_to) {
-        conditions.push(format!(
-            "p.created_at < ('{date_to}'::date + INTERVAL '1 day')"
-        ));
+        conditions.push(format!("p.created_at < ('{date_to}'::date + INTERVAL '1 day')"));
     }
     conditions
 }
 
 fn supplier_purchase_status_conditions(statuses: Option<&[String]>) -> Vec<String> {
     const BALANCE: &str = "(p.subtotal - COALESCE(p.returned_total, 0) - COALESCE((SELECT SUM(a.allocated_amount) FROM supplier_payment_allocations a WHERE a.purchase_id = p.id), 0))";
-    const OUTSTANDING: &str = "p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')";
+    const OUTSTANDING: &str =
+        "p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')";
     statuses
         .unwrap_or(&[])
         .iter()
@@ -108,7 +104,9 @@ fn supplier_purchase_status_conditions(statuses: Option<&[String]>) -> Vec<Strin
             "PAID" => Some("p.status = 'PAID'".to_string()),
             "CANCELLED" => Some("p.status = 'CANCELLED'".to_string()),
             "OVERDUE" => Some(format!("{OUTSTANDING} AND p.due_date < CURRENT_DATE AND {BALANCE} > 0")),
-            "CURRENT" => Some(format!("{OUTSTANDING} AND p.due_date >= CURRENT_DATE AND {BALANCE} > 0")),
+            "CURRENT" => Some(format!(
+                "{OUTSTANDING} AND p.due_date >= CURRENT_DATE AND {BALANCE} > 0"
+            )),
             _ => None,
         })
         .collect()
@@ -371,7 +369,7 @@ impl PayablesRepositoryAdapter {
             .await?;
         let row = row.ok_or_else(|| FinanceError::Validation(format!("Supplier not found: {supplier_id}")))?;
         let purchases = self
-            .find_supplier_purchases(supplier_id, None, None, 0, 500, false)
+            .find_supplier_purchases(supplier_id, None, None, 0, 500, Some(false))
             .await?
             .content;
         let total_debt = row.total_debt.clone();
@@ -407,7 +405,7 @@ impl PayablesRepositoryAdapter {
         status: Option<String>,
         page: i64,
         size: i64,
-        include_non_debt: bool,
+        include_non_debt: Option<bool>,
     ) -> FinanceResult<PageResponse<SupplierPurchaseDebtResponse>> {
         let pattern = search
             .as_deref()
@@ -416,7 +414,7 @@ impl PayablesRepositoryAdapter {
             .map(|value| format!("%{value}%"));
         let status = status.filter(|value| !value.trim().is_empty());
         let mut where_sql = String::from("WHERE p.supplier_id = $1");
-        if !include_non_debt {
+        if include_non_debt == Some(false) {
             where_sql.push_str(
                 " AND p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')",
             );
@@ -623,10 +621,7 @@ impl PayablesRepositoryAdapter {
                 reference_number: row.reference_number,
                 payment_date: row.payment_date,
                 notes: row.notes,
-                voucher_url: row
-                    .voucher_path
-                    .as_ref()
-                    .map(|path| format!("/api/files/{path}")),
+                voucher_url: row.voucher_path.as_ref().map(|path| format!("/api/files/{path}")),
                 created_at: row.created_at,
                 created_by_name: row.created_by_name,
                 purchase_number: row.purchase_number,

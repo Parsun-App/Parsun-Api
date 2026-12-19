@@ -11,6 +11,7 @@ pub struct StockOverviewQuery {
     pub warehouse_id: Option<String>,
     pub category_id: Option<String>,
     pub product_id: Option<String>,
+    pub with_stock: Option<bool>,
     pub search: Option<String>,
     pub page: Option<i64>,
     pub size: Option<i64>,
@@ -52,5 +53,6 @@ impl StockOverviewQuery {
             group_by,
         )
         .map(|filter| filter.with_product_id(product_id))
+        .map(|filter| filter.with_in_stock_only(self.with_stock.unwrap_or(false)))
     }
 }

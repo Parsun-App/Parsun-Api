@@ -68,14 +68,20 @@ impl<R: ProductRepository> GetProductsForTransactionUseCase<R> {
             value if value > 0 => value.min(1000),
             _ => 20,
         };
-        let with_stock = with_stock.unwrap_or(true);
-        let available_ids = self.repository.available_product_ids(&allowed_warehouse_ids).await?;
-        let product_ids_filter = if with_stock {
-            Some((available_ids.clone(), true))
-        } else if available_ids.is_empty() {
-            None
-        } else {
-            Some((available_ids, false))
+        let product_ids_filter = match with_stock {
+            Some(true) => {
+                let available_ids = self.repository.available_product_ids(&allowed_warehouse_ids).await?;
+                Some((available_ids, true))
+            }
+            Some(false) => {
+                let available_ids = self.repository.available_product_ids(&allowed_warehouse_ids).await?;
+                if available_ids.is_empty() {
+                    None
+                } else {
+                    Some((available_ids, false))
+                }
+            }
+            None => None,
         };
         let search = search
             .map(|value| value.trim().to_owned())

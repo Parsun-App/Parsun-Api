@@ -36,7 +36,7 @@ impl GetSupplierPurchasesUseCase {
                 query.status,
                 page,
                 size,
-                query.include_non_debt.unwrap_or(false),
+                query.include_non_debt,
             )
             .await
     }

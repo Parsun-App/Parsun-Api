@@ -89,7 +89,7 @@ pub async fn list_quotes(
     let where_sql = "WHERE q.customer_id = $1
         AND ($2::text IS NULL OR CAST(q.created_at AS date) >= CAST($2 AS date))
         AND ($3::text IS NULL OR CAST(q.created_at AS date) <= CAST($3 AS date))
-        AND ($4::text IS NULL OR q.status = $4)
+        AND ($4::text IS NULL OR q.status = ANY(string_to_array($4::text, ',')))
         AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM quote_lines ql WHERE ql.quote_id = q.id AND ql.product_id = $5))
         AND ($6::uuid IS NULL OR EXISTS (
             SELECT 1 FROM quote_lines ql JOIN products p ON p.id = ql.product_id

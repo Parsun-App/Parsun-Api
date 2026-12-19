@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 #[derive(Clone, Default)]
 struct FakeOrderRepository {
-    last_filters: Arc<Mutex<Option<(Option<String>, i64, String)>>>,
+    last_filters: Arc<Mutex<Option<(Option<String>, i64, String, bool)>>>,
 }
 
 impl OrderRepository for FakeOrderRepository {
@@ -42,8 +42,12 @@ impl OrderRepository for FakeOrderRepository {
         ),
         OrderError,
     > {
-        *self.last_filters.lock().expect("lock") =
-            Some((filters.status.clone(), filters.size, filters.order_by.clone()));
+        *self.last_filters.lock().expect("lock") = Some((
+            filters.status.clone(),
+            filters.size,
+            filters.order_by.clone(),
+            filters.require_stock_assigned_customer_draft,
+        ));
         Ok((Vec::new(), 0))
     }
 }
@@ -74,6 +78,7 @@ async fn normalizes_status_and_rejects_unknown_action() {
     assert_eq!(filters.0.as_deref(), Some("DRAFTS"));
     assert_eq!(filters.1, 200);
     assert_eq!(filters.2, "orderNumber");
+    assert!(filters.3);
 
     use_case
         .execute_page(
@@ -94,6 +99,26 @@ async fn normalizes_status_and_rejects_unknown_action() {
         .expect("page");
     let filters = repository.last_filters.lock().expect("lock").clone().expect("filters");
     assert_eq!(filters.0.as_deref(), Some("DRAFT,CUSTOMER_DRAFT,CONFIRMED"));
+
+    use_case
+        .execute_page(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            0,
+            10,
+            None,
+            None,
+            Some("ASSIGN_STOCK".into()),
+        )
+        .await
+        .expect("page");
+    let filters = repository.last_filters.lock().expect("lock").clone().expect("filters");
+    assert_eq!(filters.0.as_deref(), Some("CUSTOMER_DRAFT"));
 
     use_case
         .execute_page(

@@ -84,7 +84,7 @@ pub async fn list_orders(
     let where_sql = "WHERE o.customer_id = $1
         AND ($2::text IS NULL OR CAST(o.created_at AS date) >= CAST($2 AS date))
         AND ($3::text IS NULL OR CAST(o.created_at AS date) <= CAST($3 AS date))
-        AND ($4::text IS NULL OR o.status = $4)
+        AND ($4::text IS NULL OR o.status = ANY(string_to_array($4::text, ',')))
         AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM order_lines ol WHERE ol.order_id = o.id AND ol.product_id = $5))
         AND ($6::uuid IS NULL OR EXISTS (
             SELECT 1 FROM order_lines ol JOIN products p ON p.id = ol.product_id

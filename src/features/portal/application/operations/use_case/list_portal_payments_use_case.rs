@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::operations::use_case::line_support::normalize_status_filter;
 use crate::features::portal::application::dto::request::{ListPortalPaymentsQuery, PaymentSummaryQuery};
 use crate::features::portal::application::dto::response::{PaymentListResponse, PortalPaymentSummaryResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
@@ -13,15 +14,7 @@ pub struct ListPortalPaymentsUseCase<R: PortalRepository> {
 }
 
 fn effective_status(status: &Option<String>, payment_type: &Option<String>) -> Option<String> {
-    let status_value = status.as_deref().map(str::trim).filter(|value| !value.is_empty());
-    if status_value.is_some() {
-        return status_value.map(str::to_owned);
-    }
-    payment_type
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
+    normalize_status_filter(status.as_deref()).or_else(|| normalize_status_filter(payment_type.as_deref()))
 }
 
 impl<R: PortalRepository> ListPortalPaymentsUseCase<R> {
@@ -99,12 +92,7 @@ impl<R: PortalRepository> ListPortalPaymentsUseCase<R> {
             .filter(|payment| payment.status == "PENDING")
             .map(|payment| money(&payment.amount))
             .sum();
-        let status_missing = query
-            .status
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .is_none();
+        let status_missing = normalize_status_filter(query.status.as_deref()).is_none();
         let total_payments = if status_missing {
             payments.iter().filter(|payment| payment.status == "APPLIED").count() as i64
         } else {

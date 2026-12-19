@@ -47,6 +47,44 @@ async fn lists_payments_and_summarizes_applied_and_pending_totals() {
         .unwrap();
     assert_eq!(page.total_elements, 3);
 
+    let multi_status = ListPortalPaymentsUseCase::new(repo.clone())
+        .execute_page(
+            customer,
+            ListPortalPaymentsQuery {
+                date_from: None,
+                date_to: None,
+                payment_type: None,
+                status: Some("APPLIED,PENDING".into()),
+                search: None,
+                order_by: None,
+                order_dir: None,
+                page: Some(0),
+                size: Some(10),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(multi_status.total_elements, 3);
+
+    let applied_only = ListPortalPaymentsUseCase::new(repo.clone())
+        .execute_page(
+            customer,
+            ListPortalPaymentsQuery {
+                date_from: None,
+                date_to: None,
+                payment_type: None,
+                status: Some("APPLIED".into()),
+                search: None,
+                order_by: None,
+                order_dir: None,
+                page: Some(0),
+                size: Some(10),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(applied_only.total_elements, 2);
+
     let summary = ListPortalPaymentsUseCase::new(repo)
         .get_summary(
             customer,

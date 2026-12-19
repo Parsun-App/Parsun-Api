@@ -179,10 +179,7 @@ impl CreatePaymentUseCase {
                     PaymentTarget::create(saved.id, invoice_id, target_amount, now.clone())
                 })
                 .collect::<FinanceResult<Vec<_>>>()?;
-            if let Err(error) = PaymentTargetRepositoryAdapter::new()
-                .insert_many(&targets)
-                .await
-            {
+            if let Err(error) = PaymentTargetRepositoryAdapter::new().insert_many(&targets).await {
                 let _ = repository.delete_by_id(saved.id).await;
                 return Err(error);
             }

@@ -122,8 +122,7 @@ impl SupplierPaymentRepositoryAdapter {
     pub async fn has_pending_payment_for_supplier(&self, supplier_id: Uuid) -> FinanceResult<bool> {
         let count: i64 = db::default_connection()?
             .query(AssertSqlSafe(
-                "SELECT COUNT(*) FROM supplier_payments WHERE supplier_id = $1 AND status = 'PENDING'"
-                    .to_string(),
+                "SELECT COUNT(*) FROM supplier_payments WHERE supplier_id = $1 AND status = 'PENDING'".to_string(),
             ))
             .bind(supplier_id)
             .scalar::<i64>()

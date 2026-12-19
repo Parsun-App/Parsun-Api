@@ -80,7 +80,7 @@ pub async fn list_payments(
     let where_sql = "WHERE p.customer_id = $1
         AND ($2::text IS NULL OR CAST(p.payment_date AS date) >= CAST($2 AS date))
         AND ($3::text IS NULL OR CAST(p.payment_date AS date) <= CAST($3 AS date))
-        AND ($4::text IS NULL OR p.status = $4)
+        AND ($4::text IS NULL OR p.status = ANY(string_to_array($4::text, ',')))
         AND ($5::text IS NULL OR p.payment_number ILIKE '%' || $5 || '%' OR COALESCE(p.reference_number, '') ILIKE '%' || $5 || '%')";
 
     let count_sql = format!("SELECT COUNT(*) FROM payments p {where_sql}");
@@ -136,7 +136,7 @@ pub async fn list_all_payments(
          WHERE p.customer_id = $1
            AND ($2::text IS NULL OR CAST(p.payment_date AS date) >= CAST($2 AS date))
            AND ($3::text IS NULL OR CAST(p.payment_date AS date) <= CAST($3 AS date))
-           AND ($4::text IS NULL OR p.status = $4)
+           AND ($4::text IS NULL OR p.status = ANY(string_to_array($4::text, ',')))
          ORDER BY p.created_at DESC"
     );
     let rows: Vec<PaymentRow> = connection

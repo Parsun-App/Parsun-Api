@@ -100,7 +100,7 @@ pub async fn list_invoices(
     let where_sql = "WHERE i.customer_id = $1
         AND ($2::text IS NULL OR i.issue_date >= CAST($2 AS date))
         AND ($3::text IS NULL OR i.issue_date <= CAST($3 AS date))
-        AND i.status IN (SELECT jsonb_array_elements_text($4::jsonb))
+        AND (jsonb_array_length($4::jsonb) = 0 OR i.status IN (SELECT jsonb_array_elements_text($4::jsonb)))
         AND ($5::text IS NULL OR COALESCE(i.return_status, 'NONE') IN (SELECT jsonb_array_elements_text($5::jsonb)))
         AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM invoice_lines il WHERE il.invoice_id = i.id AND il.product_id = $6))
         AND ($7::uuid IS NULL OR EXISTS (

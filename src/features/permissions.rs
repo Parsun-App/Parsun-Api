@@ -6,9 +6,7 @@ pub fn modules() -> Vec<PermissionModule> {
     result.extend_from_slice(crate::features::catalog::categories::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::catalog::price_types::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(crate::features::catalog::products::infrastructure::web::permissions::PERMISSIONS);
-    result.extend_from_slice(
-        crate::features::finance::treasury::reporting::infrastructure::web::permissions::PERMISSIONS,
-    );
+    result.extend_from_slice(crate::features::finance::treasury::reporting_permissions::PERMISSIONS);
     result
         .extend_from_slice(crate::features::finance::treasury::payables::infrastructure::web::permissions::PERMISSIONS);
     result.extend_from_slice(

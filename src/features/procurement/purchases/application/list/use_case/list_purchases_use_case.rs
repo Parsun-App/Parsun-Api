@@ -29,20 +29,16 @@ const CANCELLABLE_STATUSES: [&str; 6] = [
     "PARTIALLY_PAID",
 ];
 
-pub fn default_statuses() -> Vec<String> {
-    ALL_STATUSES
-        .iter()
-        .filter(|status| **status != "CONFIRMED")
-        .map(|status| (*status).to_owned())
-        .collect()
+fn all_statuses() -> Vec<String> {
+    ALL_STATUSES.iter().map(|status| (*status).to_owned()).collect()
 }
 
 pub fn normalize_statuses(status: Option<&str>) -> Vec<String> {
     let Some(status) = status else {
-        return default_statuses();
+        return all_statuses();
     };
     if status.trim().is_empty() {
-        return default_statuses();
+        return all_statuses();
     }
     let mut requested: Vec<String> = Vec::new();
     for value in status.split(',') {
@@ -52,13 +48,13 @@ pub fn normalize_statuses(status: Option<&str>) -> Vec<String> {
         }
     }
     if requested.iter().any(|v| v == "ALL") {
-        return ALL_STATUSES.iter().map(|v| (*v).to_owned()).collect();
+        return all_statuses();
     }
     let valid: Vec<String> = requested
         .into_iter()
         .filter(|value| ALL_STATUSES.contains(&value.as_str()))
         .collect();
-    if valid.is_empty() { default_statuses() } else { valid }
+    if valid.is_empty() { all_statuses() } else { valid }
 }
 
 pub struct ListPurchasesUseCase<R> {

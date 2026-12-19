@@ -47,8 +47,7 @@ impl PayPartialDebtUseCase {
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
         }
-        let (remaining_balances, allocated_by_invoice) =
-            load_remaining_balances(&repository, customer_id).await?;
+        let (remaining_balances, allocated_by_invoice) = load_remaining_balances(&repository, customer_id).await?;
         if remaining_balances.is_empty() {
             return Err(FinanceError::Validation(format!(
                 "Customer has no unpaid invoices: {customer_id}"
@@ -67,12 +66,8 @@ impl PayPartialDebtUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path = resolve_payment_voucher(
-            request.reference_number.as_deref(),
-            &request.justificante,
-            None,
-        )
-        .await?;
+        let voucher_path =
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
         let custom_notes = request
             .notes
             .as_deref()

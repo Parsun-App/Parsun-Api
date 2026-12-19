@@ -14,7 +14,9 @@ fn validate_voucher(file: &UploadedFile) -> FinanceResult<()> {
         return Err(FinanceError::Validation("El justificante no puede estar vacío".into()));
     }
     if file.size() > MAX_VOUCHER_BYTES {
-        return Err(FinanceError::Validation("El justificante no puede superar 10 MB".into()));
+        return Err(FinanceError::Validation(
+            "El justificante no puede superar 10 MB".into(),
+        ));
     }
     let content_type = file
         .content_type()
@@ -42,11 +44,8 @@ pub async fn resolve_payment_voucher(
     }
     if let Some(file) = justificante {
         validate_voucher(file)?;
-        let path = file
-            .store(VOUCHER_DIRECTORY)
-            .disk("uploads")
-            .await
-            .map_err(|error| {
+        let path =
+            file.store(VOUCHER_DIRECTORY).disk("uploads").await.map_err(|error| {
                 FinanceError::Infrastructure(format!("No se pudo guardar el justificante: {error}"))
             })?;
         return Ok(Some(path));

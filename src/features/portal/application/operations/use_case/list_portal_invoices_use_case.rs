@@ -38,8 +38,7 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
         let size = if size <= 0 { 10 } else { size.min(1000) };
-        let statuses = parse_list(&query.statuses)
-            .unwrap_or_else(|| vec!["PENDING_PAYMENT".to_owned(), "PARTIALLY_PAID".to_owned()]);
+        let statuses = parse_list(&query.statuses);
         let return_status = parse_list(&query.return_status);
         let search = query
             .search
@@ -51,7 +50,7 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
                 customer_id,
                 query.date_from.as_deref(),
                 query.date_to.as_deref(),
-                &statuses,
+                statuses.as_deref().unwrap_or(&[]),
                 return_status.as_deref(),
                 query.product_id,
                 query.category_id,

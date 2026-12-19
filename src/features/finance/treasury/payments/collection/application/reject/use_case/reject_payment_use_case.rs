@@ -31,14 +31,8 @@ impl RejectPaymentUseCase {
         let now = current_timestamp().await?;
         payment.reject(&reason, user_id, user_name, now)?;
         let saved = repository.save(&payment).await?;
-        NotificationService::notify_customer(
-            saved.customer_id,
-            "PAYMENT_REJECTED",
-            "PAYMENT",
-            saved.id,
-            vec![reason],
-        )
-        .await?;
+        NotificationService::notify_customer(saved.customer_id, "PAYMENT_REJECTED", "PAYMENT", saved.id, vec![reason])
+            .await?;
         Ok(PaymentMapper::to_response(&saved))
     }
 }

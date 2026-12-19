@@ -197,7 +197,12 @@ impl OrderRepository for FakePortalRepository {
         let filtered: Vec<Order> = state
             .orders
             .iter()
-            .filter(|order| order.customer_id == customer_id && status.is_none_or(|s| order.status == s))
+            .filter(|order| {
+                order.customer_id == customer_id
+                    && status.is_none_or(|s| {
+                        s.split(',').any(|value| value.trim() == order.status)
+                    })
+            })
             .cloned()
             .collect();
         let total = filtered.len() as i64;
@@ -277,7 +282,12 @@ impl QuoteRepository for FakePortalRepository {
         let filtered: Vec<Quote> = state
             .quotes
             .iter()
-            .filter(|quote| quote.customer_id == customer_id && status.is_none_or(|s| quote.status == s))
+            .filter(|quote| {
+                quote.customer_id == customer_id
+                    && status.is_none_or(|s| {
+                        s.split(',').any(|value| value.trim() == quote.status)
+                    })
+            })
             .cloned()
             .collect();
         let total = filtered.len() as i64;
@@ -360,7 +370,9 @@ impl PaymentRepository for FakePortalRepository {
             .iter()
             .filter(|payment| {
                 payment.customer_id == customer_id
-                    && status.is_none_or(|s| payment.status == s)
+                    && status.is_none_or(|s| {
+                        s.split(',').any(|value| value.trim() == payment.status)
+                    })
                     && search.is_none_or(|s| payment.payment_number.contains(s))
             })
             .cloned()
@@ -385,7 +397,10 @@ impl PaymentRepository for FakePortalRepository {
             .borrow()
             .payments
             .iter()
-            .filter(|p| p.customer_id == customer_id && status.is_none_or(|s| p.status == s))
+            .filter(|p| {
+                p.customer_id == customer_id
+                    && status.is_none_or(|s| s.split(',').any(|value| value.trim() == p.status))
+            })
             .cloned()
             .collect())
     }

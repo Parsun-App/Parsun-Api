@@ -177,3 +177,25 @@ async fn empty_available_set_does_not_filter_when_with_stock_disabled() {
     let call = repository.order_calls().last().expect("call").clone();
     assert!(call.product_ids_filter.is_none());
 }
+
+#[tokio::test]
+async fn without_with_stock_flag_does_not_filter_availability() {
+    let repository = FakeProductRepository::new();
+    let category_id = Uuid::new_v4();
+    repository.add_category(category_id, "Alimentos");
+    let customer_id = Uuid::new_v4();
+    repository.set_customer_price_type(customer_id, None);
+    let product = stocked_product(category_id, "TX-4", "Unfiltered", Uuid::new_v4());
+    let product_id = product.id();
+    repository.add_product(product);
+    repository.set_available_products(HashSet::from([product_id]));
+    let use_case = GetProductsForTransactionUseCase::new(repository.clone());
+
+    let response = use_case
+        .execute_single(customer_id, None, None, None, None, 0, 20)
+        .await
+        .expect("products");
+    assert_eq!(response.total_elements, 1);
+    let call = repository.order_calls().last().expect("call").clone();
+    assert!(call.product_ids_filter.is_none());
+}

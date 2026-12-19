@@ -59,12 +59,8 @@ impl PayInvoiceUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path = resolve_payment_voucher(
-            request.reference_number.as_deref(),
-            &request.justificante,
-            None,
-        )
-        .await?;
+        let voucher_path =
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
         let custom_notes = request
             .notes
             .as_deref()
@@ -104,10 +100,7 @@ impl PayInvoiceUseCase {
             source,
             request.reference_number,
             payment_date,
-            Some(
-                custom_notes
-                    .unwrap_or_else(|| format!("Pago de factura {}", invoice.number)),
-            ),
+            Some(custom_notes.unwrap_or_else(|| format!("Pago de factura {}", invoice.number))),
             Some(user_id),
             Some(user_name.to_owned()),
             PaymentStatus::Applied,

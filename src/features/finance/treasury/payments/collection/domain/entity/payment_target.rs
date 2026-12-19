@@ -13,12 +13,7 @@ pub struct PaymentTarget {
 }
 
 impl PaymentTarget {
-    pub fn create(
-        payment_id: Uuid,
-        invoice_id: Uuid,
-        amount: Decimal,
-        now: String,
-    ) -> FinanceResult<Self> {
+    pub fn create(payment_id: Uuid, invoice_id: Uuid, amount: Decimal, now: String) -> FinanceResult<Self> {
         if amount <= Decimal::from(0) {
             return Err(FinanceError::Validation(
                 "Target amount must be greater than zero".into(),

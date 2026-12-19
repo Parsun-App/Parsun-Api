@@ -153,7 +153,19 @@ impl PostgresPurchaseRepository {
         order_dir: &str,
     ) -> Result<(Vec<(Purchase, i64)>, i64), PurchaseError> {
         let statuses = if statuses.is_empty() {
-            vec!["DRAFT".to_owned()]
+            vec![
+                "DRAFT".to_owned(),
+                "MANUFACTURING".to_owned(),
+                "SENT".to_owned(),
+                "RECEIVING".to_owned(),
+                "CONFIRMED".to_owned(),
+                "PAID".to_owned(),
+                "PARTIALLY_PAID".to_owned(),
+                "OVERDUE".to_owned(),
+                "CANCELLED".to_owned(),
+                "PARTIAL_RETURN".to_owned(),
+                "FULLY_RETURNED".to_owned(),
+            ]
         } else {
             statuses.to_vec()
         };
@@ -239,7 +251,19 @@ impl PostgresPurchaseRepository {
         order_dir: &str,
     ) -> Result<Vec<(Purchase, i64)>, PurchaseError> {
         let statuses = if statuses.is_empty() {
-            vec!["DRAFT".to_owned()]
+            vec![
+                "DRAFT".to_owned(),
+                "MANUFACTURING".to_owned(),
+                "SENT".to_owned(),
+                "RECEIVING".to_owned(),
+                "CONFIRMED".to_owned(),
+                "PAID".to_owned(),
+                "PARTIALLY_PAID".to_owned(),
+                "OVERDUE".to_owned(),
+                "CANCELLED".to_owned(),
+                "PARTIAL_RETURN".to_owned(),
+                "FULLY_RETURNED".to_owned(),
+            ]
         } else {
             statuses.to_vec()
         };

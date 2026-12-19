@@ -5,7 +5,9 @@ use uuid::Uuid;
 use crate::features::finance::treasury::receivables::application::customer_debt::use_case::customer_debt_action::CustomerDebtAction;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_list_response::CustomerDebtListResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::customer_debt_summary_response::CustomerDebtSummaryResponse;
-use crate::features::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::{CustomerInvoiceDebtResponse, PendingPaymentSummaryResponse};
+use crate::features::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::{
+    CustomerInvoiceDebtResponse, PendingPaymentSummaryResponse,
+};
 use crate::features::finance::treasury::receivables::application::dto::response::pending_payment_response::PendingPaymentResponse;
 use crate::features::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
 use crate::features::finance::treasury::receivables::application::ports::out::model::accounts_receivable_row::AccountsReceivableRow;
@@ -151,12 +153,8 @@ impl ReceivablesRepositoryAdapter {
         );
         if let Some(action) = action {
             match action {
-                CustomerDebtAction::PayAll
-                | CustomerDebtAction::PayPartial
-                | CustomerDebtAction::PayWithValidation => {
-                    query_sql.push_str(
-                        " AND COALESCE(d.total_debt, 0) - COALESCE(pending.pending_amount, 0) > 0",
-                    );
+                CustomerDebtAction::PayAll | CustomerDebtAction::PayPartial | CustomerDebtAction::PayWithValidation => {
+                    query_sql.push_str(" AND COALESCE(d.total_debt, 0) - COALESCE(pending.pending_amount, 0) > 0");
                 }
                 CustomerDebtAction::Refund => {
                     query_sql.push_str(" AND COALESCE(cb.total_balance, 0) > 0");
@@ -386,9 +384,7 @@ impl ReceivablesRepositoryAdapter {
             .map(str::to_string)
             .collect();
         let mut where_cond = if selected_statuses.is_empty() {
-            String::from(
-                "b.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND b.status <> 'FULLY_RETURNED' AND b.balance > 0",
-            )
+            String::from("TRUE")
         } else {
             let list = selected_statuses
                 .iter()
@@ -400,9 +396,7 @@ impl ReceivablesRepositoryAdapter {
         if let Some(payment_type) = payment_type.filter(|value| !value.trim().is_empty()) {
             let normalized = payment_type.trim().to_uppercase();
             if matches!(normalized.as_str(), "CASH" | "CREDIT") {
-                where_cond.push_str(&format!(
-                    " AND LOWER(b.payment_type) = LOWER('{normalized}')"
-                ));
+                where_cond.push_str(&format!(" AND LOWER(b.payment_type) = LOWER('{normalized}')"));
             }
         }
         if let Some(due_status) = due_status.filter(|value| !value.trim().is_empty()) {
@@ -433,17 +427,13 @@ impl ReceivablesRepositoryAdapter {
                 .map(|value| format!("'{value}'"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            where_cond.push_str(&format!(
-                " AND LOWER(COALESCE(b.return_status, 'NONE')) IN ({list})"
-            ));
+            where_cond.push_str(&format!(" AND LOWER(COALESCE(b.return_status, 'NONE')) IN ({list})"));
         }
         if let Some(date_from) = safe_date_filter(date_from.as_deref()) {
             where_cond.push_str(&format!(" AND b.created_at >= '{date_from}'::date"));
         }
         if let Some(date_to) = safe_date_filter(date_to.as_deref()) {
-            where_cond.push_str(&format!(
-                " AND b.created_at < ('{date_to}'::date + INTERVAL '1 day')"
-            ));
+            where_cond.push_str(&format!(" AND b.created_at < ('{date_to}'::date + INTERVAL '1 day')"));
         }
         where_cond.push_str(" AND ($2::text IS NULL OR b.invoice_number ILIKE $2)");
         let connection = db::default_connection()?;
@@ -618,14 +608,8 @@ impl ReceivablesRepositoryAdapter {
                 };
                 let pending_payment = row.pending_payment_id.map(|id| PendingPaymentSummaryResponse {
                     id,
-                    amount: row
-                        .pending_payment_amount
-                        .as_ref()
-                        .map(to_f64)
-                        .unwrap_or(0.0),
-                    status: pending_status
-                        .clone()
-                        .unwrap_or_else(|| "PENDING".to_string()),
+                    amount: row.pending_payment_amount.as_ref().map(to_f64).unwrap_or(0.0),
+                    status: pending_status.clone().unwrap_or_else(|| "PENDING".to_string()),
                     registered_at: row.pending_payment_registered_at.clone().unwrap_or_default(),
                 });
                 CustomerInvoiceDebtResponse {
@@ -914,8 +898,7 @@ impl ReceivablesRepositoryAdapter {
 
 fn safe_date_filter(value: Option<&str>) -> Option<String> {
     let trimmed = value?.trim();
-    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-'))
-        .then(|| trimmed.to_string())
+    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-')).then(|| trimmed.to_string())
 }
 
 fn customer_invoice_filter_conditions(
@@ -967,17 +950,13 @@ fn customer_invoice_filter_conditions(
             .map(|value| format!("'{value}'"))
             .collect::<Vec<_>>()
             .join(", ");
-        conditions.push(format!(
-            "LOWER(COALESCE(i.return_status, 'NONE')) IN ({list})"
-        ));
+        conditions.push(format!("LOWER(COALESCE(i.return_status, 'NONE')) IN ({list})"));
     }
     if let Some(date_from) = safe_date_filter(date_from) {
         conditions.push(format!("i.created_at >= '{date_from}'::date"));
     }
     if let Some(date_to) = safe_date_filter(date_to) {
-        conditions.push(format!(
-            "i.created_at < ('{date_to}'::date + INTERVAL '1 day')"
-        ));
+        conditions.push(format!("i.created_at < ('{date_to}'::date + INTERVAL '1 day')"));
     }
     conditions
 }
@@ -998,7 +977,9 @@ fn customer_invoice_status_conditions(statuses: Option<&[String]>) -> Vec<String
             "PARTIAL_RETURN" => Some("i.return_status = 'PARTIAL'".to_string()),
             "CANCELLED" => Some("i.status = 'CANCELLED'".to_string()),
             "OVERDUE" => Some(format!("{OUTSTANDING} AND i.due_date < CURRENT_DATE AND {BALANCE} > 0")),
-            "CURRENT" => Some(format!("{OUTSTANDING} AND i.due_date >= CURRENT_DATE AND {BALANCE} > 0")),
+            "CURRENT" => Some(format!(
+                "{OUTSTANDING} AND i.due_date >= CURRENT_DATE AND {BALANCE} > 0"
+            )),
             _ => None,
         })
         .collect()

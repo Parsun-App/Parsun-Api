@@ -144,7 +144,7 @@ async fn validates_pagination() {
 }
 
 #[tokio::test]
-async fn normalizes_filters_and_defaults_active_true() {
+async fn normalizes_filters_without_defaulting_active() {
     let repo = FakeCustomers::with(vec![
         customer(1, "Alpha Corp", "J-11111111-1", true),
         customer(2, "Beta Corp", "J-22222222-2", false),
@@ -160,8 +160,22 @@ async fn normalizes_filters_and_defaults_active_true() {
     assert_eq!(response.content[0].legal_name, "Alpha Corp");
     let call = repo.last_call();
     assert_eq!(call.filters.search.as_deref(), Some("Alpha"));
-    assert_eq!(call.filters.active, Some(true));
+    assert_eq!(call.filters.active, None);
     assert_eq!(call.order, "c.code DESC");
+}
+
+#[tokio::test]
+async fn applies_explicit_active_filter() {
+    let repo = FakeCustomers::with(vec![
+        customer(1, "Alpha Corp", "J-11111111-1", true),
+        customer(2, "Beta Corp", "J-22222222-2", false),
+    ]);
+    let use_case = ListCustomersUseCase::new(repo.clone());
+    let mut cmd = command();
+    cmd.active = Some(true);
+    let response = use_case.execute(cmd).await.expect("listed");
+    assert_eq!(response.total_elements, 1);
+    assert_eq!(repo.last_call().filters.active, Some(true));
 }
 
 #[tokio::test]

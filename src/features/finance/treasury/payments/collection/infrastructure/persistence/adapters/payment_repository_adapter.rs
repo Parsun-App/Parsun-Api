@@ -616,7 +616,8 @@ impl PaymentRepositoryAdapter {
         Ok(())
     }
 
-    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {        if invoice_ids.is_empty() {
+    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {
+        if invoice_ids.is_empty() {
             return Ok(());
         }
         let status = status.to_owned();
@@ -686,5 +687,4 @@ impl PaymentRepositoryAdapter {
         }
         Ok(())
     }
-
 }

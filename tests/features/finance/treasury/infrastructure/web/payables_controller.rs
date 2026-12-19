@@ -129,3 +129,26 @@ async fn lists_supplier_with_confirmed_purchase_debt(app: Application) {
     history.assert_ok();
     assert_eq!(history.json()["totalElements"], 1);
 }
+
+#[laravel::test]
+async fn supplier_purchases_only_filter_debt_when_requested(app: Application) {
+    let supplier = create_supplier(&app, "PayableFilterSupplier").await;
+    let warehouse = create_warehouse(&app, "PayableFilter").await;
+    let product = create_product(&app, "PayableFilterProduct").await;
+    add_stock(&app, warehouse, product, 5.0).await;
+    create_purchase(&app, supplier, product, warehouse, 1.0, 50.0).await;
+
+    app.get(&format!("/api/payables/suppliers/{supplier}/purchases"))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1);
+
+    app.get(&format!(
+        "/api/payables/suppliers/{supplier}/purchases?includeNonDebt=false"
+    ))
+    .token(operator_token())
+    .await
+    .assert_ok()
+    .assert_json_path("totalElements", 0);
+}

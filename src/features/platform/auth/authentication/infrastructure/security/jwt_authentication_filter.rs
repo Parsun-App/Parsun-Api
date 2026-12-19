@@ -1,5 +1,6 @@
 use laravel::auth::RequestGuard;
 use laravel::container::singleton;
+use laravel::db;
 use laravel::http::Request;
 
 use crate::features::platform::auth::authentication::domain::entity::JwtUser;
@@ -19,6 +20,16 @@ impl RequestGuard for JwtGuard {
         let Some(token) = request.bearer_token() else {
             return Ok(None);
         };
-        Ok(decode_access_token(token).ok())
+        let Ok(user) = decode_access_token(token) else {
+            return Ok(None);
+        };
+        let id = user.id;
+        let active: Option<bool> = db::query!("SELECT active FROM users WHERE id = {id}")
+            .scalar::<bool>()
+            .await?;
+        if active == Some(false) {
+            return Ok(None);
+        }
+        Ok(Some(user))
     }
 }
