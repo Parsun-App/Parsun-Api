@@ -1,11 +1,12 @@
 use laravel::db::{self, AssertSqlSafe};
+use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod};
+use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentTarget};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{BalanceRow, PaymentMethodRow, PaymentRow};
 
-const PAYMENT_COLUMNS: &str = "p.id, p.payment_number, p.customer_id, p.amount, p.payment_method_id,
+const PAYMENT_COLUMNS: &str = "p.id, p.payment_number, p.customer_id, p.amount, p.balance_amount, p.payment_method_id,
     pm.name AS payment_method_name, p.source, p.reference_number,
     to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
     p.notes, p.status, p.applied_amount, p.created_by, p.created_by_name,
@@ -21,6 +22,7 @@ fn to_domain(row: PaymentRow) -> Payment {
         payment_number: row.payment_number,
         customer_id: row.customer_id,
         amount: row.amount,
+        balance_amount: row.balance_amount,
         payment_method_id: row.payment_method_id,
         payment_method_name: row.payment_method_name,
         source: row.source,
@@ -94,10 +96,15 @@ pub async fn list_payments(
         .unwrap_or(0);
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
+    let search_order = if search.is_some() {
+        "CASE WHEN p.payment_number ILIKE $5 || '%' OR COALESCE(p.reference_number, '') ILIKE $5 || '%' THEN 0 ELSE 1 END, "
+    } else {
+        ""
+    };
     let offset = page * size;
     let rows_sql = format!(
         "SELECT {PAYMENT_COLUMNS} FROM payments p LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
-         {where_sql} ORDER BY {order_by_sql} LIMIT $6 OFFSET $7"
+         {where_sql} ORDER BY {search_order}{order_by_sql} LIMIT $6 OFFSET $7"
     );
     let rows: Vec<PaymentRow> = connection
         .query(AssertSqlSafe(rows_sql))
@@ -145,7 +152,7 @@ pub async fn list_all_payments(
 
 pub async fn find_payment_by_id(id: Uuid) -> Result<Option<Payment>, PortalError> {
     let row: Option<PaymentRow> = db::query!(
-        "SELECT p.id, p.payment_number, p.customer_id, p.amount, p.payment_method_id,
+        "SELECT p.id, p.payment_number, p.customer_id, p.amount, p.balance_amount, p.payment_method_id,
                 pm.name AS payment_method_name, p.source, p.reference_number,
                 to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
                 p.notes, p.status, p.applied_amount, p.created_by, p.created_by_name,
@@ -164,11 +171,27 @@ pub async fn find_payment_by_id(id: Uuid) -> Result<Option<Payment>, PortalError
 }
 
 pub async fn next_payment_number(year: i32, _payment_date: &str) -> Result<i32, PortalError> {
-    let count: i64 = db::query!("SELECT COUNT(*) FROM payments WHERE EXTRACT(YEAR FROM payment_date) = {year}")
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
-    Ok((count + 1) as i32)
+    let prefix = format!("PAY-{year}-%");
+    let rows = db::query!(
+        "INSERT INTO payment_number_sequence (year, next_value)
+         VALUES (
+            {year},
+            COALESCE((SELECT MAX(CAST(SPLIT_PART(payment_number, '-', 3) AS BIGINT))
+                      FROM payments WHERE payment_number LIKE {prefix}), 0)::int + 1
+         )
+         ON CONFLICT (year) DO UPDATE SET next_value = GREATEST(
+            payment_number_sequence.next_value + 1,
+            COALESCE((SELECT MAX(CAST(SPLIT_PART(payment_number, '-', 3) AS BIGINT))
+                      FROM payments WHERE payment_number LIKE {prefix}), 0)::int + 1
+         )
+         RETURNING next_value"
+    )
+    .insert_returning_all()
+    .await?;
+    match rows.first() {
+        Some(row) => Ok(row.try_get("next_value")?),
+        None => Ok(1),
+    }
 }
 
 pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
@@ -176,6 +199,7 @@ pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
     let payment_number = &payment.payment_number;
     let customer_id = payment.customer_id;
     let amount = &payment.amount;
+    let balance_amount = &payment.balance_amount;
     let payment_method_id = payment.payment_method_id;
     let source = &payment.source;
     let reference_number = payment.reference_number.as_deref();
@@ -188,10 +212,10 @@ pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
     let created_by = payment.created_by;
     let created_by_name = payment.created_by_name.as_deref();
     db::query!(
-        "INSERT INTO payments (id, payment_number, customer_id, amount, payment_method_id, source,
+        "INSERT INTO payments (id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
             reference_number, payment_date, notes, status, target_invoice_id, voucher_path,
             applied_amount, created_by, created_by_name, created_at, updated_at)
-         VALUES ({id}, {payment_number}, {customer_id}, {amount}, {payment_method_id}, {source},
+         VALUES ({id}, {payment_number}, {customer_id}, {amount}, {balance_amount}, {payment_method_id}, {source},
             {reference_number}, CAST({payment_date} AS date), {notes}, {status}, {target_invoice_id}, {voucher_path},
             {applied_amount}, {created_by}, {created_by_name}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
     )
@@ -201,6 +225,22 @@ pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
         Some(saved) => Ok(saved),
         None => Err(PortalError::Infrastructure("Unable to create payment".into())),
     }
+}
+
+pub async fn insert_payment_targets(targets: &[PaymentTarget]) -> Result<(), PortalError> {
+    for target in targets {
+        let id = target.id;
+        let payment_id = target.payment_id;
+        let invoice_id = target.invoice_id;
+        let amount = &target.amount;
+        db::query!(
+            "INSERT INTO payment_targets (id, payment_id, invoice_id, amount, created_at)
+             VALUES ({id}, {payment_id}, {invoice_id}, {amount}, CURRENT_TIMESTAMP)"
+        )
+        .insert()
+        .await?;
+    }
+    Ok(())
 }
 
 pub async fn list_pending_payments(customer_id: Uuid, invoice_id: Option<Uuid>) -> Result<Vec<Payment>, PortalError> {
@@ -255,6 +295,98 @@ pub async fn unpaid_invoice_balances(customer_id: Uuid) -> Result<Vec<InvoiceBal
             remaining_amount: row.remaining_amount,
         })
         .collect())
+}
+
+pub async fn consume_customer_balance(
+    customer_id: Uuid,
+    amount: Decimal,
+    invoice_id: Option<Uuid>,
+    invoice_number: Option<String>,
+) -> Result<(), PortalError> {
+    if amount <= Decimal::from(0) {
+        return Err(PortalError::Validation("Amount must be greater than zero".into()));
+    }
+    #[derive(Debug, db::FromRow)]
+    struct BalanceConsumeRow {
+        current_balance: Option<Decimal>,
+        transaction_id: Option<Uuid>,
+    }
+    let transaction_id = Uuid::new_v4();
+    let negative_amount = -amount.clone();
+    let result: Option<BalanceConsumeRow> = db::default_connection()?
+        .query(AssertSqlSafe(
+            "WITH target AS (
+                SELECT id, total_balance FROM customer_balances WHERE customer_id = $1
+            ), updated AS (
+                UPDATE customer_balances cb
+                SET total_balance = cb.total_balance - $2, updated_at = CURRENT_TIMESTAMP
+                FROM target t
+                WHERE cb.id = t.id AND t.total_balance >= $2
+                RETURNING cb.id
+            ), inserted AS (
+                INSERT INTO balance_transactions (id, customer_id, type, amount, reference_type, reference_id,
+                    number, reference_number, created_by, created_at)
+                SELECT $3, $1, 'INVOICES', $4, 'INVOICES', $5, $6, NULL, NULL, CURRENT_TIMESTAMP
+                FROM updated
+                RETURNING id
+            )
+            SELECT (SELECT total_balance FROM target) AS current_balance,
+                   (SELECT id FROM inserted) AS transaction_id"
+                .to_string(),
+        ))
+        .bind(customer_id)
+        .bind(amount)
+        .bind(transaction_id)
+        .bind(negative_amount)
+        .bind(invoice_id)
+        .bind(invoice_number)
+        .select_one_as()
+        .await?;
+    let result = result.ok_or_else(|| PortalError::Infrastructure("Unable to consume balance".into()))?;
+    if result.current_balance.is_none() {
+        return Err(PortalError::Validation(format!(
+            "Customer balance not found for customer id: {customer_id}"
+        )));
+    }
+    if result.transaction_id.is_none() {
+        return Err(PortalError::Validation("Amount exceeds current balance".into()));
+    }
+    Ok(())
+}
+
+pub async fn allocate_payment(payment_id: Uuid, invoice_id: Uuid, amount: Decimal) -> Result<(), PortalError> {
+    let id = Uuid::new_v4();
+    db::query!(
+        "INSERT INTO payment_allocations (id, payment_id, invoice_id, allocated_amount, created_at)
+         VALUES ({id}, {payment_id}, {invoice_id}, {amount}, CURRENT_TIMESTAMP)"
+    )
+    .insert()
+    .await?;
+    Ok(())
+}
+
+pub async fn recalculate_invoice_status(invoice_id: Uuid) -> Result<(), PortalError> {
+    db::query!(
+        "UPDATE invoices i
+         SET status = CASE
+                WHEN (i.subtotal - COALESCE(i.returned_total, 0)
+                    - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                    + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
+                    - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
+                        JOIN payments p ON p.id = a.payment_id
+                        WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0)) <= 0 THEN 'PAID'
+                WHEN COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
+                        JOIN payments p ON p.id = a.payment_id
+                        WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) > 0 THEN 'PARTIALLY_PAID'
+                ELSE 'PENDING_PAYMENT'
+             END,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE i.id = {invoice_id}
+           AND i.status NOT IN ('DRAFT', 'CANCELLED', 'FULLY_RETURNED')"
+    )
+    .update()
+    .await?;
+    Ok(())
 }
 
 pub async fn list_payment_methods() -> Result<Vec<PaymentMethod>, PortalError> {

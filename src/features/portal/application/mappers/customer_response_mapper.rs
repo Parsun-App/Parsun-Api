@@ -69,13 +69,15 @@ impl CustomerResponseMapper {
     }
 
     pub fn to_notification(notification: &Notification) -> NotificationResponse {
-        let (title, message) = crate::shared::infrastructure::i18n::notification::translate_notification(
-            &notification.title,
-            &notification.message,
-            notification.title_key.as_deref(),
-            notification.message_key.as_deref(),
-            &notification.message_arguments,
-        );
+        let (title, message) =
+            crate::shared::infrastructure::i18n::notification::translate_notification_for(
+                "es",
+                &notification.title,
+                &notification.message,
+                notification.title_key.as_deref(),
+                notification.message_key.as_deref(),
+                &notification.message_arguments,
+            );
         NotificationResponse {
             id: notification.id,
             kind: notification.kind.clone(),
@@ -126,6 +128,7 @@ impl CustomerResponseMapper {
             confirmed_orders: 0,
             pending_invoices: 0,
             pending_amount: 0.0,
+            available_balance: 0.0,
             recent_activity: Vec::new(),
             pending_orders: 0,
         }

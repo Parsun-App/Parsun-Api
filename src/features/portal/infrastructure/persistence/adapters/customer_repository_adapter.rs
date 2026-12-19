@@ -31,4 +31,8 @@ impl CustomerRepository for PostgresPortalRepository {
     async fn customer_credit(&self, customer_id: Uuid) -> Result<(Decimal, Decimal), PortalError> {
         customer_queries::customer_credit(customer_id).await
     }
+
+    async fn customer_balance(&self, customer_id: Uuid) -> Result<Decimal, PortalError> {
+        customer_queries::customer_balance(customer_id).await
+    }
 }

@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use app::features::portal::application::domain::entity::{
     Address, Customer, CustomerProfile, Invoice, InvoiceBalance, Notification, Order, OrderProductInfo, Payment,
-    PaymentMethod, Product, Quote, RefreshToken,
+    PaymentMethod, PaymentTarget, Product, Quote, RefreshToken,
 };
 use app::features::portal::application::domain::repository::{
     CustomerRepository, InvoiceRepository, NotificationRepository, OrderRepository, PaymentRepository,
@@ -22,6 +22,7 @@ pub struct FakeState {
     pub orders: Vec<Order>,
     pub quotes: Vec<Quote>,
     pub payments: Vec<Payment>,
+    pub payment_targets: Vec<PaymentTarget>,
     pub products: Vec<Product>,
     pub order_products: Vec<OrderProductInfo>,
     pub accessible_products: Vec<(Uuid, Uuid)>,
@@ -30,6 +31,7 @@ pub struct FakeState {
     pub notifications: Vec<(Uuid, Notification)>,
     pub password_updates: Vec<(Uuid, String)>,
     pub credit: (Decimal, Decimal),
+    pub customer_balance: Decimal,
 }
 
 #[derive(Clone)]
@@ -77,6 +79,9 @@ impl CustomerRepository for FakePortalRepository {
     }
     async fn customer_credit(&self, _customer_id: Uuid) -> Result<(Decimal, Decimal), PortalError> {
         Ok(self.state.borrow().credit.clone())
+    }
+    async fn customer_balance(&self, _customer_id: Uuid) -> Result<Decimal, PortalError> {
+        Ok(self.state.borrow().customer_balance.clone())
     }
 }
 
@@ -394,6 +399,10 @@ impl PaymentRepository for FakePortalRepository {
         self.state.borrow_mut().payments.push(payment.clone());
         Ok(payment.clone())
     }
+    async fn insert_payment_targets(&self, targets: &[PaymentTarget]) -> Result<(), PortalError> {
+        self.state.borrow_mut().payment_targets.extend(targets.iter().cloned());
+        Ok(())
+    }
     async fn list_pending_payments(
         &self,
         customer_id: Uuid,
@@ -431,6 +440,31 @@ impl PaymentRepository for FakePortalRepository {
             .filter(|m| m.active)
             .cloned()
             .collect())
+    }
+    async fn consume_customer_balance(
+        &self,
+        _customer_id: Uuid,
+        amount: Decimal,
+        _invoice_id: Option<Uuid>,
+        _invoice_number: Option<String>,
+    ) -> Result<(), PortalError> {
+        let mut state = self.state.borrow_mut();
+        if amount > state.customer_balance {
+            return Err(PortalError::Validation("Amount exceeds current balance".into()));
+        }
+        state.customer_balance = state.customer_balance.clone() - amount;
+        Ok(())
+    }
+    async fn allocate_payment(
+        &self,
+        _payment_id: Uuid,
+        _invoice_id: Uuid,
+        _amount: Decimal,
+    ) -> Result<(), PortalError> {
+        Ok(())
+    }
+    async fn recalculate_invoice_status(&self, _invoice_id: Uuid) -> Result<(), PortalError> {
+        Ok(())
     }
 }
 
@@ -639,6 +673,7 @@ pub fn sample_payment(id: Uuid, customer_id: Uuid, status: &str, amount: Decimal
         payment_number: "PAY-2026-0001".into(),
         customer_id,
         amount,
+        balance_amount: Decimal::from(0),
         payment_method_id: None,
         payment_method_name: None,
         source: "PAYMENT_METHOD".into(),

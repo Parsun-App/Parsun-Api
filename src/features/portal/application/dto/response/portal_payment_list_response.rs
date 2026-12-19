@@ -12,6 +12,8 @@ pub struct PortalPaymentListResponse {
     pub method: String,
     pub status: String,
     pub amount: f64,
+    pub balance_amount: f64,
+    pub cash_amount: f64,
     pub applied_amount: f64,
     pub reference: Option<String>,
     pub reference_number: Option<String>,

@@ -103,11 +103,14 @@ impl<R: PortalRepository> ListPortalInvoicesUseCase<R> {
             }
             total_pending_approval += invoice.pending_approval_amount;
         }
+        let available_balance =
+            crate::features::portal::application::mappers::money(&self.repository.customer_balance(customer_id).await?);
         Ok(PortalInvoiceSummaryResponse {
             total_debt,
             pending_count,
             paid_this_month: 0.0,
             pending_approval_amount: total_pending_approval,
+            available_balance,
         })
     }
 }

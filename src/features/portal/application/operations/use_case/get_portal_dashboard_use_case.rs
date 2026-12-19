@@ -71,12 +71,14 @@ impl<R: PortalRepository> GetPortalDashboardUseCase<R> {
         recent.truncate(10);
 
         let pending_amount: f64 = pending_invoices.iter().map(|invoice| money(&invoice.balance())).sum();
+        let available_balance = money(&self.repository.customer_balance(customer_id).await?);
 
         Ok(PortalDashboardResponse {
             draft_quotes,
             confirmed_orders,
             pending_invoices: pending_invoices_count,
             pending_amount,
+            available_balance,
             recent_activity: recent,
             pending_orders,
         })
