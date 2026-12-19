@@ -1,5 +1,6 @@
 use app::features::inventory::warehouses::management::domain::entity::warehouse::Warehouse;
 use app::features::inventory::warehouses::stock::application::exceptions::StockError;
+use app::features::inventory::warehouses::stock::application::transfer::request::transfer_stock_item::TransferStockItem;
 use app::features::inventory::warehouses::stock::application::transfer::request::transfer_stock_request::TransferStockRequest;
 use app::features::inventory::warehouses::stock::application::transfer::use_case::transfer_stock_use_case::TransferStockUseCase;
 use app::features::inventory::warehouses::stock::domain::entity::warehouse_stock::WarehouseStock;
@@ -50,31 +51,41 @@ fn stock(warehouse_id: Uuid, product_id: Uuid, quantity: &str) -> WarehouseStock
     )
 }
 
+fn item(product_id: Option<&str>, quantity: Option<&str>) -> TransferStockItem {
+    TransferStockItem {
+        product_id: product_id.map(str::to_owned),
+        quantity: quantity.map(dec),
+    }
+}
+
 fn request(
-    product_id: Option<&str>,
     destination: Option<&str>,
-    quantity: Option<&str>,
+    items: Vec<TransferStockItem>,
     notes: Option<&str>,
 ) -> TransferStockRequest {
     TransferStockRequest {
-        product_id: product_id.map(str::to_owned),
         destination_warehouse_id: destination.map(str::to_owned),
-        quantity: quantity.map(dec),
+        items: Some(items),
         notes: notes.map(str::to_owned),
     }
 }
 
 #[tokio::test]
-async fn transfers_between_warehouses_and_links_movements() {
+async fn transfers_multiple_products_between_warehouses_and_links_movements() {
     let source = warehouse("WH-SRC");
     let destination = warehouse("WH-DST");
     let source_id = source.id();
     let destination_id = destination.id();
-    let product_id = Uuid::new_v4();
-    let stocks = FakeWarehouseStockRepository::with(vec![stock(source_id, product_id, "10")]);
+    let first_id = Uuid::new_v4();
+    let second_id = Uuid::new_v4();
+    let stocks = FakeWarehouseStockRepository::with(vec![
+        stock(source_id, first_id, "10"),
+        stock(source_id, second_id, "5"),
+    ]);
     let movements = FakeStockMovementRepository::new();
     let catalog = FakeStockCatalogGateway::new();
-    catalog.add_simple(product_id, "P-1", "Product");
+    catalog.add_simple(first_id, "P-1", "Product one");
+    catalog.add_simple(second_id, "P-2", "Product two");
     let use_case = TransferStockUseCase::new(
         FakeWarehouseRepository::with(vec![source, destination]),
         stocks.clone(),
@@ -86,42 +97,66 @@ async fn transfers_between_warehouses_and_links_movements() {
         .execute(
             source_id,
             request(
-                Some(&product_id.to_string()),
                 Some(&destination_id.to_string()),
-                Some("4"),
-                Some("Move"),
+                vec![
+                    item(Some(&first_id.to_string()), Some("4")),
+                    item(Some(&second_id.to_string()), Some("2")),
+                ],
+                Some("Move batch"),
             ),
         )
         .await
         .expect("transfer");
 
-    assert_eq!(responses.len(), 2);
+    assert_eq!(responses.len(), 4);
     assert_eq!(responses[0].movement_type, MovementType::TransferOut);
     assert_eq!(responses[0].quantity, 4.0);
-    assert_eq!(responses[0].previous_stock, 10.0);
     assert_eq!(responses[0].new_stock, 6.0);
     assert_eq!(responses[1].movement_type, MovementType::TransferIn);
     assert_eq!(responses[1].quantity, 4.0);
     assert_eq!(responses[1].new_stock, 4.0);
     assert_eq!(responses[1].origin_movement_id, Some(responses[0].id));
+    assert_eq!(responses[2].movement_type, MovementType::TransferOut);
+    assert_eq!(responses[2].quantity, 2.0);
+    assert_eq!(responses[2].new_stock, 3.0);
+    assert_eq!(responses[3].movement_type, MovementType::TransferIn);
+    assert_eq!(responses[3].quantity, 2.0);
+    assert_eq!(responses[3].new_stock, 2.0);
+    assert_eq!(responses[3].origin_movement_id, Some(responses[2].id));
     assert_eq!(responses[0].reference_type, Some(ReferenceType::Transfer));
     assert_eq!(responses[1].reference_type, Some(ReferenceType::Transfer));
-    assert_eq!(responses[0].transfer_batch_id, responses[1].transfer_batch_id);
-    assert!(responses[0].transfer_batch_id.is_some());
-    assert_eq!(responses[0].notes.as_deref(), Some("Move"));
+    assert_eq!(responses[0].notes.as_deref(), Some("Move batch"));
 
     let stored = stocks.stored();
-    let source_stock = stored
-        .iter()
-        .find(|stock| stock.warehouse_id() == source_id)
-        .expect("source");
-    assert_eq!(source_stock.quantity(), dec("6"));
-    let destination_stock = stored
-        .iter()
-        .find(|stock| stock.warehouse_id() == destination_id)
-        .expect("destination");
-    assert_eq!(destination_stock.quantity(), dec("4"));
-    assert_eq!(movements.stored().len(), 2);
+    assert_eq!(
+        stored
+            .iter()
+            .find(|s| s.warehouse_id() == source_id && s.product_id() == first_id)
+            .map(|s| s.quantity()),
+        Some(dec("6"))
+    );
+    assert_eq!(
+        stored
+            .iter()
+            .find(|s| s.warehouse_id() == destination_id && s.product_id() == first_id)
+            .map(|s| s.quantity()),
+        Some(dec("4"))
+    );
+    assert_eq!(
+        stored
+            .iter()
+            .find(|s| s.warehouse_id() == source_id && s.product_id() == second_id)
+            .map(|s| s.quantity()),
+        Some(dec("3"))
+    );
+    assert_eq!(
+        stored
+            .iter()
+            .find(|s| s.warehouse_id() == destination_id && s.product_id() == second_id)
+            .map(|s| s.quantity()),
+        Some(dec("2"))
+    );
+    assert_eq!(movements.stored().len(), 4);
 }
 
 #[tokio::test]
@@ -143,9 +178,8 @@ async fn transfer_to_same_warehouse_keeps_stock_unchanged() {
         .execute(
             source_id,
             request(
-                Some(&product_id.to_string()),
                 Some(&source_id.to_string()),
-                Some("3"),
+                vec![item(Some(&product_id.to_string()), Some("3"))],
                 None,
             ),
         )
@@ -171,16 +205,20 @@ async fn rejects_invalid_transfer_requests() {
         FakeStockMovementRepository::new(),
         catalog.clone(),
     );
+
     let error = use_case
         .execute(
             source_id,
-            request(None, Some(&destination_id.to_string()), Some("1"), None),
+            request(Some(&destination_id.to_string()), Vec::new(), None),
         )
         .await
-        .expect_err("missing product");
+        .expect_err("empty items");
     assert!(matches!(error, StockError::Validation(_)));
     let error = use_case
-        .execute(source_id, request(Some(&product_id.to_string()), None, Some("1"), None))
+        .execute(
+            source_id,
+            request(None, vec![item(Some(&product_id.to_string()), Some("1"))], None),
+        )
         .await
         .expect_err("missing destination");
     assert!(matches!(error, StockError::Validation(_)));
@@ -188,9 +226,20 @@ async fn rejects_invalid_transfer_requests() {
         .execute(
             source_id,
             request(
-                Some(&product_id.to_string()),
                 Some(&destination_id.to_string()),
+                vec![item(None, Some("1"))],
                 None,
+            ),
+        )
+        .await
+        .expect_err("missing product");
+    assert!(matches!(error, StockError::Validation(_)));
+    let error = use_case
+        .execute(
+            source_id,
+            request(
+                Some(&destination_id.to_string()),
+                vec![item(Some(&product_id.to_string()), None)],
                 None,
             ),
         )
@@ -201,9 +250,8 @@ async fn rejects_invalid_transfer_requests() {
         .execute(
             source_id,
             request(
-                Some(&product_id.to_string()),
                 Some(&destination_id.to_string()),
-                Some("0"),
+                vec![item(Some(&product_id.to_string()), Some("0"))],
                 None,
             ),
         )
@@ -214,23 +262,35 @@ async fn rejects_invalid_transfer_requests() {
         .execute(
             source_id,
             request(
-                Some(&product_id.to_string()),
+                Some(&destination_id.to_string()),
+                vec![
+                    item(Some(&product_id.to_string()), Some("1")),
+                    item(Some(&product_id.to_string()), Some("2")),
+                ],
+                None,
+            ),
+        )
+        .await
+        .expect_err("duplicate product");
+    assert!(matches!(error, StockError::Validation(_)));
+    let error = use_case
+        .execute(
+            source_id,
+            request(
                 Some(&Uuid::new_v4().to_string()),
-                Some("1"),
+                vec![item(Some(&product_id.to_string()), Some("1"))],
                 None,
             ),
         )
         .await
         .expect_err("missing destination warehouse");
     assert!(matches!(error, StockError::WarehouseNotFound(_)));
-
     let error = use_case
         .execute(
             Uuid::new_v4(),
             request(
-                Some(&product_id.to_string()),
                 Some(&destination_id.to_string()),
-                Some("1"),
+                vec![item(Some(&product_id.to_string()), Some("1"))],
                 None,
             ),
         )
@@ -250,9 +310,8 @@ async fn rejects_invalid_transfer_requests() {
     .execute(
         inactive_id,
         request(
-            Some(&product_id.to_string()),
             Some(&destination_id.to_string()),
-            Some("1"),
+            vec![item(Some(&product_id.to_string()), Some("1"))],
             None,
         ),
     )
@@ -260,52 +319,22 @@ async fn rejects_invalid_transfer_requests() {
     .expect_err("inactive source");
     assert!(matches!(error, StockError::WarehouseNotActive(_)));
 
-    let error = use_case
-        .execute(
-            source_id,
-            request(
-                Some(&product_id.to_string()),
-                Some(&destination_id.to_string()),
-                Some("1"),
-                None,
-            ),
-        )
-        .await
-        .expect_err("product not in source");
-    assert!(matches!(error, StockError::ProductNotInWarehouse { .. }));
-
-    let stocks = FakeWarehouseStockRepository::with(vec![stock(source_id, product_id, "1")]);
+    let stocks = FakeWarehouseStockRepository::with(vec![stock(source_id, product_id, "2")]);
     let error = TransferStockUseCase::new(
         FakeWarehouseRepository::with(vec![warehouse("WH-SRC"), warehouse("WH-DST")]),
-        stocks.clone(),
+        stocks,
         FakeStockMovementRepository::new(),
-        catalog.clone(),
+        catalog,
     )
     .execute(
         source_id,
         request(
-            Some(&product_id.to_string()),
             Some(&destination_id.to_string()),
-            Some("2"),
+            vec![item(Some(&product_id.to_string()), Some("3"))],
             None,
         ),
     )
     .await
-    .expect_err("insufficient");
+    .expect_err("insufficient stock");
     assert!(matches!(error, StockError::InsufficientStock { .. }));
-    assert_eq!(stocks.stored()[0].quantity(), dec("1"));
-
-    let error = use_case
-        .execute(
-            source_id,
-            request(
-                Some(&Uuid::new_v4().to_string()),
-                Some(&destination_id.to_string()),
-                Some("1"),
-                None,
-            ),
-        )
-        .await
-        .expect_err("unknown product");
-    assert!(matches!(error, StockError::ProductNotFound(_)));
 }

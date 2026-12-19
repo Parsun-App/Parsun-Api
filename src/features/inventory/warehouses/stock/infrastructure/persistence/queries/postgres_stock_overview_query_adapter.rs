@@ -19,7 +19,8 @@ LEFT JOIN categories c ON c.id = p.category_id"#;
 
 const WHERE_BASE: &str = r#"WHERE ($1::uuid IS NULL OR ws.warehouse_id = $1)
 AND ($2::uuid IS NULL OR p.category_id = $2)
-AND ($3::text IS NULL OR p.name ILIKE '%' || $3 || '%' OR p.code ILIKE '%' || $3 || '%' OR w.name ILIKE '%' || $3 || '%')"#;
+AND ($3::text IS NULL OR p.name ILIKE '%' || $3 || '%' OR p.code ILIKE '%' || $3 || '%' OR w.name ILIKE '%' || $3 || '%')
+AND ($4::uuid IS NULL OR ws.product_id = $4)"#;
 
 #[derive(Debug, db::FromRow)]
 struct TotalsRow {
@@ -78,6 +79,7 @@ impl PostgresStockOverviewQueryAdapter {
         &self,
         warehouse_id: Option<Uuid>,
         category_id: Option<Uuid>,
+        product_id: Option<Uuid>,
         search: Option<String>,
     ) -> Result<TotalsRow, StockError> {
         let sql = format!(
@@ -94,6 +96,7 @@ impl PostgresStockOverviewQueryAdapter {
             .bind(warehouse_id)
             .bind(category_id)
             .bind(search)
+            .bind(product_id)
             .select_one_as()
             .await?;
         row.ok_or_else(|| StockError::Infrastructure("Unable to compute stock summary".into()))
@@ -103,6 +106,7 @@ impl PostgresStockOverviewQueryAdapter {
         &self,
         warehouse_id: Option<Uuid>,
         category_id: Option<Uuid>,
+        product_id: Option<Uuid>,
         search: Option<String>,
         extra: Option<(&str, Uuid)>,
         limit: Option<(i64, i64)>,
@@ -117,14 +121,16 @@ impl PostgresStockOverviewQueryAdapter {
             {FROM_STOCK} {WHERE_BASE}"#
         );
         if let Some((column, _)) = &extra {
-            sql.push_str(&format!(" AND {column} = $4"));
+            sql.push_str(&format!(" AND {column} = $5"));
         }
-        sql.push_str(" ORDER BY w.name, p.name, p.code, ws.id");
+        sql.push_str(
+            " ORDER BY CASE WHEN $3::text IS NOT NULL AND (p.name ILIKE $3 || '%' OR p.code ILIKE $3 || '%' OR w.name ILIKE $3 || '%') THEN 0 ELSE 1 END, w.name, p.name, p.code, ws.id",
+        );
         if limit.is_some() {
             if has_extra {
-                sql.push_str(" LIMIT $5 OFFSET $6");
+                sql.push_str(" LIMIT $6 OFFSET $7");
             } else {
-                sql.push_str(" LIMIT $4 OFFSET $5");
+                sql.push_str(" LIMIT $5 OFFSET $6");
             }
         }
         let connection = db::default_connection()?;
@@ -132,7 +138,8 @@ impl PostgresStockOverviewQueryAdapter {
             .query(AssertSqlSafe(sql))
             .bind(warehouse_id)
             .bind(category_id)
-            .bind(search);
+            .bind(search)
+            .bind(product_id);
         if let Some((_, value)) = extra {
             query = query.bind(value);
         }
@@ -199,7 +206,10 @@ impl PostgresStockOverviewQueryAdapter {
             SUM(ws.quantity - ws.reserved)::float8 AS available,
             COUNT(DISTINCT p.id) AS product_count, COUNT(DISTINCT w.id) AS warehouse_count
             {FROM_STOCK} {WHERE_BASE}
-            GROUP BY {group_columns} ORDER BY {order} LIMIT $4 OFFSET $5"#
+            GROUP BY {group_columns}
+            ORDER BY CASE WHEN $3::text IS NOT NULL AND ({group_name_expr} ILIKE $3 || '%') THEN 0 ELSE 1 END, {order}
+            LIMIT $5 OFFSET $6"#,
+            group_name_expr = if by_product { "p.name" } else { "w.name" }
         );
         let connection = db::default_connection()?;
         let offset = filter.page * filter.size;
@@ -208,6 +218,7 @@ impl PostgresStockOverviewQueryAdapter {
             .bind(filter.warehouse_id)
             .bind(filter.category_id)
             .bind(search)
+            .bind(filter.product_id)
             .bind(filter.size)
             .bind(offset)
             .select_as()
@@ -224,7 +235,7 @@ impl StockOverviewQueryGateway for PostgresStockOverviewQueryAdapter {
             Some(filter.search.to_lowercase())
         };
         let totals = self
-            .totals(filter.warehouse_id, filter.category_id, search.clone())
+            .totals(filter.warehouse_id, filter.category_id, filter.product_id, search.clone())
             .await?;
         let summary = StockOverviewSummary {
             product_count: totals.product_count,
@@ -241,6 +252,7 @@ impl StockOverviewQueryGateway for PostgresStockOverviewQueryAdapter {
                 .fetch_items(
                     filter.warehouse_id,
                     filter.category_id,
+                    filter.product_id,
                     search,
                     None,
                     Some((filter.size, filter.page * filter.size)),
@@ -268,6 +280,7 @@ impl StockOverviewQueryGateway for PostgresStockOverviewQueryAdapter {
                 .fetch_items(
                     filter.warehouse_id,
                     filter.category_id,
+                    filter.product_id,
                     search.clone(),
                     Some((identity, group_id)),
                     None,

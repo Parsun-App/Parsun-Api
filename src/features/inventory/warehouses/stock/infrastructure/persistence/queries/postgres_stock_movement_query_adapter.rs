@@ -157,7 +157,9 @@ impl PostgresStockMovementQueryAdapter {
         if let Some((column, _)) = &extra {
             sql.push_str(&format!(" AND {column} = $5"));
         }
-        sql.push_str(" ORDER BY sm.created_at DESC, sm.id DESC");
+        sql.push_str(
+            " ORDER BY CASE WHEN $4::text IS NOT NULL AND (p.name ILIKE $4 || '%' OR p.code ILIKE $4 || '%' OR w.name ILIKE $4 || '%' OR COALESCE(sm.reference_number, '') ILIKE $4 || '%') THEN 0 ELSE 1 END, sm.created_at DESC, sm.id DESC",
+        );
         if limit.is_some() {
             if has_extra {
                 sql.push_str(" LIMIT $6 OFFSET $7");
@@ -272,10 +274,17 @@ impl PostgresStockMovementQueryAdapter {
         search: Option<String>,
         spec: &GroupSpec,
     ) -> Result<Vec<GroupRow>, StockError> {
+        let search_prefix = match spec.identity {
+            "p.id" => "p.name ILIKE $4 || '%' OR p.code ILIKE $4 || '%'",
+            "w.id" => "w.name ILIKE $4 || '%'",
+            _ => "sm.movement_type ILIKE $4 || '%'",
+        };
         let sql = format!(
             r#"SELECT {}, COUNT(*) AS movement_count, {}, {}
             {FROM_MOVEMENTS} {WHERE_BASE}
-            GROUP BY {} ORDER BY {} LIMIT $5 OFFSET $6"#,
+            GROUP BY {}
+            ORDER BY CASE WHEN $4::text IS NOT NULL AND ({search_prefix}) THEN 0 ELSE 1 END,
+                {} LIMIT $5 OFFSET $6"#,
             spec.select, ENTRY_QUANTITY, EXIT_QUANTITY, spec.group_by, spec.order
         );
         let connection = db::default_connection()?;

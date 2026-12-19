@@ -77,7 +77,7 @@ pub async fn adjustment(
     Authenticated(_user): Authenticated<JwtUser>,
     Params(warehouse_id): Params<String>,
     Json(request): Json<StockAdjustmentRequest>,
-) -> laravel::Result<Created<StockMovementResponse>> {
+) -> laravel::Result<Created<Vec<StockMovementResponse>>> {
     let warehouse_id = parse_uuid(warehouse_id, "warehouse")?;
     let use_case = StockAdjustmentUseCase::new(
         PostgresWarehouseRepository::new(),

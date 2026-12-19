@@ -32,12 +32,12 @@ const ROUTES: &[RoutePermission] = &[
     RoutePermission::new(
         "POST",
         "/api/warehouses/*/stock/adjustment",
-        Some("INVENTORY_WAREHOUSES_RECORD_ENTRY"),
+        Some("INVENTORY_WAREHOUSES_RECORD_ADJUSTMENT"),
     ),
     RoutePermission::new(
         "POST",
         "/api/warehouses/*/stock/transfer",
-        Some("INVENTORY_WAREHOUSES_RECORD_EXIT"),
+        Some("INVENTORY_WAREHOUSES_RECORD_TRANSFER"),
     ),
     RoutePermission::new(
         "PUT",

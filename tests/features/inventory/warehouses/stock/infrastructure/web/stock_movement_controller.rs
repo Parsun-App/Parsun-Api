@@ -112,7 +112,7 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
     enter(&app, warehouse_id, product_id, 10).await;
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "productId": product_id.to_string(), "newQuantity": 6 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": -4 }] }))
         .await
         .assert_created();
 

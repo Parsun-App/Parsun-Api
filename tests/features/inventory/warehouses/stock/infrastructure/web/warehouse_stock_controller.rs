@@ -1,9 +1,25 @@
+use laravel::db;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
-use crate::support::auth::admin_token;
+use crate::support::auth::{admin_token, operator_token};
 use crate::support::fixtures::unique_name;
 use crate::warehouses::{create_test_product, create_warehouse_fixture};
+
+const OPERATOR_ROLE_ID: &str = "19d7455a-2972-3fa1-9e65-bb41a3c313af";
+
+async fn grant_operator_permission(action: &str) {
+    let role_id = Uuid::parse_str(OPERATOR_ROLE_ID).expect("role id");
+    let module = "INVENTORY_WAREHOUSES";
+    let action = action.to_owned();
+    db::query!(
+        "INSERT INTO auth_role_permissions (role_id, module, action)
+         VALUES ({role_id}, {module}, {action}) ON CONFLICT DO NOTHING"
+    )
+    .insert()
+    .await
+    .expect("grant operator permission");
+}
 
 async fn new_warehouse(app: &Application) -> Uuid {
     create_warehouse_fixture(
@@ -276,7 +292,54 @@ async fn exit_removes_stock_and_validates_availability(app: Application) {
 }
 
 #[laravel::test]
-async fn adjustment_sets_absolute_quantity_and_validates(app: Application) {
+async fn adjustment_and_transfer_require_their_own_permissions(app: Application) {
+    let source_id = new_warehouse(&app).await;
+    let destination_id = new_warehouse(&app).await;
+    let product_id = new_product(&app).await;
+    enter(&app, source_id, product_id, 10).await;
+
+    let adjustment = json!({
+        "items": [{ "productId": product_id.to_string(), "adjustment": -3 }]
+    });
+    let transfer = json!({
+        "destinationWarehouseId": destination_id.to_string(),
+        "items": [{ "productId": product_id.to_string(), "quantity": 2 }]
+    });
+
+    grant_operator_permission("RECORD_ENTRY").await;
+    app.post(&format!("/api/warehouses/{source_id}/stock/adjustment"))
+        .token(operator_token())
+        .json(adjustment.clone())
+        .await
+        .assert_forbidden();
+    app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
+        .token(operator_token())
+        .json(transfer.clone())
+        .await
+        .assert_forbidden();
+
+    grant_operator_permission("RECORD_ADJUSTMENT").await;
+    app.post(&format!("/api/warehouses/{source_id}/stock/adjustment"))
+        .token(operator_token())
+        .json(adjustment)
+        .await
+        .assert_created();
+    app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
+        .token(operator_token())
+        .json(transfer.clone())
+        .await
+        .assert_forbidden();
+
+    grant_operator_permission("RECORD_TRANSFER").await;
+    app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
+        .token(operator_token())
+        .json(transfer)
+        .await
+        .assert_created();
+}
+
+#[laravel::test]
+async fn adjustment_applies_signed_deltas_and_validates(app: Application) {
     let warehouse_id = new_warehouse(&app).await;
     let product_id = new_product(&app).await;
     enter(&app, warehouse_id, product_id, 10).await;
@@ -285,52 +348,99 @@ async fn adjustment_sets_absolute_quantity_and_validates(app: Application) {
         .post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
-            "newQuantity": 3,
+            "items": [{ "productId": product_id.to_string(), "adjustment": -7 }],
             "notes": "Physical count"
         }))
         .await;
     response
         .assert_created()
-        .assert_json_path("movementType", "ADJUSTMENT")
-        .assert_json_path("quantity", 7.0)
-        .assert_json_path("previousStock", 10.0)
-        .assert_json_path("newStock", 3.0)
-        .assert_json_path("notes", "Physical count");
+        .assert_json_count(1)
+        .assert_json_path("0.movementType", "ADJUSTMENT")
+        .assert_json_path("0.quantity", 7.0)
+        .assert_json_path("0.previousStock", 10.0)
+        .assert_json_path("0.newStock", 3.0)
+        .assert_json_path("0.notes", "Physical count");
     app.assert_database_has(
         "warehouse_stock",
         json!({ "warehouse_id": warehouse_id.to_string(), "product_id": product_id.to_string(), "quantity": 3 }),
     )
     .await;
 
+    let increase = app
+        .post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
+        .token(admin_token())
+        .json(json!({
+            "items": [{ "productId": product_id.to_string(), "adjustment": 4 }]
+        }))
+        .await;
+    increase
+        .assert_created()
+        .assert_json_path("0.movementType", "ADJUSTMENT")
+        .assert_json_path("0.quantity", 4.0)
+        .assert_json_path("0.previousStock", 3.0)
+        .assert_json_path("0.newStock", 7.0);
+
+    let second_product = new_product(&app).await;
+    enter(&app, warehouse_id, second_product, 5).await;
+    let batch = app
+        .post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
+        .token(admin_token())
+        .json(json!({
+            "items": [
+                { "productId": product_id.to_string(), "adjustment": 1 },
+                { "productId": second_product.to_string(), "adjustment": -2 }
+            ]
+        }))
+        .await;
+    batch
+        .assert_created()
+        .assert_json_count(2)
+        .assert_json_path("0.newStock", 8.0)
+        .assert_json_path("1.newStock", 3.0);
+    app.assert_database_has(
+        "warehouse_stock",
+        json!({ "warehouse_id": warehouse_id.to_string(), "product_id": second_product.to_string(), "quantity": 3 }),
+    )
+    .await;
+
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "productId": product_id.to_string(), "newQuantity": -1 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": 0 }] }))
         .await
         .assert_bad_request();
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "newQuantity": 1 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": -99 }] }))
         .await
         .assert_bad_request();
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "productId": "not-a-uuid", "newQuantity": 1 }))
+        .json(json!({ "items": [] }))
         .await
         .assert_bad_request();
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "productId": Uuid::new_v4().to_string(), "newQuantity": 1 }))
+        .json(json!({ "items": [{ "adjustment": 1 }] }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": "not-a-uuid", "adjustment": 1 }] }))
+        .await
+        .assert_bad_request();
+    app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": Uuid::new_v4().to_string(), "adjustment": 1 }] }))
         .await
         .assert_not_found();
     app.post(&format!("/api/warehouses/{}/stock/adjustment", Uuid::new_v4()))
         .token(admin_token())
-        .json(json!({ "productId": product_id.to_string(), "newQuantity": 1 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": 1 }] }))
         .await
         .assert_not_found();
     app.post("/api/warehouses/not-a-uuid/stock/adjustment")
         .token(admin_token())
-        .json(json!({ "productId": product_id.to_string(), "newQuantity": 1 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": 1 }] }))
         .await
         .assert_bad_request();
 }
@@ -346,9 +456,8 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
         .post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": destination_id.to_string(),
-            "quantity": 4,
+            "items": [{ "productId": product_id.to_string(), "quantity": 4 }],
             "notes": "Transfer"
         }))
         .await;
@@ -381,9 +490,8 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": destination_id.to_string(),
-            "quantity": 7
+            "items": [{ "productId": product_id.to_string(), "quantity": 7 }]
         }))
         .await
         .assert_status(409);
@@ -392,9 +500,8 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": other_product.to_string(),
             "destinationWarehouseId": destination_id.to_string(),
-            "quantity": 1
+            "items": [{ "productId": other_product.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_not_found();
@@ -402,26 +509,23 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
-            "quantity": 1
+            "items": [{ "productId": product_id.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_bad_request();
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": Uuid::new_v4().to_string(),
-            "quantity": 1
+            "items": [{ "productId": product_id.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_not_found();
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": "not-a-uuid",
-            "quantity": 1
+            "items": [{ "productId": product_id.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_bad_request();
@@ -431,9 +535,8 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
     app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": inactive_id.to_string(),
-            "quantity": 1
+            "items": [{ "productId": product_id.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_status(422);
@@ -443,9 +546,8 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
         .post(&format!("/api/warehouses/{source_id}/stock/transfer"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": source_id.to_string(),
-            "quantity": 2
+            "items": [{ "productId": product_id.to_string(), "quantity": 2 }]
         }))
         .await;
     response.assert_created().assert_json_count(2);
@@ -458,10 +560,67 @@ async fn transfer_moves_stock_between_warehouses_and_validates(app: Application)
     app.post("/api/warehouses/not-a-uuid/stock/transfer")
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
             "destinationWarehouseId": destination_id.to_string(),
-            "quantity": 1
+            "items": [{ "productId": product_id.to_string(), "quantity": 1 }]
         }))
         .await
         .assert_bad_request();
+}
+
+#[laravel::test]
+async fn transfer_moves_multiple_products_in_one_request(app: Application) {
+    let source_id = new_warehouse(&app).await;
+    let destination_id = new_warehouse(&app).await;
+    let first_id = new_product(&app).await;
+    let second_id = new_product(&app).await;
+    enter(&app, source_id, first_id, 10).await;
+    enter(&app, source_id, second_id, 5).await;
+
+    app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
+        .token(admin_token())
+        .json(json!({
+            "destinationWarehouseId": destination_id.to_string(),
+            "items": [
+                { "productId": first_id.to_string(), "quantity": 4 },
+                { "productId": second_id.to_string(), "quantity": 2 }
+            ],
+            "notes": "Batch"
+        }))
+        .await
+        .assert_created()
+        .assert_json_count(4)
+        .assert_json_path("0.movementType", "TRANSFER_OUT")
+        .assert_json_path("1.movementType", "TRANSFER_IN")
+        .assert_json_path("2.movementType", "TRANSFER_OUT")
+        .assert_json_path("3.movementType", "TRANSFER_IN");
+
+    app.assert_database_has(
+        "warehouse_stock",
+        json!({ "warehouse_id": source_id.to_string(), "product_id": first_id.to_string(), "quantity": 6 }),
+    )
+    .await;
+    app.assert_database_has(
+        "warehouse_stock",
+        json!({ "warehouse_id": destination_id.to_string(), "product_id": first_id.to_string(), "quantity": 4 }),
+    )
+    .await;
+    app.assert_database_has(
+        "warehouse_stock",
+        json!({ "warehouse_id": source_id.to_string(), "product_id": second_id.to_string(), "quantity": 3 }),
+    )
+    .await;
+    app.assert_database_has(
+        "warehouse_stock",
+        json!({ "warehouse_id": destination_id.to_string(), "product_id": second_id.to_string(), "quantity": 2 }),
+    )
+    .await;
+
+    app.post(&format!("/api/warehouses/{source_id}/stock/transfer"))
+        .token(admin_token())
+        .json(json!({
+            "destinationWarehouseId": destination_id.to_string(),
+            "items": [{ "productId": first_id.to_string(), "quantity": 1 }]
+        }))
+        .await
+        .assert_created();
 }

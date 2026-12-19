@@ -1,4 +1,5 @@
 use app::features::inventory::warehouses::management::domain::entity::warehouse::Warehouse;
+use app::features::inventory::warehouses::stock::application::adjustment::request::stock_adjustment_item::StockAdjustmentItem;
 use app::features::inventory::warehouses::stock::application::adjustment::request::stock_adjustment_request::StockAdjustmentRequest;
 use app::features::inventory::warehouses::stock::application::adjustment::use_case::stock_adjustment_use_case::StockAdjustmentUseCase;
 use app::features::inventory::warehouses::stock::application::exceptions::StockError;
@@ -29,61 +30,87 @@ fn make_warehouse() -> Warehouse {
     )
 }
 
-fn request(product_id: Option<&str>, quantity: Option<&str>, notes: Option<&str>) -> StockAdjustmentRequest {
-    StockAdjustmentRequest {
+fn item(product_id: Option<&str>, adjustment: Option<&str>) -> StockAdjustmentItem {
+    StockAdjustmentItem {
         product_id: product_id.map(str::to_owned),
-        new_quantity: quantity.map(dec),
+        adjustment: adjustment.map(dec),
+    }
+}
+
+fn request(items: Vec<StockAdjustmentItem>, notes: Option<&str>) -> StockAdjustmentRequest {
+    StockAdjustmentRequest {
+        items: Some(items),
         notes: notes.map(str::to_owned),
     }
 }
 
-#[tokio::test]
-async fn adjusts_existing_stock_and_records_delta() {
-    let warehouse = make_warehouse();
-    let warehouse_id = warehouse.id();
-    let product_id = Uuid::new_v4();
-    let existing = WarehouseStock::reconstitute(
+fn stock(warehouse_id: Uuid, product_id: Uuid, quantity: &str) -> WarehouseStock {
+    WarehouseStock::reconstitute(
         Uuid::new_v4(),
         warehouse_id,
         product_id,
-        dec("10"),
+        dec(quantity),
         dec("0"),
         dec("0"),
         String::new(),
         String::new(),
-    );
-    let stocks = FakeWarehouseStockRepository::with(vec![existing]);
+    )
+}
+
+#[tokio::test]
+async fn adjusts_multiple_products_with_positive_and_negative_deltas() {
+    let warehouse = make_warehouse();
+    let warehouse_id = warehouse.id();
+    let first_id = Uuid::new_v4();
+    let second_id = Uuid::new_v4();
+    let stocks = FakeWarehouseStockRepository::with(vec![
+        stock(warehouse_id, first_id, "10"),
+        stock(warehouse_id, second_id, "5"),
+    ]);
     let movements = FakeStockMovementRepository::new();
     let catalog = FakeStockCatalogGateway::new();
-    catalog.add_simple(product_id, "P-1", "Product");
+    catalog.add_simple(first_id, "P-1", "Product one");
+    catalog.add_simple(second_id, "P-2", "Product two");
     let use_case = StockAdjustmentUseCase::new(
         FakeWarehouseRepository::with(vec![warehouse]),
         stocks.clone(),
         movements.clone(),
-        catalog.clone(),
+        catalog,
     );
 
-    let response = use_case
+    let responses = use_case
         .execute(
             warehouse_id,
-            request(Some(&product_id.to_string()), Some("7"), Some("Counted")),
+            request(
+                vec![
+                    item(Some(&first_id.to_string()), Some("2")),
+                    item(Some(&second_id.to_string()), Some("-3")),
+                ],
+                Some("Counted"),
+            ),
         )
         .await
         .expect("adjust");
-    assert_eq!(response.movement_type, MovementType::Adjustment);
-    assert_eq!(response.quantity, 3.0);
-    assert_eq!(response.previous_stock, 10.0);
-    assert_eq!(response.new_stock, 7.0);
-    assert_eq!(response.notes.as_deref(), Some("Counted"));
-    assert_eq!(stocks.stored()[0].quantity(), dec("7"));
-    assert_eq!(movements.stored().len(), 1);
 
-    let response = use_case
-        .execute(warehouse_id, request(Some(&product_id.to_string()), Some("12"), None))
-        .await
-        .expect("increase");
-    assert_eq!(response.quantity, 5.0);
-    assert_eq!(response.new_stock, 12.0);
+    assert_eq!(responses.len(), 2);
+    assert_eq!(responses[0].movement_type, MovementType::Adjustment);
+    assert_eq!(responses[0].quantity, 2.0);
+    assert_eq!(responses[0].previous_stock, 10.0);
+    assert_eq!(responses[0].new_stock, 12.0);
+    assert_eq!(responses[0].notes.as_deref(), Some("Counted"));
+    assert_eq!(responses[1].quantity, 3.0);
+    assert_eq!(responses[1].previous_stock, 5.0);
+    assert_eq!(responses[1].new_stock, 2.0);
+    assert_eq!(movements.stored().len(), 2);
+    let stored = stocks.stored();
+    assert_eq!(
+        stored.iter().find(|item| item.product_id() == first_id).map(|item| item.quantity()),
+        Some(dec("12"))
+    );
+    assert_eq!(
+        stored.iter().find(|item| item.product_id() == second_id).map(|item| item.quantity()),
+        Some(dec("2"))
+    );
 }
 
 #[tokio::test]
@@ -101,12 +128,16 @@ async fn creates_stock_row_when_adjusting_new_product() {
         catalog,
     );
 
-    let response = use_case
-        .execute(warehouse_id, request(Some(&product_id.to_string()), Some("3"), None))
+    let responses = use_case
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), Some("3"))], None),
+        )
         .await
         .expect("adjust");
-    assert_eq!(response.previous_stock, 0.0);
-    assert_eq!(response.new_stock, 3.0);
+    assert_eq!(responses.len(), 1);
+    assert_eq!(responses[0].previous_stock, 0.0);
+    assert_eq!(responses[0].new_stock, 3.0);
     assert_eq!(stocks.stored().len(), 1);
     assert_eq!(stocks.stored()[0].quantity(), dec("3"));
 }
@@ -118,38 +149,70 @@ async fn rejects_invalid_adjustment_requests() {
     let product_id = Uuid::new_v4();
     let catalog = FakeStockCatalogGateway::new();
     catalog.add_simple(product_id, "P-1", "Product");
-    let use_case = StockAdjustmentUseCase::new(
-        FakeWarehouseRepository::with(vec![warehouse]),
-        FakeWarehouseStockRepository::new(),
-        FakeStockMovementRepository::new(),
-        catalog.clone(),
-    );
+
+    let build = |warehouses: FakeWarehouseRepository, stocks: FakeWarehouseStockRepository| {
+        StockAdjustmentUseCase::new(
+            warehouses,
+            stocks,
+            FakeStockMovementRepository::new(),
+            catalog.clone(),
+        )
+    };
+    let use_case = build(FakeWarehouseRepository::with(vec![warehouse]), FakeWarehouseStockRepository::new());
 
     let error = use_case
-        .execute(warehouse_id, request(None, Some("1"), None))
+        .execute(warehouse_id, request(Vec::new(), None))
+        .await
+        .expect_err("empty items");
+    assert!(matches!(error, StockError::Validation(_)));
+    let error = use_case
+        .execute(warehouse_id, request(vec![item(None, Some("1"))], None))
         .await
         .expect_err("missing product");
     assert!(matches!(error, StockError::Validation(_)));
     let error = use_case
-        .execute(warehouse_id, request(Some("not-uuid"), Some("1"), None))
+        .execute(warehouse_id, request(vec![item(Some("not-uuid"), Some("1"))], None))
         .await
         .expect_err("bad product id");
     assert!(matches!(error, StockError::Validation(_)));
     let error = use_case
-        .execute(warehouse_id, request(Some(&product_id.to_string()), None, None))
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), None)], None),
+        )
         .await
-        .expect_err("missing quantity");
+        .expect_err("missing adjustment");
     assert!(matches!(error, StockError::Validation(_)));
     let error = use_case
-        .execute(warehouse_id, request(Some(&product_id.to_string()), Some("-1"), None))
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), Some("0"))], None),
+        )
         .await
-        .expect_err("negative quantity");
+        .expect_err("zero adjustment");
+    assert!(matches!(error, StockError::Validation(_)));
+    let error = use_case
+        .execute(
+            warehouse_id,
+            request(
+                vec![
+                    item(Some(&product_id.to_string()), Some("1")),
+                    item(Some(&product_id.to_string()), Some("2")),
+                ],
+                None,
+            ),
+        )
+        .await
+        .expect_err("duplicate product");
     assert!(matches!(error, StockError::Validation(_)));
     let long_notes = "n".repeat(501);
     let error = use_case
         .execute(
             warehouse_id,
-            request(Some(&product_id.to_string()), Some("1"), Some(&long_notes)),
+            request(
+                vec![item(Some(&product_id.to_string()), Some("1"))],
+                Some(&long_notes),
+            ),
         )
         .await
         .expect_err("long notes");
@@ -157,33 +220,39 @@ async fn rejects_invalid_adjustment_requests() {
     let error = use_case
         .execute(
             warehouse_id,
-            request(Some(&Uuid::new_v4().to_string()), Some("1"), None),
+            request(vec![item(Some(&Uuid::new_v4().to_string()), Some("1"))], None),
         )
         .await
         .expect_err("unknown product");
     assert!(matches!(error, StockError::ProductNotFound(_)));
 
-    let error = StockAdjustmentUseCase::new(
-        FakeWarehouseRepository::new(),
-        FakeWarehouseStockRepository::new(),
-        FakeStockMovementRepository::new(),
-        catalog.clone(),
-    )
-    .execute(warehouse_id, request(Some(&product_id.to_string()), Some("1"), None))
-    .await
-    .expect_err("missing warehouse");
+    let stocks = FakeWarehouseStockRepository::with(vec![stock(warehouse_id, product_id, "2")]);
+    let error = build(FakeWarehouseRepository::with(vec![make_warehouse()]), stocks)
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), Some("-3"))], None),
+        )
+        .await
+        .expect_err("negative resulting stock");
+    assert!(matches!(error, StockError::Validation(_)));
+
+    let error = build(FakeWarehouseRepository::new(), FakeWarehouseStockRepository::new())
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), Some("1"))], None),
+        )
+        .await
+        .expect_err("missing warehouse");
     assert!(matches!(error, StockError::WarehouseNotFound(_)));
 
     let mut inactive = make_warehouse();
     inactive.deactivate();
-    let error = StockAdjustmentUseCase::new(
-        FakeWarehouseRepository::with(vec![inactive]),
-        FakeWarehouseStockRepository::new(),
-        FakeStockMovementRepository::new(),
-        catalog,
-    )
-    .execute(warehouse_id, request(Some(&product_id.to_string()), Some("1"), None))
-    .await
-    .expect_err("inactive warehouse");
+    let error = build(FakeWarehouseRepository::with(vec![inactive]), FakeWarehouseStockRepository::new())
+        .execute(
+            warehouse_id,
+            request(vec![item(Some(&product_id.to_string()), Some("1"))], None),
+        )
+        .await
+        .expect_err("inactive warehouse");
     assert!(matches!(error, StockError::WarehouseNotActive(_)));
 }

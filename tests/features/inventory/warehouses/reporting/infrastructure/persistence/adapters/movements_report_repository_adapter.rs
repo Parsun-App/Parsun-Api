@@ -24,8 +24,7 @@ async fn returns_movement_rows_with_filters(app: Application) {
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
         .json(json!({
-            "productId": product_id.to_string(),
-            "newQuantity": 5,
+            "items": [{ "productId": product_id.to_string(), "adjustment": -3 }],
             "notes": "Count"
         }))
         .await
