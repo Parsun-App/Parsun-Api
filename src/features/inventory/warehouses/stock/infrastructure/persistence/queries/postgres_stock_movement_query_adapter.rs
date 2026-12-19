@@ -19,14 +19,15 @@ JOIN warehouses w ON w.id = sm.warehouse_id
 JOIN products p ON p.id = sm.product_id
 LEFT JOIN categories c ON c.id = p.category_id"#;
 
-const ENTRY_QUANTITY: &str = r#"COALESCE(SUM(CASE WHEN sm.movement_type IN ('ENTRY', 'TRANSFER_IN', 'RETURN_ENTRY', 'CANCEL_ENTRY') THEN sm.quantity ELSE 0 END), 0)::float8 AS entry_quantity"#;
+const ENTRY_QUANTITY: &str = r#"COALESCE(SUM(CASE WHEN sm.movement_type IN ('ENTRY', 'TRANSFER_IN', 'RETURN_ENTRY', 'CANCEL_ENTRY') OR (sm.movement_type = 'ADJUSTMENT' AND sm.new_stock > sm.previous_stock) THEN sm.quantity ELSE 0 END), 0)::float8 AS entry_quantity"#;
 
-const EXIT_QUANTITY: &str = r#"COALESCE(SUM(CASE WHEN sm.movement_type IN ('EXIT', 'ADJUSTMENT', 'TRANSFER_OUT', 'COMPONENT_EXIT', 'SALE_EXIT', 'PURCHASE_RETURN_EXIT') THEN sm.quantity ELSE 0 END), 0)::float8 AS exit_quantity"#;
+const EXIT_QUANTITY: &str = r#"COALESCE(SUM(CASE WHEN sm.movement_type IN ('EXIT', 'TRANSFER_OUT', 'COMPONENT_EXIT', 'SALE_EXIT', 'PURCHASE_RETURN_EXIT') OR (sm.movement_type = 'ADJUSTMENT' AND sm.new_stock < sm.previous_stock) THEN sm.quantity ELSE 0 END), 0)::float8 AS exit_quantity"#;
 
-const WHERE_BASE: &str = r#"WHERE ($1::uuid IS NULL OR sm.warehouse_id = $1)
-AND ($2::uuid IS NULL OR sm.product_id = $2)
-AND ($3::text IS NULL OR sm.movement_type = $3)
-AND ($4::text IS NULL OR p.name ILIKE '%' || $4 || '%' OR p.code ILIKE '%' || $4 || '%' OR w.name ILIKE '%' || $4 || '%' OR COALESCE(sm.reference_number, '') ILIKE '%' || $4 || '%')"#;
+const WHERE_BASE: &str = r#"WHERE ($1::text IS NULL OR sm.warehouse_id = ANY(string_to_array($1::text, ',')::uuid[]))
+AND ($2::text IS NULL OR sm.product_id = ANY(string_to_array($2::text, ',')::uuid[]))
+AND ($3::text IS NULL OR sm.movement_type = ANY(string_to_array($3::text, ',')::text[]))
+AND ($4::text IS NULL OR p.category_id = ANY(string_to_array($4::text, ',')::uuid[]))
+AND ($5::text IS NULL OR p.name ILIKE '%' || $5 || '%' OR p.code ILIKE '%' || $5 || '%' OR w.name ILIKE '%' || $5 || '%' OR COALESCE(sm.reference_number, '') ILIKE '%' || $5 || '%')"#;
 
 enum BindVal {
     Uuid(Uuid),
@@ -99,6 +100,14 @@ struct ProductOptionRow {
     code: String,
 }
 
+fn join_uuids(ids: &[Uuid]) -> Option<String> {
+    (!ids.is_empty()).then(|| ids.iter().map(Uuid::to_string).collect::<Vec<_>>().join(","))
+}
+
+fn join_movement_types(types: &[MovementType]) -> Option<String> {
+    (!types.is_empty()).then(|| types.iter().map(MovementType::as_str).collect::<Vec<_>>().join(","))
+}
+
 #[derive(Clone, Default)]
 pub struct PostgresStockMovementQueryAdapter;
 
@@ -109,9 +118,10 @@ impl PostgresStockMovementQueryAdapter {
 
     async fn totals(
         &self,
-        warehouse_id: Option<Uuid>,
-        product_id: Option<Uuid>,
-        movement_type: Option<String>,
+        warehouse_ids: Option<String>,
+        product_ids: Option<String>,
+        movement_types: Option<String>,
+        category_ids: Option<String>,
         search: Option<String>,
     ) -> Result<TotalsRow, StockError> {
         let sql = format!(
@@ -125,20 +135,23 @@ impl PostgresStockMovementQueryAdapter {
         let connection = db::default_connection()?;
         let row: Option<TotalsRow> = connection
             .query(AssertSqlSafe(sql))
-            .bind(warehouse_id)
-            .bind(product_id)
-            .bind(movement_type)
+            .bind(warehouse_ids)
+            .bind(product_ids)
+            .bind(movement_types)
+            .bind(category_ids)
             .bind(search)
             .select_one_as()
             .await?;
         row.ok_or_else(|| StockError::Infrastructure("Unable to compute movement summary".into()))
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn fetch_items(
         &self,
-        warehouse_id: Option<Uuid>,
-        product_id: Option<Uuid>,
-        movement_type: Option<String>,
+        warehouse_ids: Option<String>,
+        product_ids: Option<String>,
+        movement_types: Option<String>,
+        category_ids: Option<String>,
         search: Option<String>,
         extra: Option<(&str, BindVal)>,
         limit: Option<(i64, i64)>,
@@ -155,24 +168,25 @@ impl PostgresStockMovementQueryAdapter {
             {FROM_MOVEMENTS} {WHERE_BASE}"#
         );
         if let Some((column, _)) = &extra {
-            sql.push_str(&format!(" AND {column} = $5"));
+            sql.push_str(&format!(" AND {column} = $6"));
         }
         sql.push_str(
-            " ORDER BY CASE WHEN $4::text IS NOT NULL AND (p.name ILIKE $4 || '%' OR p.code ILIKE $4 || '%' OR w.name ILIKE $4 || '%' OR COALESCE(sm.reference_number, '') ILIKE $4 || '%') THEN 0 ELSE 1 END, sm.created_at DESC, sm.id DESC",
+            " ORDER BY CASE WHEN $5::text IS NOT NULL AND (p.name ILIKE $5 || '%' OR p.code ILIKE $5 || '%' OR w.name ILIKE $5 || '%' OR COALESCE(sm.reference_number, '') ILIKE $5 || '%') THEN 0 ELSE 1 END, sm.created_at DESC, sm.id DESC",
         );
         if limit.is_some() {
             if has_extra {
-                sql.push_str(" LIMIT $6 OFFSET $7");
+                sql.push_str(" LIMIT $7 OFFSET $8");
             } else {
-                sql.push_str(" LIMIT $5 OFFSET $6");
+                sql.push_str(" LIMIT $6 OFFSET $7");
             }
         }
         let connection = db::default_connection()?;
         let mut query = connection
             .query(AssertSqlSafe(sql))
-            .bind(warehouse_id)
-            .bind(product_id)
-            .bind(movement_type)
+            .bind(warehouse_ids)
+            .bind(product_ids)
+            .bind(movement_types)
+            .bind(category_ids)
             .bind(search);
         if let Some((_, value)) = extra {
             query = match value {
@@ -267,33 +281,38 @@ impl PostgresStockMovementQueryAdapter {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn fetch_groups(
         &self,
         filter: &StockMovementFilter,
-        movement_type: Option<String>,
+        warehouse_ids: Option<String>,
+        product_ids: Option<String>,
+        movement_types: Option<String>,
+        category_ids: Option<String>,
         search: Option<String>,
         spec: &GroupSpec,
     ) -> Result<Vec<GroupRow>, StockError> {
         let search_prefix = match spec.identity {
-            "p.id" => "p.name ILIKE $4 || '%' OR p.code ILIKE $4 || '%'",
-            "w.id" => "w.name ILIKE $4 || '%'",
-            _ => "sm.movement_type ILIKE $4 || '%'",
+            "p.id" => "p.name ILIKE $5 || '%' OR p.code ILIKE $5 || '%'",
+            "w.id" => "w.name ILIKE $5 || '%'",
+            _ => "sm.movement_type ILIKE $5 || '%'",
         };
         let sql = format!(
             r#"SELECT {}, COUNT(*) AS movement_count, {}, {}
             {FROM_MOVEMENTS} {WHERE_BASE}
             GROUP BY {}
-            ORDER BY CASE WHEN $4::text IS NOT NULL AND ({search_prefix}) THEN 0 ELSE 1 END,
-                {} LIMIT $5 OFFSET $6"#,
+            ORDER BY CASE WHEN $5::text IS NOT NULL AND ({search_prefix}) THEN 0 ELSE 1 END,
+                {} LIMIT $6 OFFSET $7"#,
             spec.select, ENTRY_QUANTITY, EXIT_QUANTITY, spec.group_by, spec.order
         );
         let connection = db::default_connection()?;
         let offset = filter.page * filter.size;
         let rows: Vec<GroupRow> = connection
             .query(AssertSqlSafe(sql))
-            .bind(filter.warehouse_id)
-            .bind(filter.product_id)
-            .bind(movement_type)
+            .bind(warehouse_ids)
+            .bind(product_ids)
+            .bind(movement_types)
+            .bind(category_ids)
             .bind(search)
             .bind(filter.size)
             .bind(offset)
@@ -310,12 +329,16 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
         } else {
             Some(filter.search.to_lowercase())
         };
-        let movement_type = filter.movement_type.map(|value| value.as_str().to_owned());
+        let warehouse_ids = join_uuids(&filter.warehouse_ids);
+        let product_ids = join_uuids(&filter.product_ids);
+        let movement_types = join_movement_types(&filter.movement_types);
+        let category_ids = join_uuids(&filter.category_ids);
         let totals = self
             .totals(
-                filter.warehouse_id,
-                filter.product_id,
-                movement_type.clone(),
+                warehouse_ids.clone(),
+                product_ids.clone(),
+                movement_types.clone(),
+                category_ids.clone(),
                 search.clone(),
             )
             .await?;
@@ -333,9 +356,10 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
         if filter.group_by == StockMovementGroupBy::None {
             let items = self
                 .fetch_items(
-                    filter.warehouse_id,
-                    filter.product_id,
-                    movement_type,
+                    warehouse_ids,
+                    product_ids,
+                    movement_types,
+                    category_ids,
                     search,
                     None,
                     Some((filter.size, filter.page * filter.size)),
@@ -349,7 +373,15 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
 
         let spec = Self::group_spec(filter.group_by)?;
         let group_rows = self
-            .fetch_groups(filter, movement_type.clone(), search.clone(), &spec)
+            .fetch_groups(
+                filter,
+                warehouse_ids.clone(),
+                product_ids.clone(),
+                movement_types.clone(),
+                category_ids.clone(),
+                search.clone(),
+                &spec,
+            )
             .await?;
         let group_count = match filter.group_by {
             StockMovementGroupBy::Product => summary.product_count,
@@ -368,9 +400,10 @@ impl StockMovementQueryGateway for PostgresStockMovementQueryAdapter {
             };
             let items = self
                 .fetch_items(
-                    filter.warehouse_id,
-                    filter.product_id,
-                    movement_type.clone(),
+                    warehouse_ids.clone(),
+                    product_ids.clone(),
+                    movement_types.clone(),
+                    category_ids.clone(),
                     search.clone(),
                     Some((spec.identity, extra_value)),
                     None,

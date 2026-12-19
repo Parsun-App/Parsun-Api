@@ -6,6 +6,7 @@ use app::features::inventory::warehouses::reporting::application::dto::response:
 use app::features::inventory::warehouses::reporting::application::generate_movements_pdf::use_case::generate_movements_pdf_use_case::GenerateMovementsPdfUseCase;
 use app::features::inventory::warehouses::reporting::application::ports::out::movements_pdf_port::MovementsPdfPort;
 use app::features::inventory::warehouses::reporting::application::ports::out::movements_report_repository_port::MovementsReportRepositoryPort;
+use app::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use uuid::Uuid;
 
 struct FakeRepository {
@@ -67,9 +68,10 @@ async fn delegates_query_and_items() {
     );
     let bytes = use_case
         .execute(MovementsPdfQuery {
-            warehouse_id: None,
+            warehouse_ids: Vec::new(),
             product_id: None,
-            movement_type: Some("ENTRY".into()),
+            category_ids: Vec::new(),
+            movement_types: vec![MovementType::Entry],
             date_from: Some("2026-01-01".into()),
             date_to: Some("2026-01-31".into()),
         })
@@ -78,7 +80,7 @@ async fn delegates_query_and_items() {
     assert_eq!(bytes, b"%PDF-movements");
     assert_eq!(received.lock().expect("lock").len(), 1);
     let saved = query.lock().expect("lock").clone().expect("query");
-    assert_eq!(saved.movement_type.as_deref(), Some("ENTRY"));
+    assert_eq!(saved.movement_types, vec![MovementType::Entry]);
     assert_eq!(saved.date_from.as_deref(), Some("2026-01-01"));
 
     let use_case = GenerateMovementsPdfUseCase::new(
@@ -93,9 +95,10 @@ async fn delegates_query_and_items() {
     );
     let error = use_case
         .execute(MovementsPdfQuery {
-            warehouse_id: None,
+            warehouse_ids: Vec::new(),
             product_id: None,
-            movement_type: None,
+            category_ids: Vec::new(),
+            movement_types: Vec::new(),
             date_from: None,
             date_to: None,
         })

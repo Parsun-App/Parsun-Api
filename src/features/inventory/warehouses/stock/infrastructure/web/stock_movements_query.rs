@@ -10,6 +10,7 @@ use crate::features::inventory::warehouses::stock::domain::valueobjects::movemen
 pub struct StockMovementsQuery {
     pub warehouse_id: Option<String>,
     pub product_id: Option<String>,
+    pub category_id: Option<String>,
     pub movement_type: Option<String>,
     pub search: Option<String>,
     pub page: Option<String>,
@@ -19,16 +20,10 @@ pub struct StockMovementsQuery {
 
 impl StockMovementsQuery {
     pub fn to_filter(&self) -> Result<StockMovementFilter, StockError> {
-        let warehouse_id = Self::uuid("warehouseId", self.warehouse_id.as_deref())?;
-        let product_id = Self::uuid("productId", self.product_id.as_deref())?;
-        let movement_type = match Self::text(self.movement_type.as_deref()) {
-            Some(value) => Some(MovementType::parse(&value).ok_or_else(|| {
-                StockError::Validation(format!(
-                    "Invalid value '{value}' for parameter 'movementType'. Expected a valid movement type."
-                ))
-            })?),
-            None => None,
-        };
+        let warehouse_ids = Self::uuid_list("warehouseId", self.warehouse_id.as_deref())?;
+        let product_ids = Self::uuid_list("productId", self.product_id.as_deref())?;
+        let category_ids = Self::uuid_list("categoryId", self.category_id.as_deref())?;
+        let movement_types = Self::movement_types(self.movement_type.as_deref())?;
         let group_by = match Self::text(self.group_by.as_deref()) {
             Some(value) => StockMovementGroupBy::parse(&value).ok_or_else(|| {
                 StockError::Validation(format!(
@@ -40,9 +35,10 @@ impl StockMovementsQuery {
         let page = Self::integer("page", self.page.as_deref(), 0)?;
         let size = Self::integer("size", self.size.as_deref(), 20)?;
         StockMovementFilter::new(
-            warehouse_id,
-            product_id,
-            movement_type,
+            warehouse_ids,
+            product_ids,
+            category_ids,
+            movement_types,
             self.search.clone(),
             page,
             size,
@@ -50,15 +46,40 @@ impl StockMovementsQuery {
         )
     }
 
-    fn uuid(parameter: &str, raw: Option<&str>) -> Result<Option<Uuid>, StockError> {
+    fn uuid_list(parameter: &str, raw: Option<&str>) -> Result<Vec<Uuid>, StockError> {
         let Some(value) = Self::text(raw) else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
-        Uuid::parse_str(&value).map(Some).map_err(|_| {
-            StockError::Validation(format!(
-                "Invalid value '{value}' for parameter '{parameter}'. Expected a valid UUID."
-            ))
-        })
+        value
+            .split(',')
+            .map(str::trim)
+            .filter(|item| !item.is_empty())
+            .map(|item| {
+                Uuid::parse_str(item).map_err(|_| {
+                    StockError::Validation(format!(
+                        "Invalid value '{item}' for parameter '{parameter}'. Expected a valid UUID."
+                    ))
+                })
+            })
+            .collect()
+    }
+
+    fn movement_types(raw: Option<&str>) -> Result<Vec<MovementType>, StockError> {
+        let Some(value) = Self::text(raw) else {
+            return Ok(Vec::new());
+        };
+        value
+            .split(',')
+            .map(str::trim)
+            .filter(|item| !item.is_empty())
+            .map(|item| {
+                MovementType::parse(item).ok_or_else(|| {
+                    StockError::Validation(format!(
+                        "Invalid value '{item}' for parameter 'movementType'. Expected a valid movement type."
+                    ))
+                })
+            })
+            .collect()
     }
 
     fn integer(parameter: &str, raw: Option<&str>, default_value: i64) -> Result<i64, StockError> {

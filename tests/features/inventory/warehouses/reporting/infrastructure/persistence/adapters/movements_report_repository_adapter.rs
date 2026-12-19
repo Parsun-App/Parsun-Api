@@ -1,6 +1,7 @@
 use app::features::inventory::warehouses::reporting::application::dto::query::model::movements_pdf_query::MovementsPdfQuery;
 use app::features::inventory::warehouses::reporting::application::ports::out::movements_report_repository_port::MovementsReportRepositoryPort;
 use app::features::inventory::warehouses::reporting::infrastructure::persistence::adapters::movements_report_repository_adapter::MovementsReportRepositoryAdapter;
+use app::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
 use laravel::testing::prelude::*;
 
 use crate::support::auth::admin_token;
@@ -32,9 +33,10 @@ async fn returns_movement_rows_with_filters(app: Application) {
 
     let all = adapter
         .find_all_for_pdf(&MovementsPdfQuery {
-            warehouse_id: Some(warehouse_id),
+            warehouse_ids: vec![warehouse_id],
             product_id: Some(product_id),
-            movement_type: None,
+            category_ids: Vec::new(),
+            movement_types: Vec::new(),
             date_from: Some("2000-01-01".into()),
             date_to: Some("2100-01-01".into()),
         })
@@ -54,9 +56,10 @@ async fn returns_movement_rows_with_filters(app: Application) {
 
     let only_entries = adapter
         .find_all_for_pdf(&MovementsPdfQuery {
-            warehouse_id: Some(warehouse_id),
+            warehouse_ids: vec![warehouse_id],
             product_id: None,
-            movement_type: Some("ENTRY".into()),
+            category_ids: Vec::new(),
+            movement_types: vec![MovementType::Entry],
             date_from: None,
             date_to: None,
         })
@@ -65,11 +68,25 @@ async fn returns_movement_rows_with_filters(app: Application) {
     assert_eq!(only_entries.len(), 1);
     assert_eq!(only_entries[0].movement_type, "ENTRY");
 
+    let entry_or_adjustment = adapter
+        .find_all_for_pdf(&MovementsPdfQuery {
+            warehouse_ids: vec![warehouse_id],
+            product_id: None,
+            category_ids: Vec::new(),
+            movement_types: vec![MovementType::Entry, MovementType::Adjustment],
+            date_from: None,
+            date_to: None,
+        })
+        .await
+        .expect("entry or adjustment");
+    assert_eq!(entry_or_adjustment.len(), 2);
+
     let none = adapter
         .find_all_for_pdf(&MovementsPdfQuery {
-            warehouse_id: Some(warehouse_id),
+            warehouse_ids: vec![warehouse_id],
             product_id: None,
-            movement_type: None,
+            category_ids: Vec::new(),
+            movement_types: Vec::new(),
             date_from: Some("2100-01-01".into()),
             date_to: None,
         })

@@ -33,7 +33,7 @@ impl MovementsExcelPort for MovementsExcelGenerator {
                     item.warehouse_name.clone(),
                     item.product_name.clone(),
                     item.sku.clone(),
-                    item.movement_type.clone(),
+                    messages::code(&item.movement_type),
                     messages::decimal_es(item.quantity, 2),
                     messages::decimal_es(item.previous_stock, 2),
                     messages::decimal_es(item.new_stock, 2),
