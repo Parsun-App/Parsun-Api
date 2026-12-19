@@ -655,6 +655,16 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
         let order_fragment = format!("{column} {direction}, i.id {direction}");
         let outer_column = column.replacen("i.", "p.", 1);
         let outer_order = format!("{outer_column} {direction}, p.id {direction}");
+        let search_order = if filters.search.is_some() {
+            "CASE WHEN i.invoice_number ILIKE substring($5::text from 2) OR i.customer_name ILIKE substring($5::text from 2) OR i.customer_rif ILIKE substring($5::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
+        let outer_search_order = if filters.search.is_some() {
+            "CASE WHEN p.invoice_number ILIKE substring($5::text from 2) OR p.customer_name ILIKE substring($5::text from 2) OR p.customer_rif ILIKE substring($5::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
 
         let connection = db::default_connection()?;
         let offset = filters.page * filters.size;
@@ -662,7 +672,7 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             "WITH page AS (
                 SELECT i.*, COUNT(*) OVER() AS total_count
                 FROM invoices i {where_sql}
-                ORDER BY {order_fragment}
+                ORDER BY {search_order}{order_fragment}
                 LIMIT $11 OFFSET $12
              )
              SELECT p.id, p.invoice_number, p.customer_id, p.customer_name, p.status,
@@ -703,7 +713,7 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
                  WHERE dn.invoice_id IN (SELECT id FROM page)
                  GROUP BY dn.invoice_id
              ) dn ON dn.invoice_id = p.id
-             ORDER BY {outer_order}"
+             ORDER BY {outer_search_order}{outer_order}"
         );
         let rows: Vec<ListRow> = connection
             .query(AssertSqlSafe(rows_sql))

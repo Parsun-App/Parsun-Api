@@ -285,6 +285,11 @@ impl ReturnRepository for PostgresReturnRepository {
             _ => "r.created_at",
         };
         let order_fragment = format!("{column} {direction}, r.id {direction}");
+        let search_order = if filters.search.is_some() {
+            "CASE WHEN r.return_number ILIKE substring($6::text from 2) OR r.reason ILIKE substring($6::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
 
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM returns r {where_sql}");
@@ -309,7 +314,7 @@ impl ReturnRepository for PostgresReturnRepository {
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at
              FROM returns r
              LEFT JOIN invoices i ON i.id = r.invoice_id
-             {where_sql} ORDER BY {order_fragment} LIMIT $7 OFFSET $8"
+             {where_sql} ORDER BY {search_order}{order_fragment} LIMIT $7 OFFSET $8"
         );
         let rows: Vec<ListRow> = connection
             .query(AssertSqlSafe(rows_sql))

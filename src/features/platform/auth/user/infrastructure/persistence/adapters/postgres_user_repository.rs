@@ -217,6 +217,11 @@ impl UserRepository for PostgresUserRepository {
         order_dir: &str,
     ) -> laravel::Result<(Vec<User>, i64)> {
         let search = search.map(str::to_owned);
+        let search_order = if search.is_some() {
+            "CASE WHEN u.user_name ILIKE $1 || '%' OR u.email ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let where_sql =
             "WHERE ($1::text IS NULL OR u.user_name ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%')
             AND ($2::uuid IS NULL OR u.role_id = $2)
@@ -247,7 +252,8 @@ impl UserRepository for PostgresUserRepository {
             "ASC"
         };
         let offset = page * size;
-        let rows_sql = format!("{SELECT_USER} {where_sql} ORDER BY {column} {direction} LIMIT $5 OFFSET $6");
+        let rows_sql =
+            format!("{SELECT_USER} {where_sql} ORDER BY {search_order}{column} {direction} LIMIT $5 OFFSET $6");
         let rows: Vec<UserRow> = connection
             .query(AssertSqlSafe(rows_sql))
             .bind(search)

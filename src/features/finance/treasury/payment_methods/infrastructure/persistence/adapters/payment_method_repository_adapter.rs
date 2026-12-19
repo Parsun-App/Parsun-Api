@@ -133,6 +133,11 @@ impl PaymentMethodRepository for PaymentMethodRepositoryAdapter {
         order: &str,
     ) -> FinanceResult<(Vec<(PaymentMethod, bool)>, i64)> {
         let search = search.map(str::to_owned);
+        let search_order = if search.is_some() {
+            "CASE WHEN pm.name ILIKE $1 || '%' OR COALESCE(pm.description, '') ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let mut where_sql = String::from(
             "WHERE ($1::text IS NULL OR pm.name ILIKE '%' || $1 || '%' OR COALESCE(pm.description, '') ILIKE '%' || $1 || '%') AND ($2::boolean IS NULL OR pm.is_active = $2)",
         );
@@ -154,7 +159,7 @@ impl PaymentMethodRepository for PaymentMethodRepositoryAdapter {
                     EXISTS (SELECT 1 FROM payments p WHERE p.payment_method_id = pm.id) AS has_associated_records,
                     to_char(pm.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(pm.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-             FROM payment_methods pm {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
+             FROM payment_methods pm {where_sql} ORDER BY {search_order}{order} LIMIT $3 OFFSET $4"
         );
         #[derive(Debug, db::FromRow)]
         struct ListRow {

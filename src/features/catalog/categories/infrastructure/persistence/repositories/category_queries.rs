@@ -110,6 +110,11 @@ impl CategoryQueries {
         order: &str,
     ) -> Result<(Vec<CategoryListRow>, i64), CategoryError> {
         let search = search.map(str::to_owned);
+        let search_order = if search.is_some() {
+            "CASE WHEN c.name ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let mut where_sql = String::from(
             "WHERE ($1::text IS NULL OR c.name ILIKE '%' || $1 || '%') AND ($2::boolean IS NULL OR c.active = $2)",
         );
@@ -131,7 +136,7 @@ impl CategoryQueries {
                     (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active) = 0 AS deletable,
                     to_char(c.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(c.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-             FROM categories c {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
+             FROM categories c {where_sql} ORDER BY {search_order}{order} LIMIT $3 OFFSET $4"
         );
         let rows: Vec<CategoryListRow> = connection
             .query(AssertSqlSafe(rows_sql))

@@ -198,6 +198,11 @@ impl SupplierPaymentRepositoryAdapter {
             AND ($3::uuid IS NULL OR supplier_id = $3)
             AND ($4::text IS NULL OR status = $4)
             AND ($5::text IS NULL OR $5 = '' OR payment_number ILIKE $5 OR COALESCE(reference_number, '') ILIKE $5)";
+        let search_order = if pattern.is_empty() {
+            ""
+        } else {
+            "CASE WHEN payment_number ILIKE substring($5::text from 2) OR COALESCE(reference_number, '') ILIKE substring($5::text from 2) THEN 0 ELSE 1 END, "
+        };
         let order = match order_by.as_deref().unwrap_or("createdAt") {
             "paymentNumber" => "payment_number",
             "amount" => "amount",
@@ -229,7 +234,7 @@ impl SupplierPaymentRepositoryAdapter {
         let offset = page * size;
         let rows_sql = format!(
             "SELECT {SELECT_COLUMNS} FROM supplier_payments {where_sql}
-             ORDER BY {order} {direction}, id {direction} LIMIT $6 OFFSET $7"
+             ORDER BY {search_order}{order} {direction}, id {direction} LIMIT $6 OFFSET $7"
         );
         let rows: Vec<SupplierPaymentRow> = connection
             .query(AssertSqlSafe(rows_sql))

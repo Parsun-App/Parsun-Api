@@ -258,6 +258,11 @@ impl PayablesRepositoryAdapter {
             ));
         }
         let order = order_by(sort.as_deref());
+        let search_order = if pattern.is_some() {
+            "CASE WHEN s.legal_name ILIKE substring($1::text from 2) OR s.alias ILIKE substring($1::text from 2) OR s.rif ILIKE substring($1::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let select_sql = format!(
             "SELECT s.id, s.legal_name, s.alias, s.rif, d.total_debt,
                 COALESCE(pend.pending_amount, 0) AS pending_amount,
@@ -265,7 +270,7 @@ impl PayablesRepositoryAdapter {
                 s.credit_days, s.credit_limit,
                 GREATEST(s.credit_limit - d.total_debt + COALESCE(sb.total_balance, 0), 0) AS available_credit,
                 COALESCE(sb.total_balance, 0) AS supplier_balance
-             {base} ORDER BY {order} LIMIT $2 OFFSET $3"
+             {base} ORDER BY {search_order}{order} LIMIT $2 OFFSET $3"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -435,6 +440,11 @@ impl PayablesRepositoryAdapter {
             .await?
             .unwrap_or(0);
         let offset = page * size;
+        let search_order = if pattern.is_some() {
+            "CASE WHEN p.purchase_number ILIKE substring($3::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let select_sql = format!(
             "SELECT p.id, p.purchase_number, p.status, p.payment_type,
                 to_char(p.issue_date, 'YYYY-MM-DD') AS issue_date,
@@ -450,7 +460,7 @@ impl PayablesRepositoryAdapter {
                  JOIN supplier_payments sp ON sp.id = a.payment_id
                  WHERE a.purchase_id = p.id AND sp.status = 'PENDING' LIMIT 1) AS pending_payment_status
              {from_sql} {where_sql}
-             ORDER BY p.issue_date DESC, p.created_at DESC LIMIT $4 OFFSET $5"
+             ORDER BY {search_order}p.issue_date DESC, p.created_at DESC LIMIT $4 OFFSET $5"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -549,6 +559,11 @@ impl PayablesRepositoryAdapter {
             .await?
             .unwrap_or(0);
         let offset = page * size;
+        let search_order = if pattern.is_some() {
+            "CASE WHEN sp.payment_number ILIKE substring($3::text from 2) OR s.legal_name ILIKE substring($3::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let data_sql = format!(
             "SELECT sp.id, sp.payment_number, sp.supplier_id, s.legal_name,
                 sp.amount, COALESCE(sp.applied_amount, 0) AS applied_amount, pm.name,
@@ -563,7 +578,7 @@ impl PayablesRepositoryAdapter {
              JOIN suppliers s ON s.id = sp.supplier_id
              LEFT JOIN payment_methods pm ON pm.id = sp.payment_method_id
              {where_sql}
-             ORDER BY sp.created_at DESC LIMIT $4 OFFSET $5"
+             ORDER BY {search_order}sp.created_at DESC LIMIT $4 OFFSET $5"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {

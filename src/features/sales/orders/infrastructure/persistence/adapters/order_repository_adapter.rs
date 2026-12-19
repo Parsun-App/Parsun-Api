@@ -383,15 +383,16 @@ impl OrderRepository for OrderRepositoryAdapter {
         let product_id = filters.product_id;
         let category_id = filters.category_id;
 
-        let where_sql = "
-            WHERE ($1::date IS NULL OR o.created_at >= $1::date)
+        let mut where_sql = String::from(
+            "WHERE ($1::date IS NULL OR o.created_at >= $1::date)
               AND ($2::date IS NULL OR o.created_at < ($2::date + INTERVAL '1 day'))
               AND ($3::uuid IS NULL OR o.customer_id = $3::uuid)
               AND (
                     ($4::text IS NULL AND o.status IN ('DRAFT', 'CUSTOMER_DRAFT'))
                     OR $4::text = 'ALL'
                     OR ($4::text = 'DRAFTS' AND o.status IN ('DRAFT', 'CUSTOMER_DRAFT'))
-                    OR $4::text = o.status
+                    OR ($4::text = o.status)
+                    OR o.status = ANY(string_to_array($4::text, ','))
               )
               AND ($5::uuid IS NULL OR EXISTS (
                     SELECT 1 FROM order_lines ol WHERE ol.order_id = o.id AND ol.product_id = $5::uuid
@@ -404,9 +405,29 @@ impl OrderRepository for OrderRepositoryAdapter {
                       AND (s.category_id = $6::uuid OR p.category_id = $6::uuid)
               ))
               AND ($7::text IS NULL OR o.order_number ILIKE $7::text OR o.customer_name ILIKE $7::text)
-        ";
+        ",
+        );
+        if filters.require_stock_assigned_customer_draft {
+            where_sql.push_str(
+                " AND (o.status <> 'CUSTOMER_DRAFT' OR (
+                    (SELECT COUNT(*) FROM order_lines ol WHERE ol.order_id = o.id) > 0
+                    AND NOT EXISTS (
+                        SELECT 1 FROM order_lines ol WHERE ol.order_id = o.id
+                        AND (
+                            NOT EXISTS (SELECT 1 FROM order_line_allocations a WHERE a.order_line_id = ol.id)
+                            OR COALESCE((SELECT SUM(a.allocated) FROM order_line_allocations a WHERE a.order_line_id = ol.id), 0) <> ol.quantity
+                        )
+                    )
+                ))",
+            );
+        }
 
         let order_fragment = order_fragment(&filters.order_by, &filters.order_dir);
+        let search_order = if filters.search.is_some() {
+            "CASE WHEN o.order_number ILIKE substring($7::text from 2) OR o.customer_name ILIKE substring($7::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM orders o {where_sql}");
         let total: i64 = connection
@@ -437,7 +458,7 @@ impl OrderRepository for OrderRepositoryAdapter {
                             OR COALESCE((SELECT SUM(a.allocated) FROM order_line_allocations a WHERE a.order_line_id = ol.id), 0) <> ol.quantity
                         )
                      )) AS stock_assigned
-             FROM orders o {where_sql} ORDER BY {order_fragment} LIMIT $8 OFFSET $9"
+             FROM orders o {where_sql} ORDER BY {search_order}{order_fragment} LIMIT $8 OFFSET $9"
         );
         let rows: Vec<ListRow> = connection
             .query(AssertSqlSafe(rows_sql))

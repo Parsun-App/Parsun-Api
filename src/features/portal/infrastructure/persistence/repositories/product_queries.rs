@@ -96,7 +96,8 @@ pub async fn list_products(
          LEFT JOIN customers cu ON cu.id = $1
          LEFT JOIN product_prices pp ON pp.product_id = p.id AND pp.price_type_id = cu.price_type_id
          {where_sql}
-         ORDER BY p.name ASC
+         ORDER BY CASE WHEN $2::text IS NOT NULL AND (p.name ILIKE $2 || '%' OR p.code ILIKE $2 || '%') THEN 0 ELSE 1 END,
+             p.name ASC
          LIMIT $4 OFFSET $5"
     );
     let rows: Vec<ProductRow> = connection

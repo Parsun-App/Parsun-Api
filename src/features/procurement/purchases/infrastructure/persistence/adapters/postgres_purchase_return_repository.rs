@@ -279,6 +279,11 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
         } else {
             "ASC"
         };
+        let search_order = if search_pattern.is_some() {
+            "CASE WHEN r.return_number ILIKE substring($6::text from 2) OR r.reason ILIKE substring($6::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let rows_sql = format!(
             "SELECT r.id, r.return_number, r.purchase_id, r.supplier_id, r.return_type,
                     r.reason, r.total::double precision AS total, r.created_by,
@@ -287,7 +292,7 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
                     to_char(r.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
                     (SELECT COUNT(*) FROM purchase_return_lines l WHERE l.return_id = r.id)::bigint AS line_count
              FROM purchase_returns r {where_clause}
-             ORDER BY {prop} {direction}, r.id {direction}
+             ORDER BY {search_order}{prop} {direction}, r.id {direction}
              LIMIT $7 OFFSET $8"
         );
         let mut rows_query = connection.query(AssertSqlSafe(rows_sql));

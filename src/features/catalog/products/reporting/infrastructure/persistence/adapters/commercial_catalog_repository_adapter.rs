@@ -99,8 +99,10 @@ impl CommercialCatalogRepositoryPort for CommercialCatalogRepositoryAdapter {
             );
         }
         sql.push_str(") stock ON TRUE WHERE 1 = 1");
+        let mut search_order = String::new();
         if let Some(search) = search {
             sql.push_str(&format!(" AND p.name ILIKE '%' || ${next} || '%'"));
+            search_order = format!("CASE WHEN p.name ILIKE ${next} || '%' THEN 0 ELSE 1 END, ");
             next += 1;
             binds.push(Bind::Text(search));
         }
@@ -120,7 +122,7 @@ impl CommercialCatalogRepositoryPort for CommercialCatalogRepositoryAdapter {
         if query.show_stock.unwrap_or(false) {
             sql.push_str(" AND stock.stock > 0");
         }
-        sql.push_str(" ORDER BY c.name ASC, p.name ASC");
+        sql.push_str(&format!(" ORDER BY {search_order}c.name ASC, p.name ASC"));
         let connection = db::default_connection()?;
         let rows_query = apply_binds!(connection.query(AssertSqlSafe(sql)), binds);
         let rows: Vec<CommercialCatalogProjection> = rows_query.select_as().await?;

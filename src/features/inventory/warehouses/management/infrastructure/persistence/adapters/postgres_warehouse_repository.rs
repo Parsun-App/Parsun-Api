@@ -107,6 +107,11 @@ impl WarehouseRepository for PostgresWarehouseRepository {
         order: &str,
     ) -> Result<(Vec<(Warehouse, bool)>, i64), WarehouseError> {
         let search = search.map(str::to_owned);
+        let search_order = if search.is_some() {
+            "CASE WHEN w.name ILIKE $1 || '%' OR w.code ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let mut where_sql = String::from(
             "WHERE ($1::text IS NULL OR w.name ILIKE '%' || $1 || '%' OR w.code ILIKE '%' || $1 || '%') AND ($2::boolean IS NULL OR w.active = $2)",
         );
@@ -141,7 +146,7 @@ impl WarehouseRepository for PostgresWarehouseRepository {
                     ({ASSOCIATED_EXPR}) AS deletable,
                     to_char(w.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(w.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-             FROM warehouses w {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
+             FROM warehouses w {where_sql} ORDER BY {search_order}{order} LIMIT $3 OFFSET $4"
         );
         let offset = page * size;
         let rows: Vec<ListRow> = connection

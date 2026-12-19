@@ -124,9 +124,15 @@ pub async fn list_invoices(
         .unwrap_or(0);
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
+    let search_order = if search.is_some() {
+        "CASE WHEN i.invoice_number ILIKE $8 || '%' OR i.customer_name ILIKE $8 || '%' THEN 0 ELSE 1 END, "
+    } else {
+        ""
+    };
     let offset = page * size;
-    let rows_sql =
-        format!("SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10");
+    let rows_sql = format!(
+        "SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {search_order}{order_by_sql} LIMIT $9 OFFSET $10"
+    );
     let rows: Vec<InvoiceRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)

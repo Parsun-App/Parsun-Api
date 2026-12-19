@@ -62,7 +62,8 @@ impl PurchaseProductCatalogGateway for LocalPurchaseProductCatalogGateway {
              FROM products p
              LEFT JOIN categories c ON c.id = p.category_id
              {where_clause}
-             ORDER BY p.name ASC
+             ORDER BY CASE WHEN $1::text IS NOT NULL AND (p.name ILIKE substring($1::text from 2) OR p.code ILIKE substring($1::text from 2)) THEN 0 ELSE 1 END,
+                 p.name ASC
              LIMIT $3 OFFSET $4"
         );
         let rows: Vec<ProductCatalogRow> = connection
