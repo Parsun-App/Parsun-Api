@@ -134,6 +134,7 @@ async fn saves_reloads_lists_and_deletes_quote(app: Application) {
         order_by: "createdAt".into(),
         order_dir: "desc".into(),
         eligible_for_deletion_only: false,
+        require_stock_assigned_customer_draft: false,
     };
     let (rows, total) = repository.find_page(&filters).await.expect("page");
     assert!(total >= 1);

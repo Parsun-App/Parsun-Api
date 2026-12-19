@@ -88,6 +88,26 @@ async fn normalizes_status_and_rejects_unknown_action() {
             10,
             None,
             None,
+            Some("CANCEL".into()),
+        )
+        .await
+        .expect("page");
+    let filters = repository.last_filters.lock().expect("lock").clone().expect("filters");
+    assert_eq!(filters.0.as_deref(), Some("DRAFT,CUSTOMER_DRAFT,CONFIRMED"));
+
+    use_case
+        .execute_page(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            0,
+            10,
+            None,
+            None,
             Some("CONVERT_TO_INVOICE".into()),
         )
         .await

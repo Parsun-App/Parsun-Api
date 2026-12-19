@@ -59,6 +59,7 @@ pub struct QuoteListFilters {
     pub order_by: String,
     pub order_dir: String,
     pub eligible_for_deletion_only: bool,
+    pub require_stock_assigned_customer_draft: bool,
 }
 
 impl Quote {

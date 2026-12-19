@@ -5,6 +5,34 @@ use crate::features::sales::quotes::domain::{
 };
 use crate::shared::dto::PageResponse;
 
+fn parse_status_filter(status: Option<&str>) -> (bool, Vec<String>) {
+    let mut all_statuses = false;
+    let mut statuses = Vec::new();
+    for value in status.unwrap_or_default().split(',') {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.eq_ignore_ascii_case("ALL") {
+            all_statuses = true;
+            continue;
+        }
+        if trimmed.eq_ignore_ascii_case("DRAFTS") {
+            for draft in ["DRAFT", "CUSTOMER_DRAFT"] {
+                if !statuses.iter().any(|item: &String| item == draft) {
+                    statuses.push(draft.to_owned());
+                }
+            }
+            continue;
+        }
+        let normalized = trimmed.to_ascii_uppercase();
+        if !statuses.iter().any(|item| item == &normalized) {
+            statuses.push(normalized);
+        }
+    }
+    (all_statuses, statuses)
+}
+
 pub struct GetQuotesUseCase<R: QuoteRepository> {
     repository: R,
 }
@@ -33,29 +61,51 @@ impl<R: QuoteRepository> GetQuotesUseCase<R> {
         let page = page.max(0);
         let size = if size <= 0 { 10 } else { size.min(200) };
         let mut eligible_for_deletion_only = false;
+        let mut require_stock_assigned_customer_draft = false;
+        let (all_statuses, requested_statuses) = parse_status_filter(status.as_deref());
         let effective_status = match action.as_deref() {
-            None => status,
+            None => {
+                if all_statuses {
+                    Some("ALL".to_owned())
+                } else if requested_statuses.is_empty() {
+                    None
+                } else {
+                    Some(requested_statuses.join(","))
+                }
+            }
             Some(action) => {
-                let eligible = match action {
-                    "EDIT" | "CANCEL" | "CONVERT_TO_ORDER" | "CONVERT_TO_INVOICE" | "DELETE" => "DRAFTS",
+                let eligible: Vec<&str> = match action {
+                    "EDIT" | "CANCEL" | "DELETE" => vec!["DRAFT", "CUSTOMER_DRAFT"],
+                    "CONVERT_TO_ORDER" | "CONVERT_TO_INVOICE" => {
+                        require_stock_assigned_customer_draft = true;
+                        vec!["DRAFT", "CUSTOMER_DRAFT"]
+                    }
+                    "ASSIGN_STOCK" => vec!["CUSTOMER_DRAFT"],
                     other => return Err(QuoteError::Validation(format!("Unsupported quote action: {other}"))),
                 };
                 if action == "DELETE" {
                     eligible_for_deletion_only = true;
                 }
-                if let Some(current) = status
-                    .as_deref()
-                    .filter(|value| !value.trim().is_empty() && !value.eq_ignore_ascii_case("ALL"))
-                {
-                    let matches = current.eq_ignore_ascii_case(eligible)
-                        || (eligible == "DRAFTS"
-                            && (current.eq_ignore_ascii_case("DRAFT")
-                                || current.eq_ignore_ascii_case("CUSTOMER_DRAFT")));
-                    if !matches {
-                        return Ok(PageResponse::new(Vec::new(), 0, size, page));
-                    }
+                let selected: Vec<&str> = if all_statuses || requested_statuses.is_empty() {
+                    eligible
+                } else {
+                    eligible
+                        .into_iter()
+                        .filter(|status| {
+                            requested_statuses
+                                .iter()
+                                .any(|requested| requested.eq_ignore_ascii_case(status))
+                        })
+                        .collect()
+                };
+                if selected.is_empty() {
+                    return Ok(PageResponse::new(Vec::new(), 0, size, page));
                 }
-                Some(eligible.to_owned())
+                if selected.len() == 2 && selected.contains(&"DRAFT") && selected.contains(&"CUSTOMER_DRAFT") {
+                    Some("DRAFTS".to_owned())
+                } else {
+                    Some(selected.join(","))
+                }
             }
         };
         let filters = QuoteListFilters {
@@ -71,6 +121,7 @@ impl<R: QuoteRepository> GetQuotesUseCase<R> {
             order_by: order_by.unwrap_or_else(|| "createdAt".into()),
             order_dir: order_dir.unwrap_or_else(|| "desc".into()),
             eligible_for_deletion_only,
+            require_stock_assigned_customer_draft,
         };
         let (rows, total) = self.repository.find_page(&filters).await?;
         let content = rows.iter().map(QuoteMapper::to_list_response).collect();

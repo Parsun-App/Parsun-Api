@@ -52,6 +52,7 @@ pub struct OrderListFilters {
     pub size: i64,
     pub order_by: String,
     pub order_dir: String,
+    pub require_stock_assigned_customer_draft: bool,
 }
 
 impl Order {
