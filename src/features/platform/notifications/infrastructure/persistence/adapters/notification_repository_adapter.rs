@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::features::platform::notifications::domain::entity::notification::Notification;
 use crate::features::platform::notifications::domain::repository::notification_repository::NotificationRepository;
+use crate::features::platform::notifications::infrastructure::messaging::notification_broadcaster;
 
 #[derive(Debug, db::FromRow)]
 struct NotificationRow {
@@ -126,14 +127,39 @@ impl NotificationRepository for NotificationRepositoryAdapter {
         reference_type: &str,
         reference_id: Uuid,
     ) -> laravel::Result<()> {
-        db::query!(
+        let rows: Vec<NotificationRow> = db::query!(
             "INSERT INTO notifications (id, user_id, type, title, message, reference_type, reference_id, is_read, created_at)
              SELECT gen_random_uuid(), u.id, {kind}, {title}, {message}, {reference_type}, {reference_id}, false, CURRENT_TIMESTAMP
              FROM users u
-             WHERE u.active = true"
+             WHERE u.active = true
+             RETURNING id, user_id, customer_id, type AS kind, title, message, title_key, message_key,
+                       message_arguments, reference_type, reference_id, is_read,
+                       to_char(read_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS read_at,
+                       to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at"
         )
-        .insert()
+        .insert_returning_all_as()
         .await?;
+        for row in rows {
+            let notification = row.into_domain();
+            let Some(user_id) = notification.user_id else {
+                continue;
+            };
+            let payload = notification_broadcaster::notification_payload(
+                notification.id,
+                &notification.kind,
+                &notification.title,
+                &notification.message,
+                notification.reference_type.as_deref(),
+                notification.reference_id,
+                notification.is_read,
+                &notification.created_at,
+                notification.read_at.as_deref(),
+            );
+            notification_broadcaster::publish(
+                notification_broadcaster::user_destination(user_id),
+                payload,
+            );
+        }
         Ok(())
     }
 }

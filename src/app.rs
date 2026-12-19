@@ -21,7 +21,13 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_routing(|routing, _| {
-            routing.api(api_routes).routes(health_routes::routes).health("/up");
+            routing
+                .api(api_routes)
+                .routes(health_routes::routes)
+                .routes(
+                    crate::features::platform::notifications::infrastructure::web::websocket_routes::routes,
+                )
+                .health("/up");
         })
 }
 

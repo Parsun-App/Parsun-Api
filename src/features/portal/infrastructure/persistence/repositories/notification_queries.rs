@@ -28,7 +28,7 @@ pub async fn list_notifications(customer_id: Uuid, unread: Option<bool>) -> Resu
                       to_char(n.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                       to_char(n.read_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS read_at
                FROM notifications n
-               WHERE n.customer_id = $1 AND ($2::boolean IS NULL OR n.is_read = $2)
+               WHERE n.customer_id = $1 AND ($2::boolean IS NULL OR n.is_read <> $2)
                ORDER BY n.created_at DESC";
     let connection = db::default_connection()?;
     let rows: Vec<NotificationRow> = connection
@@ -65,6 +65,32 @@ pub async fn mark_notification_read(id: Uuid, customer_id: Uuid) -> Result<Optio
          WHERE n.id = {id} AND n.customer_id = {customer_id}"
     )
     .select_one_as()
+    .await?;
+    Ok(row.map(to_domain))
+}
+
+pub async fn create_customer_notification(
+    customer_id: Uuid,
+    kind: &str,
+    title_key: &str,
+    message_key: &str,
+    arguments: &[String],
+    reference_type: &str,
+    reference_id: Uuid,
+) -> laravel::Result<Option<Notification>> {
+    let arguments = serde_json::to_string(arguments).unwrap_or_else(|_| "[]".to_owned());
+    let row: Option<NotificationRow> = db::query!(
+        "INSERT INTO notifications (id, customer_id, type, title, message, title_key, message_key,
+                                    message_arguments, reference_type, reference_id, is_read, created_at)
+         VALUES (gen_random_uuid(), {customer_id}, {kind}, {title_key}, {message_key}, {title_key},
+                 {message_key}, {arguments}::jsonb, {reference_type}, {reference_id}, false,
+                 CURRENT_TIMESTAMP)
+         RETURNING id, type AS kind, title, message, title_key, message_key, message_arguments,
+                   reference_type, reference_id, is_read,
+                   to_char(read_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS read_at,
+                   to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at"
+    )
+    .insert_returning_as()
     .await?;
     Ok(row.map(to_domain))
 }

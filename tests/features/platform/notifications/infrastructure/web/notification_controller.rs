@@ -196,7 +196,21 @@ async fn manages_notification_preferences(app: Application) -> laravel::Result<(
         .token(operator_token())
         .await
         .assert_ok()
-        .assert_json(json!({ "enabled": true, "modules": [] }));
+        .assert_json(json!({
+            "enabled": true,
+            "modules": [
+                {
+                    "module": "FINANCE_TREASURY_PAYABLES",
+                    "labelKey": "platform.auth.domains.finance_treasury_payables",
+                    "enabled": true
+                },
+                {
+                    "module": "FINANCE_TREASURY_RECEIVABLES",
+                    "labelKey": "platform.auth.domains.finance_treasury_receivables",
+                    "enabled": true
+                }
+            ]
+        }));
 
     app.put("/api/notifications/preferences")
         .token(admin_token())
@@ -259,6 +273,20 @@ async fn manages_notification_preferences(app: Application) -> laravel::Result<(
         .json(json!({ "enabled": false }))
         .await
         .assert_ok()
-        .assert_json(json!({ "enabled": false, "modules": [] }));
+        .assert_json(json!({
+            "enabled": false,
+            "modules": [
+                {
+                    "module": "FINANCE_TREASURY_PAYABLES",
+                    "labelKey": "platform.auth.domains.finance_treasury_payables",
+                    "enabled": true
+                },
+                {
+                    "module": "FINANCE_TREASURY_RECEIVABLES",
+                    "labelKey": "platform.auth.domains.finance_treasury_receivables",
+                    "enabled": true
+                }
+            ]
+        }));
     Ok(())
 }

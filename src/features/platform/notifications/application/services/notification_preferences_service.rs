@@ -36,11 +36,13 @@ async fn eligible_modules(user_id: Uuid) -> Result<Vec<String>, NotificationErro
         return Ok(modules);
     }
     let mut modules: HashSet<String> = HashSet::new();
-    for code in &current.permissions {
-        if let Some((module, action)) = code.rsplit_once('_') {
-            if activity_action_policy::is_mutating(action) {
-                modules.insert(module.to_owned());
-            }
+    for spec in crate::features::permissions::modules() {
+        let prefix = format!("{}_", spec.name);
+        if current.permissions.iter().any(|code| {
+            code.strip_prefix(&prefix)
+                .is_some_and(activity_action_policy::is_mutating)
+        }) {
+            modules.insert(spec.name.to_owned());
         }
     }
     let mut result: Vec<String> = modules.into_iter().collect();
