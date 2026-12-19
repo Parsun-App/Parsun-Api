@@ -12,6 +12,9 @@ pub async fn create_admin_notifications(event: Event<AdminNotificationRequested>
             &event.kind,
             &event.title,
             &event.message,
+            event.title_key.as_deref(),
+            event.message_key.as_deref(),
+            &event.message_arguments,
             &event.reference_type,
             event.reference_id,
         )

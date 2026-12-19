@@ -77,11 +77,15 @@ impl NotificationRepository for FakeNotificationRepository {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn notify_admins(
         &self,
         _kind: &str,
         _title: &str,
         _message: &str,
+        _title_key: Option<&str>,
+        _message_key: Option<&str>,
+        _message_arguments: &[String],
         _reference_type: &str,
         _reference_id: Uuid,
     ) -> laravel::Result<()> {

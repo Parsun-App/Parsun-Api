@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::features::platform::notifications::domain::events::admin_notification_requested::AdminNotificationRequested;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
+use crate::shared::infrastructure::i18n::translator::{text_args_for, text_for};
 
 pub struct NotificationService;
 
@@ -27,6 +28,22 @@ impl NotificationService {
         )
     }
 
+    pub fn order_cancelled() -> (&'static str, &'static str, &'static str) {
+        (
+            "ORDER_CANCELLED",
+            "notifications.order_cancelled.title",
+            "notifications.order_cancelled.message",
+        )
+    }
+
+    pub fn quote_cancelled() -> (&'static str, &'static str, &'static str) {
+        (
+            "QUOTE_CANCELLED",
+            "notifications.quote_cancelled.title",
+            "notifications.quote_cancelled.message",
+        )
+    }
+
     pub async fn notify_admins(
         kind: &str,
         title: &str,
@@ -34,10 +51,60 @@ impl NotificationService {
         reference_type: &str,
         reference_id: Uuid,
     ) -> Result<(), PortalError> {
+        Self::dispatch_admin_notification(
+            kind,
+            title,
+            message,
+            None,
+            None,
+            Vec::new(),
+            reference_type,
+            reference_id,
+        )
+        .await
+    }
+
+    pub async fn notify_admins_with_keys(
+        kind: &str,
+        title_key: &str,
+        message_key: &str,
+        message_arguments: Vec<String>,
+        reference_type: &str,
+        reference_id: Uuid,
+    ) -> Result<(), PortalError> {
+        let title = text_for("es", title_key);
+        let message = text_args_for("es", message_key, &message_arguments);
+        Self::dispatch_admin_notification(
+            kind,
+            &title,
+            &message,
+            Some(title_key),
+            Some(message_key),
+            message_arguments,
+            reference_type,
+            reference_id,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn dispatch_admin_notification(
+        kind: &str,
+        title: &str,
+        message: &str,
+        title_key: Option<&str>,
+        message_key: Option<&str>,
+        message_arguments: Vec<String>,
+        reference_type: &str,
+        reference_id: Uuid,
+    ) -> Result<(), PortalError> {
         dispatch(AdminNotificationRequested {
             kind: kind.to_owned(),
             title: title.to_owned(),
             message: message.to_owned(),
+            title_key: title_key.map(str::to_owned),
+            message_key: message_key.map(str::to_owned),
+            message_arguments,
             reference_type: reference_type.to_owned(),
             reference_id,
         })

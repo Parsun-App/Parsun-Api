@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 use super::get_portal_order_use_case::GetPortalOrderUseCase;
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::CancelPortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
@@ -44,6 +45,20 @@ impl<R: PortalRepository> CancelPortalOrderUseCase<R> {
             .find_order_by_id(id)
             .await?
             .ok_or_else(|| PortalError::NotFound(format!("Order not found with id: {id}")))?;
+        let (kind, title_key, message_key) = NotificationService::order_cancelled();
+        NotificationService::notify_admins_with_keys(
+            kind,
+            title_key,
+            message_key,
+            vec![
+                persisted.customer_name.clone(),
+                persisted.order_number.clone(),
+                reason,
+            ],
+            "ORDER",
+            persisted.id,
+        )
+        .await?;
         Ok(OrderResponseMapper::to_detail_response(&persisted, None, None))
     }
 }

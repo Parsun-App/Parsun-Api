@@ -119,17 +119,24 @@ impl NotificationRepository for NotificationRepositoryAdapter {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn notify_admins(
         &self,
         kind: &str,
         title: &str,
         message: &str,
+        title_key: Option<&str>,
+        message_key: Option<&str>,
+        message_arguments: &[String],
         reference_type: &str,
         reference_id: Uuid,
     ) -> laravel::Result<()> {
+        let arguments = serde_json::to_string(message_arguments).unwrap_or_else(|_| "[]".to_owned());
         let rows: Vec<NotificationRow> = db::query!(
-            "INSERT INTO notifications (id, user_id, type, title, message, reference_type, reference_id, is_read, created_at)
-             SELECT gen_random_uuid(), u.id, {kind}, {title}, {message}, {reference_type}, {reference_id}, false, CURRENT_TIMESTAMP
+            "INSERT INTO notifications (id, user_id, type, title, message, title_key, message_key,
+                                        message_arguments, reference_type, reference_id, is_read, created_at)
+             SELECT gen_random_uuid(), u.id, {kind}, {title}, {message}, {title_key}, {message_key},
+                    {arguments}::jsonb, {reference_type}, {reference_id}, false, CURRENT_TIMESTAMP
              FROM users u
              WHERE u.active = true
              RETURNING id, user_id, customer_id, type AS kind, title, message, title_key, message_key,

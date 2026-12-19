@@ -6,6 +6,8 @@ fn recognizes_known_notification_types() {
         "PAYMENT_PENDING_APPROVAL",
         "QUOTE_CREATED",
         "ORDER_CREATED",
+        "QUOTE_CANCELLED",
+        "ORDER_CANCELLED",
         "PAYMENT_APPROVED",
         "INVOICE_CANCELLED",
         "ACTIVITY",

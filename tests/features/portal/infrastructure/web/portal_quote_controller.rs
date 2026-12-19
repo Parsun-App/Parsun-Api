@@ -2,7 +2,7 @@ use laravel::testing::prelude::*;
 use uuid::Uuid;
 
 use crate::infrastructure::web::{create_customer, create_warehouse, login_customer, portal_fixture};
-use crate::support::auth::admin_token;
+use crate::support::auth::{admin_id, admin_token};
 
 #[laravel::test]
 async fn quote_endpoints_require_portal_customer(app: Application) {
@@ -98,6 +98,19 @@ async fn creates_lists_updates_cancels_and_converts_quote(app: Application) {
         .json(json!({ "reason": "Expired" }))
         .await
         .assert_no_content();
+    app.assert_database_has(
+        "notifications",
+        json!({
+            "user_id": admin_id().to_string(),
+            "type": "QUOTE_CANCELLED",
+            "title_key": "notifications.quote_cancelled.title",
+            "message_key": "notifications.quote_cancelled.message",
+            "reference_type": "QUOTE",
+            "reference_id": quote_id.clone(),
+            "is_read": false
+        }),
+    )
+    .await;
 
     app.post(&format!("/api/portal/quotes/{}/convert", Uuid::new_v4()))
         .token(fixture.token.clone())

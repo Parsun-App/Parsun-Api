@@ -14,6 +14,9 @@ async fn notifies_admins_and_manages_read_state(app: Application) -> laravel::Re
             "ORDER_CREATED",
             "New order",
             "Order created from portal",
+            None,
+            None,
+            &[],
             "ORDER",
             reference_id,
         )
