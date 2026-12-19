@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::invoices::application::confirm::request::confirm_invoice_request::ConfirmInvoiceRequest;
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
@@ -29,6 +30,14 @@ impl<R: InvoiceRepository> ConfirmInvoiceUseCase<R> {
             .ok_or(InvoiceError::NotFound(id))?;
         invoice.confirm()?;
         let saved = self.repository.save(&invoice).await?;
+        NotificationService::notify_customer(
+            saved.customer_id(),
+            "INVOICE_CONFIRMED",
+            "INVOICE",
+            saved.id(),
+            vec![saved.invoice_number().to_owned()],
+        )
+        .await?;
         Ok(InvoiceMapper::to_detail_response(
             &saved,
             0.0,

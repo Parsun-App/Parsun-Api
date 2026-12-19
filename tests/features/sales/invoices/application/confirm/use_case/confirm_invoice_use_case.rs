@@ -1,4 +1,5 @@
 use app::features::sales::invoices::application::confirm::request::confirm_invoice_request::ConfirmInvoiceRequest;
+use laravel::testing::prelude::*;
 use app::features::sales::invoices::application::confirm::use_case::confirm_invoice_use_case::ConfirmInvoiceUseCase;
 use app::features::sales::invoices::domain::{
     entity::{invoice::Invoice, invoice_line::InvoiceLine},
@@ -36,8 +37,8 @@ fn draft_invoice(payment_type: &str) -> Invoice {
     .expect("invoice")
 }
 
-#[tokio::test]
-async fn confirms_cash_invoice_to_paid_and_credit_to_pending() {
+#[laravel::test]
+async fn confirms_cash_invoice_to_paid_and_credit_to_pending(_app: Application) {
     let cash = draft_invoice("CASH");
     let repository = FakeInvoiceRepository::with(vec![cash.clone()]);
     let response = ConfirmInvoiceUseCase::new(repository.clone())

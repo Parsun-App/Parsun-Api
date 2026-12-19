@@ -1,6 +1,7 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::convert_to_invoice::request::convert_quote_to_invoice_request::ConvertQuoteToInvoiceRequest;
 use crate::features::sales::quotes::application::convert_to_invoice::response::quote_converted_to_invoice_response::QuoteConvertedToInvoiceResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
@@ -150,6 +151,14 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         let quote_number = quote.quote_number().to_owned();
         quote.mark_converted_to_invoice(invoice_id, invoice_number.clone())?;
         self.repository.save(&quote).await?;
+        NotificationService::notify_customer(
+            customer_id,
+            "QUOTE_CONVERTED_TO_INVOICE",
+            "QUOTE",
+            quote_id,
+            vec![invoice_number.clone()],
+        )
+        .await?;
 
         Ok(QuoteConvertedToInvoiceResponse {
             quote_id,

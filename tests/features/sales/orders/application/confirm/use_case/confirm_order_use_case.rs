@@ -1,5 +1,7 @@
 use std::sync::{Arc, Mutex};
 
+use laravel::testing::prelude::*;
+
 use app::features::sales::orders::{
     application::confirm::use_case::confirm_order_use_case::ConfirmOrderUseCase,
     domain::{
@@ -69,8 +71,8 @@ fn order() -> Order {
     .expect("order")
 }
 
-#[tokio::test]
-async fn confirms_draft_order_and_rejects_confirmed_or_missing() {
+#[laravel::test]
+async fn confirms_draft_order_and_rejects_confirmed_or_missing(_app: Application) {
     let sample = order();
     let id = sample.id();
     let repository = FakeOrderRepository(Arc::new(Mutex::new(vec![sample])));

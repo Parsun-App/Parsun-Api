@@ -1,6 +1,7 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::orders::application::convert_to_invoice::request::convert_to_invoice_request::ConvertToInvoiceRequest;
 use crate::features::sales::orders::application::convert_to_invoice::response::convert_to_invoice_response::ConvertToInvoiceResponse;
 use crate::features::sales::orders::domain::{exceptions::OrderError, repository::order_repository::OrderRepository};
@@ -140,6 +141,14 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
 
         order.mark_as_invoiced(invoice_id, invoice_number.clone())?;
         self.repository.save(&order).await?;
+        NotificationService::notify_customer(
+            customer_id,
+            "ORDER_CONVERTED_TO_INVOICE",
+            "ORDER",
+            order_id,
+            vec![invoice_number.clone()],
+        )
+        .await?;
 
         Ok(ConvertToInvoiceResponse {
             order_id,

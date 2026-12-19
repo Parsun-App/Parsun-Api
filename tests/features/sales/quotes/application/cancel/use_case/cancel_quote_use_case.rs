@@ -1,5 +1,7 @@
 use std::sync::{Arc, Mutex};
 
+use laravel::testing::prelude::*;
+
 use app::features::sales::quotes::{
     application::cancel::{
         request::cancel_quote_request::CancelQuoteRequest, use_case::cancel_quote_use_case::CancelQuoteUseCase,
@@ -87,8 +89,8 @@ fn sample_quote() -> Quote {
     .expect("quote")
 }
 
-#[tokio::test]
-async fn cancels_draft_quote_and_persists_reason() {
+#[laravel::test]
+async fn cancels_draft_quote_and_persists_reason(_app: Application) {
     let quote = sample_quote();
     let id = quote.id();
     let repository = FakeQuoteRepository::with(vec![quote]);
