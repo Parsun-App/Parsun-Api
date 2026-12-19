@@ -178,8 +178,13 @@ impl ReceivablesRepositoryAdapter {
             ));
         }
         let order = customer_order(sort.as_deref());
+        let search_order = if pattern.is_some() {
+            "CASE WHEN c.legal_name ILIKE substring($1::text from 2) OR c.rif ILIKE substring($1::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let query_without_order = query_sql.clone();
-        query_sql.push_str(&format!(" ORDER BY {order} LIMIT $2 OFFSET $3"));
+        query_sql.push_str(&format!(" ORDER BY {search_order}{order} LIMIT $2 OFFSET $3"));
         let connection = db::default_connection()?;
         let total: i64 = if action.is_some() || !invoice_conditions.is_empty() {
             let count_sql = format!("SELECT COUNT(*) FROM ({query_without_order}) eligible_customers");
@@ -480,13 +485,23 @@ impl ReceivablesRepositoryAdapter {
         );
         let inner_order = customer_invoice_order(sort.as_deref(), "b");
         let outer_order = customer_invoice_order(sort.as_deref(), "pg");
+        let inner_search_order = if pattern.is_some() {
+            "CASE WHEN b.invoice_number ILIKE substring($2::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
+        let outer_search_order = if pattern.is_some() {
+            "CASE WHEN pg.invoice_number ILIKE substring($2::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let data_sql = format!(
             "{base_cte},
              page AS (
                 SELECT b.*, COUNT(*) OVER() AS total_count
                 FROM base b
                 WHERE {where_cond}
-                ORDER BY {inner_order}
+                ORDER BY {inner_search_order}{inner_order}
                 LIMIT $3 OFFSET $4
              )
              SELECT pg.id, pg.invoice_number, pg.status,
@@ -538,7 +553,7 @@ impl ReceivablesRepositoryAdapter {
                 ORDER BY x.sort_created DESC, x.id DESC
                 LIMIT 1
              ) pend ON true
-             ORDER BY {outer_order}"
+             ORDER BY {outer_search_order}{outer_order}"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -686,6 +701,11 @@ impl ReceivablesRepositoryAdapter {
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
         let status_value = status.map(|value| value.to_owned());
+        let search_order = if pattern.is_some() {
+            "CASE WHEN p.payment_number ILIKE substring($3::text from 2) OR c.legal_name ILIKE substring($3::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let where_sql = "WHERE ($1::uuid IS NULL OR p.customer_id = $1)
             AND ($2::uuid IS NULL OR EXISTS (
                 SELECT 1 FROM payment_allocations pa3
@@ -718,7 +738,7 @@ impl ReceivablesRepositoryAdapter {
             .unwrap_or(0);
         let data_sql = format!(
             "SELECT p.id, p.payment_number, p.customer_id, c.legal_name,
-                p.amount, pm.name, p.status, p.source,
+                p.amount, p.balance_amount, pm.name, p.status, p.source,
                 p.reference_number, p.notes, p.created_by_name, p.voucher_path,
                 to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
                 to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
@@ -741,7 +761,7 @@ impl ReceivablesRepositoryAdapter {
                 ) x
                 LEFT JOIN invoices i ON i.id = x.invoice_id
              ) inv ON true
-             {where_sql} ORDER BY p.created_at DESC LIMIT $5 OFFSET $6"
+             {where_sql} ORDER BY {search_order}p.created_at DESC LIMIT $5 OFFSET $6"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -750,6 +770,7 @@ impl ReceivablesRepositoryAdapter {
             customer_id: Uuid,
             legal_name: String,
             amount: Decimal,
+            balance_amount: Decimal,
             name: Option<String>,
             status: String,
             source: String,
@@ -781,6 +802,8 @@ impl ReceivablesRepositoryAdapter {
                 customer_id: row.customer_id,
                 customer_name: row.legal_name,
                 amount: to_f64(&row.amount),
+                balance_amount: to_f64(&row.balance_amount),
+                cash_amount: to_f64(&(row.amount.clone() - row.balance_amount.clone())),
                 payment_method_name: row.name,
                 status: row.status,
                 source: row.source,

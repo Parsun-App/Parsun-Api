@@ -9,6 +9,8 @@ pub struct PendingPaymentResponse {
     pub customer_id: Uuid,
     pub customer_name: String,
     pub amount: f64,
+    pub balance_amount: f64,
+    pub cash_amount: f64,
     pub payment_method_name: Option<String>,
     pub status: String,
     pub source: String,

@@ -2,6 +2,7 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::finance::treasury::payments::collection::application::approve::request::approve_payment_request::ApprovePaymentRequest;
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_response::PaymentResponse;
 use crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentMapper;
@@ -38,6 +39,7 @@ impl ApprovePaymentUseCase {
             .find_by_payment_id(payment.id)
             .await?;
         let mut invoice_ids = Vec::new();
+        let mut allocations = Vec::with_capacity(targets.len().max(1));
         if targets.is_empty() {
             let target_invoice_id = payment
                 .target_invoice_id
@@ -47,16 +49,14 @@ impl ApprovePaymentUseCase {
                     "Invoice not found: {target_invoice_id}"
                 )));
             }
-            let allocation = PaymentAllocation::create(
+            allocations.push(PaymentAllocation::create(
                 payment.id,
                 target_invoice_id,
                 payment.amount.clone(),
                 now.clone(),
-            )?;
-            allocations_repository.save(&allocation).await?;
+            )?);
             invoice_ids.push(target_invoice_id);
         } else {
-            let mut allocations = Vec::with_capacity(targets.len());
             let mut total = Decimal::from(0);
             for target in &targets {
                 if repository.invoice_snapshot(target.invoice_id).await?.is_none() {
@@ -79,12 +79,29 @@ impl ApprovePaymentUseCase {
                     "Payment targets do not add up to the payment amount".into(),
                 ));
             }
+        }
+        if payment.balance_amount > Decimal::from(0) {
+            repository
+                .consume_customer_balance(
+                    payment.customer_id,
+                    payment.balance_amount.clone(),
+                    invoice_ids.first().copied(),
+                    Some(payment.payment_number.clone()),
+                    Some(user_id),
+                )
+                .await?;
+        }
+        if targets.is_empty() {
+            allocations_repository.save(&allocations[0]).await?;
+        } else {
             allocations_repository.insert_many(&allocations).await?;
         }
         let amount = payment.amount.clone();
         payment.apply(amount, now)?;
         repository.recalculate_statuses(&invoice_ids).await?;
         let saved = repository.save(&payment).await?;
+        NotificationService::notify_customer(saved.customer_id, "PAYMENT_APPROVED", "PAYMENT", saved.id, Vec::new())
+            .await?;
         Ok(PaymentMapper::to_response(&saved))
     }
 }

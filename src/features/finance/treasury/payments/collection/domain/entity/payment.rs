@@ -11,6 +11,7 @@ pub struct Payment {
     pub payment_number: String,
     pub customer_id: Uuid,
     pub amount: Decimal,
+    pub balance_amount: Decimal,
     pub payment_method_id: Option<Uuid>,
     pub source: PaymentSource,
     pub reference_number: Option<String>,
@@ -36,6 +37,7 @@ impl Payment {
         payment_number: String,
         customer_id: Uuid,
         amount: Decimal,
+        balance_amount: Decimal,
         payment_method_id: Option<Uuid>,
         source: PaymentSource,
         reference_number: Option<String>,
@@ -50,6 +52,11 @@ impl Payment {
     ) -> FinanceResult<Self> {
         if amount <= Decimal::from(0) {
             return Err(FinanceError::Validation("Amount must be greater than zero".into()));
+        }
+        if balance_amount < Decimal::from(0) || balance_amount > amount {
+            return Err(FinanceError::Validation(
+                "Balance amount must be between zero and the payment amount".into(),
+            ));
         }
         if source == PaymentSource::PaymentMethod && payment_method_id.is_none() {
             return Err(FinanceError::Validation(
@@ -66,6 +73,7 @@ impl Payment {
             payment_number,
             customer_id,
             amount,
+            balance_amount,
             payment_method_id,
             source,
             reference_number,
@@ -148,6 +156,7 @@ impl Payment {
         payment_number: String,
         customer_id: Uuid,
         amount: Decimal,
+        balance_amount: Decimal,
         payment_method_id: Option<Uuid>,
         source: PaymentSource,
         reference_number: Option<String>,
@@ -171,6 +180,7 @@ impl Payment {
             payment_number,
             customer_id,
             amount,
+            balance_amount,
             payment_method_id,
             source,
             reference_number,

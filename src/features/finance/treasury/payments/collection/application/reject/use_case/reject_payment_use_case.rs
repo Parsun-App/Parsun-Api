@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_response::PaymentResponse;
 use crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentMapper;
@@ -30,6 +31,14 @@ impl RejectPaymentUseCase {
         let now = current_timestamp().await?;
         payment.reject(&reason, user_id, user_name, now)?;
         let saved = repository.save(&payment).await?;
+        NotificationService::notify_customer(
+            saved.customer_id,
+            "PAYMENT_REJECTED",
+            "PAYMENT",
+            saved.id,
+            vec![reason],
+        )
+        .await?;
         Ok(PaymentMapper::to_response(&saved))
     }
 }

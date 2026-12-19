@@ -139,7 +139,11 @@ async fn creates_single_pending_payment_for_multiple_invoices_and_approves_alloc
     assert_eq!(pending_item["notes"], "Pago multiple");
     assert_eq!(pending_item["amount"], 75.0);
     assert!(pending_item["customerName"].as_str().is_some_and(|v| !v.is_empty()));
-    assert!(pending_item["paymentMethodName"].as_str().is_some_and(|v| !v.is_empty()));
+    assert!(
+        pending_item["paymentMethodName"]
+            .as_str()
+            .is_some_and(|v| !v.is_empty())
+    );
     assert!(pending_item["paymentDate"].as_str().is_some());
     assert!(pending_item["createdByName"].as_str().is_some_and(|v| !v.is_empty()));
 
@@ -364,8 +368,7 @@ async fn accepts_additional_validation_payment_for_remaining_amount(app: Applica
         .token(operator_token())
         .await;
     pending.assert_ok();
-    let matching = pending
-        .json()["content"]
+    let matching = pending.json()["content"]
         .as_array()
         .unwrap()
         .iter()
@@ -616,6 +619,64 @@ async fn pays_all_and_partial_customer_debt_with_validation(app: Application) {
 }
 
 #[laravel::test]
+async fn pay_partial_across_multiple_invoices_creates_single_payment_with_targets(app: Application) {
+    let (warehouse, product, customer, _invoice, method) = payment_fixture(&app).await;
+    let invoice_one = _invoice;
+    let invoice_two = create_invoice(&app, customer, product, warehouse, 2.0, 50.0).await;
+
+    app.post(&format!("/api/payments/customers/{customer}/pay-partial"))
+        .token(operator_token())
+        .json(json!({
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "amount": 150.0,
+            "referenceNumber": "PARTIAL-MULTI"
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED");
+
+    let payment_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payments
+         WHERE customer_id = {customer} AND status = 'APPLIED'"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("payment count")
+    .unwrap_or(0);
+    assert_eq!(payment_count, 1);
+
+    let target_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payment_targets pt
+         JOIN payments p ON p.id = pt.payment_id
+         WHERE p.customer_id = {customer}"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("target count")
+    .unwrap_or(0);
+    assert_eq!(target_count, 2);
+
+    let paid_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM invoices WHERE customer_id = {customer} AND status = 'PAID'"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("paid count")
+    .unwrap_or(0);
+    let partial_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM invoices WHERE customer_id = {customer} AND status = 'PARTIALLY_PAID'"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("partial count")
+    .unwrap_or(0);
+    assert_eq!(paid_count, 1);
+    assert_eq!(partial_count, 1);
+    assert_ne!(invoice_one, invoice_two);
+}
+
+#[laravel::test]
 async fn pays_partial_customer_debt_with_customer_balance(app: Application) {
     let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
 
@@ -644,6 +705,31 @@ async fn pays_partial_customer_debt_with_customer_balance(app: Application) {
         .assert_created()
         .assert_json_path("status", "APPLIED");
 
+    let payment_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payments WHERE customer_id = {customer} AND amount = 50.00"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("payment count")
+    .unwrap_or(0);
+    assert_eq!(payment_count, 1);
+    app.assert_database_has(
+        "payments",
+        json!({
+            "customer_id": customer.to_string(),
+            "amount": "50.00",
+            "balance_amount": "20.00",
+            "source": "PAYMENT_METHOD",
+            "status": "APPLIED"
+        }),
+    )
+    .await;
+    app.assert_database_has(
+        "payment_allocations",
+        json!({ "invoice_id": invoice.to_string(), "allocated_amount": "50.00" }),
+    )
+    .await;
+
     app.get(&format!("/api/customers/{customer}/balance"))
         .token(admin_token())
         .await
@@ -654,4 +740,146 @@ async fn pays_partial_customer_debt_with_customer_balance(app: Application) {
         json!({ "id": invoice.to_string(), "status": "PARTIALLY_PAID" }),
     )
     .await;
+}
+
+#[laravel::test]
+async fn creates_single_pending_mixed_payment_and_consumes_balance_on_approval(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    app.post(&format!("/api/customers/{customer}/balance/advance"))
+        .token(admin_token())
+        .json(json!({ "amount": 40.0, "paymentMethodId": method, "notes": "Mixed advance" }))
+        .await
+        .assert_created();
+
+    let response = app
+        .post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer,
+            "status": "PENDING",
+            "amount": 100.0,
+            "balanceAmount": 40.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "referenceNumber": "MIXED-VALIDATION",
+            "targetInvoiceId": invoice
+        }))
+        .await;
+    response
+        .assert_created()
+        .assert_json_path("status", "PENDING")
+        .assert_json_path("amount", 100.0)
+        .assert_json_path("balanceAmount", 40.0)
+        .assert_json_path("cashAmount", 60.0);
+    let payment_id = response.json()["id"].as_str().expect("payment id").to_owned();
+
+    let payment_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payments WHERE customer_id = {customer} AND status = 'PENDING'"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("payment count")
+    .unwrap_or(0);
+    assert_eq!(payment_count, 1);
+
+    app.get("/api/receivables/payments/pending?page=0&size=50")
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", payment_id.clone())
+        .assert_json_path("content.0.amount", 100.0)
+        .assert_json_path("content.0.balanceAmount", 40.0)
+        .assert_json_path("content.0.cashAmount", 60.0);
+
+    app.get(&format!("/api/customers/{customer}/balance"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalBalance", 40.0);
+
+    app.post(&format!("/api/payments/{payment_id}/approve"))
+        .token(admin_token())
+        .json(json!({ "reason": "Mixed validated" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "APPLIED")
+        .assert_json_path("balanceAmount", 40.0)
+        .assert_json_path("cashAmount", 60.0);
+
+    app.get(&format!("/api/customers/{customer}/balance"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalBalance", 0.0);
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+    app.assert_database_has(
+        "payment_allocations",
+        json!({ "payment_id": payment_id, "invoice_id": invoice.to_string(), "allocated_amount": "100.00" }),
+    )
+    .await;
+}
+
+#[laravel::test]
+async fn rejecting_mixed_payment_keeps_customer_balance_and_validates_availability(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    app.post(&format!("/api/customers/{customer}/balance/advance"))
+        .token(admin_token())
+        .json(json!({ "amount": 20.0, "paymentMethodId": method, "notes": "Reject advance" }))
+        .await
+        .assert_created();
+
+    app.post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer,
+            "status": "PENDING",
+            "amount": 50.0,
+            "balanceAmount": 30.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "referenceNumber": "TOO-MUCH-BALANCE",
+            "targetInvoiceId": invoice
+        }))
+        .await
+        .assert_bad_request();
+
+    let response = app
+        .post("/api/payments")
+        .token(admin_token())
+        .json(json!({
+            "customerId": customer,
+            "status": "PENDING",
+            "amount": 50.0,
+            "balanceAmount": 20.0,
+            "paymentMethodId": method,
+            "paymentDate": "2026-12-16",
+            "referenceNumber": "REJECT-MIXED",
+            "targetInvoiceId": invoice
+        }))
+        .await;
+    response.assert_created();
+    let payment_id = response.json()["id"].as_str().expect("payment id").to_owned();
+
+    app.post(&format!("/api/payments/{payment_id}/reject"))
+        .token(admin_token())
+        .json(json!({ "reason": "Invalid mixed proof" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "REJECTED");
+
+    app.get(&format!("/api/customers/{customer}/balance"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalBalance", 20.0);
+    assert_eq!(
+        laravel::db::query!("SELECT COUNT(*) FROM payment_allocations WHERE payment_id = {payment_id}")
+            .scalar::<i64>()
+            .await
+            .expect("allocation count")
+            .unwrap_or(0),
+        0
+    );
 }

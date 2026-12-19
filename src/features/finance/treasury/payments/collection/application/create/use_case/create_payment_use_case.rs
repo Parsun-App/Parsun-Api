@@ -36,6 +36,27 @@ impl CreatePaymentUseCase {
             return Err(FinanceError::Validation(format!("Customer not found: {customer_id}")));
         }
         let amount = require_positive_amount(request.amount, "Amount")?;
+        let balance_amount = request.balance_amount.unwrap_or_else(|| Decimal::from(0));
+        if balance_amount < Decimal::from(0) || balance_amount > amount {
+            return Err(FinanceError::Validation(
+                "Balance amount must be between zero and the payment amount".into(),
+            ));
+        }
+        if balance_amount > Decimal::from(0) {
+            let available = repository
+                .customer_balance(customer_id)
+                .await?
+                .unwrap_or_else(|| Decimal::from(0));
+            if balance_amount > available {
+                return Err(FinanceError::Validation("Insufficient balance in favor".into()));
+            }
+        }
+        let cash_amount = amount.clone() - balance_amount.clone();
+        if cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
+            return Err(FinanceError::Validation(
+                "Payment method is required when cash amount is greater than zero".into(),
+            ));
+        }
         let target_requests = request.targets.unwrap_or_default();
         let mut target_plan = Vec::new();
         let target_invoice_id = if target_requests.is_empty() {
@@ -123,12 +144,23 @@ impl CreatePaymentUseCase {
         let sequence = repository.get_next_sequence_for_year(year).await?;
         let payment_number = PaymentNumber::of(year, sequence).value();
         let now = current_timestamp().await?;
+        let source = if cash_amount > Decimal::from(0) {
+            PaymentSource::PaymentMethod
+        } else {
+            PaymentSource::CustomerBalance
+        };
+        let method_id = if cash_amount > Decimal::from(0) {
+            request.payment_method_id
+        } else {
+            None
+        };
         let payment = Payment::create(
             payment_number,
             customer_id,
             amount,
-            request.payment_method_id,
-            PaymentSource::PaymentMethod,
+            balance_amount,
+            method_id,
+            source,
             request.reference_number,
             payment_date,
             request.notes,

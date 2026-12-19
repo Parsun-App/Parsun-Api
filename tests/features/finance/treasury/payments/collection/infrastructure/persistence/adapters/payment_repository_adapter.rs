@@ -28,6 +28,7 @@ async fn saves_queries_and_deletes_collection_payment(_app: Application) {
         format!("PAY-T-{}", &uuid::Uuid::new_v4().simple().to_string()[..6]),
         customer,
         Decimal::from(30),
+        Decimal::from(0),
         Some(method),
         PaymentSource::PaymentMethod,
         Some("ADAPTER-REF".into()),
