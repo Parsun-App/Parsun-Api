@@ -5,6 +5,7 @@ use uuid::Uuid;
 use crate::support::auth::admin_token;
 use crate::support::fixtures::unique_name;
 
+pub mod cash_closing_reports_controller;
 pub mod payables_controller;
 pub mod payables_reports_controller;
 pub mod payment_controller;

@@ -17,6 +17,7 @@ macro_rules! each_route_module {
         crate::features::catalog::price_types::infrastructure::web::routes::$method($route);
         crate::features::catalog::products::infrastructure::web::routes::$method($route);
         crate::features::procurement::purchases::infrastructure::web::routes::$method($route);
+        crate::features::finance::treasury::reporting::infrastructure::web::routes::$method($route);
         crate::features::finance::treasury::payment_methods::infrastructure::web::routes::$method($route);
         crate::features::finance::treasury::payments::collection::infrastructure::web::routes::$method($route);
         crate::features::finance::treasury::payments::payable::infrastructure::web::routes::$method($route);
