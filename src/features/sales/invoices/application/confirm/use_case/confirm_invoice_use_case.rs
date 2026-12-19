@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::platform::auth::authentication::application::services::auth_service;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::invoices::application::confirm::request::confirm_invoice_request::ConfirmInvoiceRequest;
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
@@ -20,9 +21,19 @@ impl<R: InvoiceRepository> ConfirmInvoiceUseCase<R> {
     pub async fn execute(
         &self,
         id: Uuid,
-        _request: ConfirmInvoiceRequest,
-        _authenticated_user_id: Uuid,
+        request: ConfirmInvoiceRequest,
+        authenticated_user_id: Uuid,
     ) -> Result<InvoiceDetailResponse, InvoiceError> {
+        if let Some(password) = request
+            .confirmation_password
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            auth_service::verify_password(authenticated_user_id, password)
+                .await
+                .map_err(|error| InvoiceError::Validation(error.to_string()))?;
+        }
         let mut invoice = self
             .repository
             .find_by_id(id)

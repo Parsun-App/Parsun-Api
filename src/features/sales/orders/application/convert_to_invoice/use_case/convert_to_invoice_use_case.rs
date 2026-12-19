@@ -1,6 +1,7 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::platform::auth::authentication::application::services::auth_service;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::orders::application::convert_to_invoice::request::convert_to_invoice_request::ConvertToInvoiceRequest;
 use crate::features::sales::orders::application::convert_to_invoice::response::convert_to_invoice_response::ConvertToInvoiceResponse;
@@ -33,6 +34,16 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
             .payment_type
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| OrderError::Validation("Payment type is required".into()))?;
+        if let Some(password) = request
+            .confirmation_password
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            auth_service::verify_password(authenticated_user_id, password)
+                .await
+                .map_err(|error| OrderError::Validation(error.to_string()))?;
+        }
 
         let actor_name: Option<String> =
             db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")

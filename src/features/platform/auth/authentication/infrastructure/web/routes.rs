@@ -10,4 +10,5 @@ pub fn public_routes(route: &mut Router) {
 
 pub fn protected_routes(route: &mut Router) {
     route.get("/auth/profile", auth_controller::profile);
+    route.post("/auth/verify-password", auth_controller::verify_password);
 }
