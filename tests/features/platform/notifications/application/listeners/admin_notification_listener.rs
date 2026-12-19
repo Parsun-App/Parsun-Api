@@ -13,6 +13,9 @@ async fn creates_admin_notification_for_every_active_user(app: Application) -> l
         kind: "PAYMENT_PENDING_APPROVAL".to_owned(),
         title: "Payment pending".to_owned(),
         message: "Payment requires approval".to_owned(),
+        title_key: None,
+        message_key: None,
+        message_arguments: Vec::new(),
         reference_type: "PAYMENT".to_owned(),
         reference_id,
     }));

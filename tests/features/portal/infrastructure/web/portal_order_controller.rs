@@ -2,7 +2,7 @@ use laravel::testing::prelude::*;
 use uuid::Uuid;
 
 use crate::infrastructure::web::{create_customer, create_warehouse, login_customer, portal_fixture};
-use crate::support::auth::admin_token;
+use crate::support::auth::{admin_id, admin_token};
 
 #[laravel::test]
 async fn order_endpoints_require_portal_customer(app: Application) {
@@ -106,6 +106,19 @@ async fn creates_lists_updates_and_cancels_customer_draft_order(app: Application
         .await
         .assert_ok()
         .assert_json_path("status", "CANCELLED");
+    app.assert_database_has(
+        "notifications",
+        json!({
+            "user_id": admin_id().to_string(),
+            "type": "ORDER_CANCELLED",
+            "title_key": "notifications.order_cancelled.title",
+            "message_key": "notifications.order_cancelled.message",
+            "reference_type": "ORDER",
+            "reference_id": order_id.clone(),
+            "is_read": false
+        }),
+    )
+    .await;
 
     app.put(&format!("/api/portal/orders/{order_id}"))
         .token(fixture.token.clone())

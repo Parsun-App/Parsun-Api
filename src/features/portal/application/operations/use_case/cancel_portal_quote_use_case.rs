@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 use super::get_portal_quote_use_case::find_owned_quote;
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::CancelPortalQuoteRequest;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
@@ -35,6 +36,16 @@ impl<R: PortalRepository> CancelPortalQuoteUseCase<R> {
                 quote.status
             )));
         }
-        self.repository.cancel_quote(id, &reason).await
+        self.repository.cancel_quote(id, &reason).await?;
+        let (kind, title_key, message_key) = NotificationService::quote_cancelled();
+        NotificationService::notify_admins_with_keys(
+            kind,
+            title_key,
+            message_key,
+            vec![quote.customer_name, quote.quote_number, reason],
+            "QUOTE",
+            quote.id,
+        )
+        .await
     }
 }

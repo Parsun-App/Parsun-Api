@@ -183,3 +183,61 @@ async fn notifications_translate_with_locale_and_arguments(app: Application) {
         .assert_json_path("0.title", "Payment pending verification")
         .assert_json_path("0.message", "Invoices registered a payment of $125,00");
 }
+
+#[test]
+fn translates_cancelled_portal_notifications_in_spanish_and_english() {
+    use app::shared::infrastructure::i18n::notification::translate_notification_for;
+
+    let args = vec![
+        "Cliente Demo".to_owned(),
+        "ORD-2026-00001".to_owned(),
+        "Ya no lo necesita".to_owned(),
+    ];
+
+    let (es_title, es_message) = translate_notification_for(
+        "es",
+        "Pedido cancelado",
+        "fallback",
+        Some("notifications.order_cancelled.title"),
+        Some("notifications.order_cancelled.message"),
+        &args,
+    );
+    assert_eq!(es_title, "Pedido cancelado");
+    assert_eq!(
+        es_message,
+        "Cliente Demo canceló el pedido ORD-2026-00001. Motivo: Ya no lo necesita"
+    );
+
+    let (en_title, en_message) = translate_notification_for(
+        "en",
+        "Pedido cancelado",
+        "fallback",
+        Some("notifications.order_cancelled.title"),
+        Some("notifications.order_cancelled.message"),
+        &args,
+    );
+    assert_eq!(en_title, "Order cancelled");
+    assert_eq!(
+        en_message,
+        "Cliente Demo cancelled order ORD-2026-00001. Reason: Ya no lo necesita"
+    );
+
+    let quote_args = vec![
+        "Cliente Demo".to_owned(),
+        "PRE-2026-0001".to_owned(),
+        "Vencido".to_owned(),
+    ];
+    let (quote_title, quote_message) = translate_notification_for(
+        "en",
+        "Presupuesto cancelado",
+        "fallback",
+        Some("notifications.quote_cancelled.title"),
+        Some("notifications.quote_cancelled.message"),
+        &quote_args,
+    );
+    assert_eq!(quote_title, "Quote cancelled");
+    assert_eq!(
+        quote_message,
+        "Cliente Demo cancelled quote PRE-2026-0001. Reason: Vencido"
+    );
+}

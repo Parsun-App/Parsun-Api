@@ -4,6 +4,8 @@ pub fn is_known(value: &str) -> bool {
         "PAYMENT_PENDING_APPROVAL"
             | "QUOTE_CREATED"
             | "ORDER_CREATED"
+            | "QUOTE_CANCELLED"
+            | "ORDER_CANCELLED"
             | "PAYMENT_APPROVED"
             | "PAYMENT_REJECTED"
             | "QUOTE_REJECTED"
