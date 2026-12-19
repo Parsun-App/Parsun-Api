@@ -90,7 +90,8 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
     let summary = app.get("/api/receivables/summary").token(admin_token()).await;
     summary.assert_ok();
     assert!(summary.json()["totalDebt"].as_f64().unwrap() >= 100.0);
-    assert!(summary.json()["totalPendingValidationAmount"].as_f64().unwrap() >= 30.0);
+    assert!(summary.json().get("totalPendingValidationAmount").is_none());
+    assert!(summary.json().get("overdueInvoicesCount").is_none());
 
     let customer_summary = app
         .get(&format!("/api/receivables/customers/{customer}"))

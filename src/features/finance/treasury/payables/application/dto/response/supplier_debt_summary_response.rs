@@ -8,6 +8,7 @@ use super::supplier_purchase_debt_response::SupplierPurchaseDebtResponse;
 pub struct SupplierDebtSummaryResponse {
     pub supplier_id: Uuid,
     pub supplier_name: String,
+    pub supplier_alias: String,
     pub supplier_rif: String,
     pub supplier_phone: Option<String>,
     pub supplier_email: Option<String>,

@@ -27,6 +27,7 @@ impl GenerateAccountsPayablePdfUseCase {
             let row = SupplierDebtListResponse {
                 supplier_id: detail.supplier_id,
                 supplier_name: detail.supplier_name,
+                supplier_alias: detail.supplier_alias,
                 supplier_rif: detail.supplier_rif,
                 total_debt: detail.total_debt,
                 pending_payments_amount: detail.pending_payments_amount,

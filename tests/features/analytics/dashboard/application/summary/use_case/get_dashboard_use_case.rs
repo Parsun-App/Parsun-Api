@@ -31,11 +31,7 @@ impl DashboardQueryGateway for FakeGateway {
             monthly_collected: 80.0,
             monthly_expenses: 40.0,
             monthly_profit: 60.0,
-            pending_orders: 2,
-            pending_invoices: 3,
-            overdue_invoices: 1,
             overdue_receivables: 25.0,
-            low_stock_products: 4,
         })
     }
     async fn get_monthly_sales(&self) -> laravel::Result<Vec<MonthlySalesResponse>> {

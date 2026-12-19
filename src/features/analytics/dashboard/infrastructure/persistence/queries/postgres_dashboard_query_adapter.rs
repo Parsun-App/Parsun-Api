@@ -133,28 +133,6 @@ impl PostgresDashboardQueryAdapter {
         Ok(total.unwrap_or(0.0))
     }
 
-    async fn count_outstanding_invoices(comparator: &str) -> laravel::Result<i64> {
-        let sql = format!(
-            "SELECT COUNT(*) FROM (
-                SELECT i.id,
-                       (i.subtotal - COALESCE(i.returned_total, 0)
-                        - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0)
-                        + COALESCE(dn.total_debit, 0)) AS balance
-                FROM invoices i
-                LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON pa.invoice_id = i.id
-                LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_credit FROM credit_notes GROUP BY invoice_id) cn ON cn.invoice_id = i.id
-                LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_debit FROM debit_notes GROUP BY invoice_id) dn ON dn.invoice_id = i.id
-                WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
-                  AND i.due_date {comparator} CURRENT_DATE
-             ) t WHERE t.balance > 0"
-        );
-        let count: Option<i64> = db::default_connection()?
-            .query(AssertSqlSafe(sql))
-            .scalar::<i64>()
-            .await?;
-        Ok(count.unwrap_or(0))
-    }
-
     async fn bucket_list(period: &str) -> laravel::Result<Vec<String>> {
         match period {
             "DAY" => {
@@ -247,12 +225,6 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         let monthly_sales = Self::sum_billing(month_start, month_end).await?;
         let monthly_collected = Self::sum_collected(month_start, month_end).await?;
         let monthly_expenses = Self::sum_paid_expenses(month_start, month_end).await?;
-        let pending_orders: i64 = db::query!("SELECT COUNT(*) FROM orders WHERE status IN ('PENDING', 'CONFIRMED')")
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0);
-        let pending_invoices = Self::count_outstanding_invoices(">=").await?;
-        let overdue_invoices = Self::count_outstanding_invoices("<").await?;
         let overdue_receivables: f64 = db::query!(
             "SELECT COALESCE(SUM(balance), 0)::float8 FROM (
                 SELECT (i.subtotal - COALESCE(i.returned_total, 0)
@@ -269,23 +241,12 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
         .scalar::<f64>()
         .await?
         .unwrap_or(0.0);
-        let low_stock_products: i64 = db::query!(
-            "SELECT COUNT(DISTINCT ws.product_id) FROM warehouse_stock ws
-             WHERE ws.quantity <= 5 AND ws.quantity > 0"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
         Ok(DashboardSummaryResponse {
             monthly_sales,
             monthly_collected,
             monthly_expenses,
             monthly_profit: monthly_collected - monthly_expenses,
-            pending_orders,
-            pending_invoices,
-            overdue_invoices,
             overdue_receivables,
-            low_stock_products,
         })
     }
 

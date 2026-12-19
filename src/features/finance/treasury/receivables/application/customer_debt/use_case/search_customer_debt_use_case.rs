@@ -12,6 +12,12 @@ pub struct SearchCustomerDebtQuery {
     pub size: Option<i64>,
     pub sort: Option<String>,
     pub action: Option<String>,
+    pub status: Option<Vec<String>>,
+    pub payment_type: Option<String>,
+    pub due_status: Option<String>,
+    pub return_status: Option<Vec<String>>,
+    pub date_from: Option<String>,
+    pub date_to: Option<String>,
 }
 
 pub struct SearchCustomerDebtUseCase;
@@ -35,7 +41,19 @@ impl SearchCustomerDebtUseCase {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         ReceivablesRepositoryAdapter::new()
-            .find_customers_with_debt(query.search, page, size, query.sort, action)
+            .find_customers_with_debt(
+                query.search,
+                page,
+                size,
+                query.sort,
+                action,
+                query.status,
+                query.payment_type,
+                query.due_status,
+                query.return_status,
+                query.date_from,
+                query.date_to,
+            )
             .await
     }
 }

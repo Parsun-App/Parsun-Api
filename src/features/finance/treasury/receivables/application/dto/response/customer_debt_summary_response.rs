@@ -6,6 +6,7 @@ use uuid::Uuid;
 pub struct CustomerDebtSummaryResponse {
     pub customer_id: Uuid,
     pub customer_name: Option<String>,
+    pub customer_alias: Option<String>,
     pub customer_rif: Option<String>,
     pub customer_phone: Option<String>,
     pub customer_email: Option<String>,
