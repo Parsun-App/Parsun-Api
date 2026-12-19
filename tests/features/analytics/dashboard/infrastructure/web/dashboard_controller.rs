@@ -43,11 +43,11 @@ async fn admin_reads_dashboard_summary_and_report_endpoints(app: Application) {
     assert!(body["monthlyCollected"].is_number());
     assert!(body["monthlyExpenses"].is_number());
     assert!(body["monthlyProfit"].is_number());
-    assert!(body["pendingOrders"].is_number());
-    assert!(body["pendingInvoices"].is_number());
-    assert!(body["overdueInvoices"].is_number());
     assert!(body["overdueReceivables"].is_number());
-    assert!(body["lowStockProducts"].is_number());
+    assert!(body.get("pendingOrders").is_none());
+    assert!(body.get("pendingInvoices").is_none());
+    assert!(body.get("overdueInvoices").is_none());
+    assert!(body.get("lowStockProducts").is_none());
 
     let monthly = app
         .get("/api/dashboard/monthly-sales?period=MONTH")

@@ -26,6 +26,94 @@ const DEBT_SUBQUERY: &str = "SELECT p.supplier_id AS supplier_id,
     GROUP BY p.supplier_id
     HAVING SUM(p.subtotal - COALESCE(p.returned_total, 0) - COALESCE(pa.paid, 0)) > 0";
 
+fn safe_date_filter(value: Option<&str>) -> Option<String> {
+    let trimmed = value?.trim();
+    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-'))
+        .then(|| trimmed.to_string())
+}
+
+fn supplier_purchase_filter_conditions(
+    statuses: Option<&[String]>,
+    payment_type: Option<&str>,
+    due_status: Option<&str>,
+    return_status: Option<&[String]>,
+    date_from: Option<&str>,
+    date_to: Option<&str>,
+) -> Vec<String> {
+    let mut conditions = Vec::new();
+    let status_conditions = supplier_purchase_status_conditions(statuses);
+    if !status_conditions.is_empty() {
+        conditions.push(format!("({})", status_conditions.join(" OR ")));
+    }
+    if let Some(payment_type) = payment_type.filter(|value| !value.trim().is_empty()) {
+        let normalized = payment_type.trim().to_uppercase();
+        if matches!(normalized.as_str(), "CASH" | "CREDIT") {
+            conditions.push(format!("LOWER(p.payment_type) = LOWER('{normalized}')"));
+        }
+    }
+    if let Some(due_status) = due_status.filter(|value| !value.trim().is_empty()) {
+        match due_status.trim().to_uppercase().as_str() {
+            "OVERDUE" => conditions.push(
+                "p.due_date < CURRENT_DATE AND p.status IN ('CONFIRMED', 'PARTIALLY_PAID', 'OVERDUE')"
+                    .to_string(),
+            ),
+            "CURRENT" => conditions.push(
+                "(p.due_date IS NULL OR p.due_date >= CURRENT_DATE) AND p.status IN ('CONFIRMED', 'PARTIALLY_PAID', 'OVERDUE')"
+                    .to_string(),
+            ),
+            _ => {}
+        }
+    }
+    let return_values: Vec<String> = return_status
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|value| match value.trim().to_uppercase().as_str() {
+            "NONE" => Some("none"),
+            "PARTIAL" => Some("partial_return"),
+            "FULL" => Some("fully_returned"),
+            _ => None,
+        })
+        .map(str::to_string)
+        .collect();
+    if !return_values.is_empty() {
+        let list = return_values
+            .iter()
+            .map(|value| format!("'{value}'"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        conditions.push(format!(
+            "LOWER(COALESCE(p.return_status, 'NONE')) IN ({list})"
+        ));
+    }
+    if let Some(date_from) = safe_date_filter(date_from) {
+        conditions.push(format!("p.created_at >= '{date_from}'::date"));
+    }
+    if let Some(date_to) = safe_date_filter(date_to) {
+        conditions.push(format!(
+            "p.created_at < ('{date_to}'::date + INTERVAL '1 day')"
+        ));
+    }
+    conditions
+}
+
+fn supplier_purchase_status_conditions(statuses: Option<&[String]>) -> Vec<String> {
+    const BALANCE: &str = "(p.subtotal - COALESCE(p.returned_total, 0) - COALESCE((SELECT SUM(a.allocated_amount) FROM supplier_payment_allocations a WHERE a.purchase_id = p.id), 0))";
+    const OUTSTANDING: &str = "p.status NOT IN ('DRAFT', 'MANUFACTURING', 'SENT', 'RECEIVING', 'CANCELLED', 'PAID', 'FULLY_RETURNED')";
+    statuses
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|status| match status.to_uppercase().as_str() {
+            "CONFIRMED" => Some("p.status = 'CONFIRMED'".to_string()),
+            "PARTIALLY_PAID" => Some("p.status = 'PARTIALLY_PAID'".to_string()),
+            "PAID" => Some("p.status = 'PAID'".to_string()),
+            "CANCELLED" => Some("p.status = 'CANCELLED'".to_string()),
+            "OVERDUE" => Some(format!("{OUTSTANDING} AND p.due_date < CURRENT_DATE AND {BALANCE} > 0")),
+            "CURRENT" => Some(format!("{OUTSTANDING} AND p.due_date >= CURRENT_DATE AND {BALANCE} > 0")),
+            _ => None,
+        })
+        .collect()
+}
+
 fn to_f64(value: &Decimal) -> f64 {
     value.to_f64().unwrap_or(0.0)
 }
@@ -61,26 +149,10 @@ impl PayablesRepositoryAdapter {
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
-        let pending: Decimal = connection
-            .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(amount), 0) FROM supplier_payments WHERE status = 'PENDING'".to_string(),
-            ))
-            .scalar::<Decimal>()
-            .await?
-            .unwrap_or_else(|| Decimal::from(0));
-        let balances: Decimal = connection
-            .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(total_balance), 0) FROM supplier_balances".to_string(),
-            ))
-            .scalar::<Decimal>()
-            .await?
-            .unwrap_or_else(|| Decimal::from(0));
         Ok(PayablesSummaryResponse {
             total_debt: to_f64(&total_debt),
             total_suppliers_with_debt: suppliers,
             total_purchases_with_debt: purchases,
-            total_pending_validation_amount: to_f64(&pending),
-            total_supplier_balance: to_f64(&balances),
             calculated_at: current_timestamp().await?,
         })
     }
@@ -92,9 +164,28 @@ impl PayablesRepositoryAdapter {
         size: i64,
         sort: Option<String>,
         action: Option<SupplierDebtAction>,
+        statuses: Option<Vec<String>>,
+        payment_type: Option<String>,
+        due_status: Option<String>,
+        return_status: Option<Vec<String>>,
+        date_from: Option<String>,
+        date_to: Option<String>,
     ) -> FinanceResult<PageResponse<SupplierDebtListResponse>> {
         let (content, total) = self
-            .query_suppliers_with_debt(search, page, size, sort, action, true)
+            .query_suppliers_with_debt(
+                search,
+                page,
+                size,
+                sort,
+                action,
+                statuses,
+                payment_type,
+                due_status,
+                return_status,
+                date_from,
+                date_to,
+                true,
+            )
             .await?;
         let total = total.unwrap_or(content.len() as i64);
         Ok(PageResponse::new(content, total, size, page))
@@ -102,7 +193,7 @@ impl PayablesRepositoryAdapter {
 
     pub async fn find_suppliers_with_debt_report(&self, limit: i64) -> FinanceResult<Vec<SupplierDebtListResponse>> {
         let (content, _) = self
-            .query_suppliers_with_debt(None, 0, limit, None, None, false)
+            .query_suppliers_with_debt(None, 0, limit, None, None, None, None, None, None, None, None, false)
             .await?;
         Ok(content)
     }
@@ -114,6 +205,12 @@ impl PayablesRepositoryAdapter {
         size: i64,
         sort: Option<String>,
         action: Option<SupplierDebtAction>,
+        statuses: Option<Vec<String>>,
+        payment_type: Option<String>,
+        due_status: Option<String>,
+        return_status: Option<Vec<String>>,
+        date_from: Option<String>,
+        date_to: Option<String>,
         include_count: bool,
     ) -> FinanceResult<(Vec<SupplierDebtListResponse>, Option<i64>)> {
         let pattern = search
@@ -135,7 +232,7 @@ impl PayablesRepositoryAdapter {
                  WHERE status = 'PENDING'
                  GROUP BY supplier_id
              ) pend ON pend.supplier_id = s.id
-             WHERE ($1::text IS NULL OR s.legal_name ILIKE $1 OR s.rif ILIKE $1)",
+             WHERE ($1::text IS NULL OR s.legal_name ILIKE $1 OR s.alias ILIKE $1 OR s.rif ILIKE $1)",
         );
         if action == Some(SupplierDebtAction::Refund) {
             base.push_str(" AND COALESCE(sb.total_balance, 0) > 0");
@@ -146,9 +243,23 @@ impl PayablesRepositoryAdapter {
         ) {
             base.push_str(" AND d.total_debt > 0 AND COALESCE(pend.pending_amount, 0) <= 0");
         }
+        let purchase_conditions = supplier_purchase_filter_conditions(
+            statuses.as_deref(),
+            payment_type.as_deref(),
+            due_status.as_deref(),
+            return_status.as_deref(),
+            date_from.as_deref(),
+            date_to.as_deref(),
+        );
+        if !purchase_conditions.is_empty() {
+            base.push_str(&format!(
+                " AND EXISTS (SELECT 1 FROM purchases p WHERE p.supplier_id = s.id AND {})",
+                purchase_conditions.join(" AND ")
+            ));
+        }
         let order = order_by(sort.as_deref());
         let select_sql = format!(
-            "SELECT s.id, s.legal_name, s.rif, d.total_debt,
+            "SELECT s.id, s.legal_name, s.alias, s.rif, d.total_debt,
                 COALESCE(pend.pending_amount, 0) AS pending_amount,
                 d.purchase_count, to_char(d.oldest_due, 'YYYY-MM-DD') AS oldest_due,
                 s.credit_days, s.credit_limit,
@@ -160,6 +271,7 @@ impl PayablesRepositoryAdapter {
         struct Row {
             id: Uuid,
             legal_name: String,
+            alias: String,
             rif: String,
             total_debt: Decimal,
             pending_amount: Decimal,
@@ -196,6 +308,7 @@ impl PayablesRepositoryAdapter {
             .map(|row| SupplierDebtListResponse {
                 supplier_id: row.id,
                 supplier_name: row.legal_name,
+                supplier_alias: row.alias,
                 supplier_rif: row.rif,
                 total_debt: to_f64(&row.total_debt),
                 pending_payments_amount: to_f64(&row.pending_amount),
@@ -212,7 +325,7 @@ impl PayablesRepositoryAdapter {
 
     pub async fn find_supplier_debt(&self, supplier_id: Uuid) -> FinanceResult<SupplierDebtSummaryResponse> {
         let sql = format!(
-            "SELECT s.id, s.legal_name, s.rif,
+            "SELECT s.id, s.legal_name, s.alias, s.rif,
                 (SELECT ph.phone FROM supplier_phones ph WHERE ph.supplier_id = s.id LIMIT 1) AS supplier_phone,
                 (SELECT em.email FROM supplier_emails em WHERE em.supplier_id = s.id LIMIT 1) AS supplier_email,
                 COALESCE(d.total_debt, 0) AS total_debt,
@@ -235,6 +348,7 @@ impl PayablesRepositoryAdapter {
         struct Row {
             id: Uuid,
             legal_name: String,
+            alias: String,
             rif: String,
             supplier_phone: Option<String>,
             supplier_email: Option<String>,
@@ -265,6 +379,7 @@ impl PayablesRepositoryAdapter {
         Ok(SupplierDebtSummaryResponse {
             supplier_id: row.id,
             supplier_name: row.legal_name,
+            supplier_alias: row.alias,
             supplier_rif: row.rif,
             supplier_phone: row.supplier_phone,
             supplier_email: row.supplier_email,

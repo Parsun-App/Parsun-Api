@@ -7,6 +7,7 @@ fn renders_accounts_payable_rows_and_total() {
     let rows = vec![SupplierDebtListResponse {
         supplier_id: uuid::Uuid::new_v4(),
         supplier_name: "Proveedor Uno".into(),
+        supplier_alias: "Proveedor Uno, C.A.".into(),
         supplier_rif: "J-12345678-9".into(),
         total_debt: 150.0,
         pending_payments_amount: 20.0,

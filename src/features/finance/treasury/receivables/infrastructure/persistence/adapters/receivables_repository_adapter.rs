@@ -72,38 +72,16 @@ impl ReceivablesRepositoryAdapter {
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
-        let pending_validation: Decimal = connection
-            .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.status = 'PENDING'".to_string(),
-            ))
-            .scalar::<Decimal>()
-            .await?
-            .unwrap_or_else(|| Decimal::from(0));
-        let total_customer_balance: Decimal = connection
-            .query(AssertSqlSafe(
-                "SELECT COALESCE(SUM(total_balance), 0) FROM customer_balances".to_string(),
-            ))
-            .scalar::<Decimal>()
-            .await?
-            .unwrap_or_else(|| Decimal::from(0));
         #[derive(Debug, db::FromRow)]
         struct BreakdownRow {
             overdue_debt: Decimal,
-            overdue_invoices: i64,
-            overdue_customers: i64,
             current_debt: Decimal,
-            current_invoices: i64,
-            current_customers: i64,
         }
         let breakdown: Option<BreakdownRow> = connection
             .query(AssertSqlSafe(format!(
                 "SELECT
                     COALESCE(SUM(CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.balance ELSE 0 END), 0) AS overdue_debt,
-                    COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.id END) AS overdue_invoices,
-                    COUNT(DISTINCT CASE WHEN b.due_date IS NOT NULL AND b.due_date < CURRENT_DATE THEN b.customer_id END) AS overdue_customers,
-                    COALESCE(SUM(CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.balance ELSE 0 END), 0) AS current_debt,
-                    COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.id END) AS current_invoices,
-                    COUNT(DISTINCT CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.customer_id END) AS current_customers
+                    COALESCE(SUM(CASE WHEN b.due_date IS NULL OR b.due_date >= CURRENT_DATE THEN b.balance ELSE 0 END), 0) AS current_debt
                  FROM (
                     SELECT i.id AS id, i.customer_id AS customer_id, i.due_date AS due_date,
                         {BALANCE_EXPR} AS balance
@@ -115,24 +93,14 @@ impl ReceivablesRepositoryAdapter {
             .await?;
         let breakdown = breakdown.unwrap_or(BreakdownRow {
             overdue_debt: Decimal::from(0),
-            overdue_invoices: 0,
-            overdue_customers: 0,
             current_debt: Decimal::from(0),
-            current_invoices: 0,
-            current_customers: 0,
         });
         Ok(ReceivablesSummaryResponse {
             total_debt: to_f64(&total_debt),
             total_customers_with_debt: customers_with_debt,
             total_invoices_with_debt: invoices_with_debt,
-            total_pending_validation_amount: to_f64(&pending_validation),
-            total_customer_balance: to_f64(&total_customer_balance),
             overdue_debt: to_f64(&breakdown.overdue_debt),
-            overdue_invoices_count: breakdown.overdue_invoices,
-            overdue_customers_count: breakdown.overdue_customers,
             current_debt: to_f64(&breakdown.current_debt),
-            current_invoices_count: breakdown.current_invoices,
-            current_customers_count: breakdown.current_customers,
             calculated_at: current_timestamp().await?,
         })
     }
@@ -144,6 +112,12 @@ impl ReceivablesRepositoryAdapter {
         size: i64,
         sort: Option<String>,
         action: Option<CustomerDebtAction>,
+        statuses: Option<Vec<String>>,
+        payment_type: Option<String>,
+        due_status: Option<String>,
+        return_status: Option<Vec<String>>,
+        date_from: Option<String>,
+        date_to: Option<String>,
     ) -> FinanceResult<PageResponse<CustomerDebtListResponse>> {
         let search_blank = search.as_deref().map(str::trim).filter(|value| !value.is_empty());
         let pattern = search_blank.map(|value| format!("%{value}%"));
@@ -189,11 +163,25 @@ impl ReceivablesRepositoryAdapter {
                 }
             }
         }
+        let invoice_conditions = customer_invoice_filter_conditions(
+            statuses.as_deref(),
+            payment_type.as_deref(),
+            due_status.as_deref(),
+            return_status.as_deref(),
+            date_from.as_deref(),
+            date_to.as_deref(),
+        );
+        if !invoice_conditions.is_empty() {
+            query_sql.push_str(&format!(
+                " AND EXISTS (SELECT 1 FROM invoices i {INVOICE_SUMS} WHERE i.customer_id = c.id AND {})",
+                invoice_conditions.join(" AND ")
+            ));
+        }
         let order = customer_order(sort.as_deref());
         let query_without_order = query_sql.clone();
         query_sql.push_str(&format!(" ORDER BY {order} LIMIT $2 OFFSET $3"));
         let connection = db::default_connection()?;
-        let total: i64 = if action.is_some() {
+        let total: i64 = if action.is_some() || !invoice_conditions.is_empty() {
             let count_sql = format!("SELECT COUNT(*) FROM ({query_without_order}) eligible_customers");
             connection
                 .query(AssertSqlSafe(count_sql))
@@ -261,6 +249,7 @@ impl ReceivablesRepositoryAdapter {
         #[derive(Debug, db::FromRow)]
         struct ProfileRow {
             legal_name: String,
+            alias: String,
             rif: String,
             credit_limit: Decimal,
             balance: Decimal,
@@ -269,7 +258,7 @@ impl ReceivablesRepositoryAdapter {
         }
         let profile: Option<ProfileRow> = connection
             .query(AssertSqlSafe(
-                "SELECT c.legal_name, c.rif, c.credit_limit,
+                "SELECT c.legal_name, c.alias, c.rif, c.credit_limit,
                     COALESCE(cb.total_balance, 0) AS balance,
                     (SELECT ph.phone FROM customer_phones ph WHERE ph.customer_id = c.id LIMIT 1) AS phone,
                     (SELECT em.email FROM customer_emails em WHERE em.customer_id = c.id LIMIT 1) AS email
@@ -342,6 +331,7 @@ impl ReceivablesRepositoryAdapter {
         Ok(CustomerDebtSummaryResponse {
             customer_id,
             customer_name: profile.as_ref().map(|row| row.legal_name.clone()),
+            customer_alias: profile.as_ref().map(|row| row.alias.clone()),
             customer_rif: profile.as_ref().map(|row| row.rif.clone()),
             customer_phone: profile.as_ref().and_then(|row| row.phone.clone()),
             customer_email: profile.as_ref().and_then(|row| row.email.clone()),
@@ -356,11 +346,18 @@ impl ReceivablesRepositoryAdapter {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn find_customer_invoices(
         &self,
         customer_id: Uuid,
         search: Option<String>,
-        status: Option<String>,
+        statuses: Option<Vec<String>>,
+        return_statuses: Option<Vec<String>>,
+        due_status: Option<String>,
+        payment_type: Option<String>,
+        date_from: Option<String>,
+        date_to: Option<String>,
+        sort: Option<String>,
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<CustomerInvoiceDebtResponse>> {
@@ -369,39 +366,86 @@ impl ReceivablesRepositoryAdapter {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
-        let status_value = status.filter(|value| !value.trim().is_empty());
-        let mut where_cond = String::from(
-            "b.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND b.status <> 'FULLY_RETURNED'",
-        );
-        match status_value.as_deref() {
-            Some("RETURNED") => {
-                where_cond = String::from("b.status = 'FULLY_RETURNED'");
+        let selected_statuses: Vec<String> = statuses
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|value| match value.trim().to_uppercase().as_str() {
+                "DRAFT" => Some("DRAFT"),
+                "PENDING_PAYMENT" => Some("PENDING_PAYMENT"),
+                "PARTIALLY_PAID" => Some("PARTIALLY_PAID"),
+                "PAID" => Some("PAID"),
+                "CANCELLED" => Some("CANCELLED"),
+                "FULLY_RETURNED" => Some("FULLY_RETURNED"),
+                _ => None,
+            })
+            .map(str::to_string)
+            .collect();
+        let mut where_cond = if selected_statuses.is_empty() {
+            String::from(
+                "b.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND b.status <> 'FULLY_RETURNED' AND b.balance > 0",
+            )
+        } else {
+            let list = selected_statuses
+                .iter()
+                .map(|value| format!("'{value}'"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("b.status IN ({list})")
+        };
+        if let Some(payment_type) = payment_type.filter(|value| !value.trim().is_empty()) {
+            let normalized = payment_type.trim().to_uppercase();
+            if matches!(normalized.as_str(), "CASH" | "CREDIT") {
+                where_cond.push_str(&format!(
+                    " AND LOWER(b.payment_type) = LOWER('{normalized}')"
+                ));
             }
-            Some("CANCELLED") => {
-                where_cond = String::from("b.status = 'CANCELLED'");
+        }
+        if let Some(due_status) = due_status.filter(|value| !value.trim().is_empty()) {
+            match due_status.trim().to_uppercase().as_str() {
+                "OVERDUE" => where_cond.push_str(
+                    " AND b.due_date < CURRENT_DATE AND b.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')",
+                ),
+                "CURRENT" => where_cond.push_str(
+                    " AND (b.due_date IS NULL OR b.due_date >= CURRENT_DATE) AND b.status IN ('DRAFT', 'PENDING_PAYMENT', 'PARTIALLY_PAID')",
+                ),
+                _ => {}
             }
-            Some("PARTIAL_RETURN") => {
-                where_cond.push_str(" AND b.return_status = 'PARTIAL'");
-            }
-            Some(value) => {
-                match value {
-                    "PENDING" => where_cond.push_str(" AND b.status = 'PENDING_PAYMENT' AND b.balance > 0"),
-                    "PARTIAL" => where_cond.push_str(
-                        " AND b.status IN ('PARTIALLY_PAID', 'PENDING_PAYMENT') AND b.balance > 0 AND b.balance < b.subtotal",
-                    ),
-                    "PAID" => where_cond = String::from("b.status = 'PAID'"),
-                    "OVERDUE" => where_cond.push_str(" AND b.due_date < CURRENT_DATE AND b.balance > 0"),
-                    "CURRENT" => where_cond.push_str(" AND b.due_date >= CURRENT_DATE AND b.balance > 0"),
-                    _ => where_cond.push_str(" AND b.balance > 0"),
-                }
-            }
-            None => where_cond.push_str(" AND b.balance > 0"),
+        }
+        let return_values: Vec<String> = return_statuses
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|value| match value.trim().to_uppercase().as_str() {
+                "NONE" => Some("none"),
+                "PARTIAL" => Some("partial"),
+                "FULL" => Some("full"),
+                _ => None,
+            })
+            .map(str::to_string)
+            .collect();
+        if !return_values.is_empty() {
+            let list = return_values
+                .iter()
+                .map(|value| format!("'{value}'"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            where_cond.push_str(&format!(
+                " AND LOWER(COALESCE(b.return_status, 'NONE')) IN ({list})"
+            ));
+        }
+        if let Some(date_from) = safe_date_filter(date_from.as_deref()) {
+            where_cond.push_str(&format!(" AND b.created_at >= '{date_from}'::date"));
+        }
+        if let Some(date_to) = safe_date_filter(date_to.as_deref()) {
+            where_cond.push_str(&format!(
+                " AND b.created_at < ('{date_to}'::date + INTERVAL '1 day')"
+            ));
         }
         where_cond.push_str(" AND ($2::text IS NULL OR b.invoice_number ILIKE $2)");
         let connection = db::default_connection()?;
         let base_cte = format!(
             "WITH customer_invoices AS (
-                SELECT i.id, i.invoice_number, i.status, i.return_status, i.due_date, i.created_at,
+                SELECT i.id, i.invoice_number, i.status, i.return_status, i.payment_type,
+                    i.due_date, i.created_at,
                     i.subtotal, COALESCE(i.returned_total, 0) AS returned_total,
                     COALESCE(pa_sum.total_paid, 0) AS total_paid,
                     COALESCE(cn_sum.credit_applied, 0) AS credit_applied,
@@ -434,13 +478,15 @@ impl ReceivablesRepositoryAdapter {
                 FROM customer_invoices ci
              )"
         );
+        let inner_order = customer_invoice_order(sort.as_deref(), "b");
+        let outer_order = customer_invoice_order(sort.as_deref(), "pg");
         let data_sql = format!(
             "{base_cte},
              page AS (
                 SELECT b.*, COUNT(*) OVER() AS total_count
                 FROM base b
                 WHERE {where_cond}
-                ORDER BY b.created_at DESC
+                ORDER BY {inner_order}
                 LIMIT $3 OFFSET $4
              )
              SELECT pg.id, pg.invoice_number, pg.status,
@@ -492,7 +538,7 @@ impl ReceivablesRepositoryAdapter {
                 ORDER BY x.sort_created DESC, x.id DESC
                 LIMIT 1
              ) pend ON true
-             ORDER BY pg.created_at DESC"
+             ORDER BY {outer_order}"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -841,6 +887,123 @@ impl ReceivablesRepositoryAdapter {
             })
             .collect())
     }
+}
+
+fn safe_date_filter(value: Option<&str>) -> Option<String> {
+    let trimmed = value?.trim();
+    (trimmed.len() == 10 && trimmed.chars().all(|c| c.is_ascii_digit() || c == '-'))
+        .then(|| trimmed.to_string())
+}
+
+fn customer_invoice_filter_conditions(
+    statuses: Option<&[String]>,
+    payment_type: Option<&str>,
+    due_status: Option<&str>,
+    return_status: Option<&[String]>,
+    date_from: Option<&str>,
+    date_to: Option<&str>,
+) -> Vec<String> {
+    let mut conditions = Vec::new();
+    let status_conditions = customer_invoice_status_conditions(statuses);
+    if !status_conditions.is_empty() {
+        conditions.push(format!("({})", status_conditions.join(" OR ")));
+    }
+    if let Some(payment_type) = payment_type.filter(|value| !value.trim().is_empty()) {
+        let normalized = payment_type.trim().to_uppercase();
+        if matches!(normalized.as_str(), "CASH" | "CREDIT") {
+            conditions.push(format!("LOWER(i.payment_type) = LOWER('{normalized}')"));
+        }
+    }
+    if let Some(due_status) = due_status.filter(|value| !value.trim().is_empty()) {
+        match due_status.trim().to_uppercase().as_str() {
+            "OVERDUE" => conditions.push(
+                "i.due_date < CURRENT_DATE AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')"
+                    .to_string(),
+            ),
+            "CURRENT" => conditions.push(
+                "(i.due_date IS NULL OR i.due_date >= CURRENT_DATE) AND i.status IN ('DRAFT', 'PENDING_PAYMENT', 'PARTIALLY_PAID')"
+                    .to_string(),
+            ),
+            _ => {}
+        }
+    }
+    let return_values: Vec<String> = return_status
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|value| match value.trim().to_uppercase().as_str() {
+            "NONE" => Some("none"),
+            "PARTIAL" => Some("partial"),
+            "FULL" => Some("full"),
+            _ => None,
+        })
+        .map(str::to_string)
+        .collect();
+    if !return_values.is_empty() {
+        let list = return_values
+            .iter()
+            .map(|value| format!("'{value}'"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        conditions.push(format!(
+            "LOWER(COALESCE(i.return_status, 'NONE')) IN ({list})"
+        ));
+    }
+    if let Some(date_from) = safe_date_filter(date_from) {
+        conditions.push(format!("i.created_at >= '{date_from}'::date"));
+    }
+    if let Some(date_to) = safe_date_filter(date_to) {
+        conditions.push(format!(
+            "i.created_at < ('{date_to}'::date + INTERVAL '1 day')"
+        ));
+    }
+    conditions
+}
+
+fn customer_invoice_status_conditions(statuses: Option<&[String]>) -> Vec<String> {
+    const BALANCE: &str = "(i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0))";
+    const OUTSTANDING: &str = "i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID', 'FULLY_RETURNED')";
+    statuses
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|status| match status.to_uppercase().as_str() {
+            "PENDING" => Some(format!("i.status = 'PENDING_PAYMENT' AND {BALANCE} > 0")),
+            "PARTIAL" => Some(format!(
+                "i.status IN ('PARTIALLY_PAID', 'PENDING_PAYMENT') AND {BALANCE} > 0 AND {BALANCE} < i.subtotal"
+            )),
+            "PAID" => Some("i.status = 'PAID'".to_string()),
+            "RETURNED" => Some("i.status = 'FULLY_RETURNED'".to_string()),
+            "PARTIAL_RETURN" => Some("i.return_status = 'PARTIAL'".to_string()),
+            "CANCELLED" => Some("i.status = 'CANCELLED'".to_string()),
+            "OVERDUE" => Some(format!("{OUTSTANDING} AND i.due_date < CURRENT_DATE AND {BALANCE} > 0")),
+            "CURRENT" => Some(format!("{OUTSTANDING} AND i.due_date >= CURRENT_DATE AND {BALANCE} > 0")),
+            _ => None,
+        })
+        .collect()
+}
+
+fn customer_invoice_order(sort: Option<&str>, prefix: &str) -> String {
+    if let Some(value) = sort.filter(|value| !value.trim().is_empty()) {
+        let parts: Vec<&str> = value.split(',').collect();
+        let field = parts.first().copied().unwrap_or("invoiceDate");
+        let direction = parts.get(1).copied().unwrap_or("desc");
+        let column = match field {
+            "invoiceNumber" => "invoice_number",
+            "invoiceDate" => "created_at",
+            "dueDate" => "due_date",
+            "status" => "status",
+            "total" => "total",
+            "totalPaid" => "total_paid",
+            "balance" => "balance",
+            _ => "created_at",
+        };
+        let dir = if direction.eq_ignore_ascii_case("asc") {
+            "ASC"
+        } else {
+            "DESC"
+        };
+        return format!("{prefix}.{column} {dir} NULLS LAST, {prefix}.id DESC");
+    }
+    format!("{prefix}.created_at DESC, {prefix}.id DESC")
 }
 
 fn customer_order(sort: Option<&str>) -> String {

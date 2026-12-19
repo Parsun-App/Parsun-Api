@@ -6,6 +6,7 @@ use uuid::Uuid;
 pub struct SupplierDebtListResponse {
     pub supplier_id: Uuid,
     pub supplier_name: String,
+    pub supplier_alias: String,
     pub supplier_rif: String,
     pub total_debt: f64,
     pub pending_payments_amount: f64,

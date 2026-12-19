@@ -12,9 +12,6 @@ async fn computes_summary_and_due_schedules_without_failing(_app: Application) {
     assert!(
         (summary.monthly_profit - (summary.monthly_collected - summary.monthly_expenses)).abs() < 0.001
     );
-    assert!(summary.pending_invoices >= 0);
-    assert!(summary.overdue_invoices >= 0);
-    assert!(summary.low_stock_products >= 0);
 
     assert_eq!(adapter.get_monthly_sales().await.unwrap().len(), 12);
     assert_eq!(adapter.get_sales_trend("DAY").await.unwrap().len(), 7);
