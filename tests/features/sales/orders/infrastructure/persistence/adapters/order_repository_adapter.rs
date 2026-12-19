@@ -120,6 +120,7 @@ async fn saves_reloads_lists_and_deletes_order(app: Application) {
         size: 10,
         order_by: "createdAt".into(),
         order_dir: "desc".into(),
+        require_stock_assigned_customer_draft: false,
     };
     let (rows, total) = repository.find_page(&filters).await.expect("page");
     assert!(total >= 1);

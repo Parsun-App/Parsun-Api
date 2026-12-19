@@ -19,6 +19,7 @@ pub struct CreatePaymentRequest {
     #[serde(alias = "paymentStatus")]
     pub status: Option<String>,
     pub amount: Option<Decimal>,
+    pub balance_amount: Option<Decimal>,
     pub payment_method_id: Option<Uuid>,
     pub reference_number: Option<String>,
     pub payment_date: Option<String>,

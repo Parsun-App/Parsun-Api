@@ -77,11 +77,11 @@ impl<W: WarehouseRepository, M: StockMovementRepository, C: StockCatalogGateway,
     }
 
     pub async fn execute_filter(&self, filter: StockMovementFilter) -> Result<StockMovementsResponse, StockError> {
-        if let Some(warehouse_id) = filter.warehouse_id {
+        for warehouse_id in &filter.warehouse_ids {
             self.warehouses
-                .find_by_id(warehouse_id)
+                .find_by_id(*warehouse_id)
                 .await?
-                .ok_or(StockError::WarehouseNotFound(warehouse_id))?;
+                .ok_or(StockError::WarehouseNotFound(*warehouse_id))?;
         }
         self.query_gateway.search(&filter).await
     }

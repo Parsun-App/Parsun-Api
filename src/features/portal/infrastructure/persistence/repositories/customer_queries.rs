@@ -134,6 +134,14 @@ pub async fn customer_name(customer_id: Uuid) -> Result<String, PortalError> {
     Ok(name.unwrap_or_else(|| "Cliente".to_owned()))
 }
 
+pub async fn customer_balance(customer_id: Uuid) -> Result<Decimal, PortalError> {
+    let total: Option<Decimal> =
+        db::query!("SELECT total_balance FROM customer_balances WHERE customer_id = {customer_id}")
+            .scalar::<Decimal>()
+            .await?;
+    Ok(total.unwrap_or_else(|| Decimal::from(0)))
+}
+
 pub async fn customer_credit(customer_id: Uuid) -> Result<(Decimal, Decimal), PortalError> {
     #[derive(Debug, db::FromRow)]
     struct CreditRow {

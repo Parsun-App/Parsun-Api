@@ -20,7 +20,11 @@ impl NotificationService {
     }
 
     pub fn quote_created() -> (&'static str, &'static str, &'static str) {
-        ("QUOTE_CREATED", "Nueva cotización", "Un cliente creó una cotización")
+        (
+            "QUOTE_CREATED",
+            "Nuevo presupuesto",
+            "Un cliente creó un presupuesto",
+        )
     }
 
     pub async fn notify_admins(
@@ -39,5 +43,43 @@ impl NotificationService {
         })
         .await
         .map_err(|error| PortalError::Infrastructure(error.to_string()))
+    }
+
+    pub async fn notify_customer(
+        customer_id: Uuid,
+        kind: &str,
+        reference_type: &str,
+        reference_id: Uuid,
+        arguments: Vec<String>,
+    ) -> laravel::Result<()> {
+        let key = format!("notifications.{}", kind.to_ascii_lowercase());
+        let title_key = format!("{key}.title");
+        let message_key = format!("{key}.message");
+        let notification =
+            crate::features::portal::infrastructure::persistence::repositories::notification_queries::create_customer_notification(
+                customer_id,
+                kind,
+                &title_key,
+                &message_key,
+                &arguments,
+                reference_type,
+                reference_id,
+            )
+            .await?;
+        if let Some(notification) = notification {
+            let response =
+                crate::features::portal::application::mappers::customer_response_mapper::CustomerResponseMapper::to_notification(
+                    &notification,
+                );
+            if let Ok(payload) = serde_json::to_value(response) {
+                crate::features::platform::notifications::infrastructure::messaging::notification_broadcaster::publish(
+                    crate::features::platform::notifications::infrastructure::messaging::notification_broadcaster::customer_destination(
+                        customer_id,
+                    ),
+                    payload,
+                );
+            }
+        }
+        Ok(())
     }
 }

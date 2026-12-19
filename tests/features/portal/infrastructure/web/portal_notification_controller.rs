@@ -24,22 +24,47 @@ async fn notification_endpoints_require_portal_customer(app: Application) {
 }
 
 #[laravel::test]
-async fn lists_empty_notifications_and_marks_missing_as_bad_request(app: Application) {
+async fn lists_customer_notifications_and_marks_them_read(app: Application) -> laravel::Result<()> {
     let fixture = portal_fixture(&app, "Notif").await;
     app.get("/api/portal/notifications")
         .token(fixture.token.clone())
         .await
         .assert_ok()
+        .assert_json_count(2);
+    app.get("/api/portal/notifications?unread=true")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_count(2);
+    app.get("/api/portal/notifications/unread-count")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("count", 2);
+    app.put("/api/portal/notifications/read-all")
+        .token(fixture.token.clone())
+        .await
+        .assert_no_content();
+    app.get("/api/portal/notifications?unread=true")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
         .assert_json(json!([]));
+    app.get("/api/portal/notifications?unread=false")
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_count(2);
     app.get("/api/portal/notifications/unread-count")
         .token(fixture.token.clone())
         .await
         .assert_ok()
         .assert_json_path("count", 0);
-    app.put("/api/portal/notifications/read-all")
+    app.get("/api/portal/notifications?unread=true")
         .token(fixture.token.clone())
         .await
-        .assert_no_content();
+        .assert_ok()
+        .assert_json(json!([]));
     app.put(&format!("/api/portal/notifications/{}/read", Uuid::new_v4()))
         .token(fixture.token.clone())
         .await
@@ -48,4 +73,5 @@ async fn lists_empty_notifications_and_marks_missing_as_bad_request(app: Applica
         .token(fixture.token)
         .await
         .assert_bad_request();
+    Ok(())
 }

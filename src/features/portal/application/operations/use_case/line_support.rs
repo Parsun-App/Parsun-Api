@@ -29,6 +29,19 @@ pub fn zero() -> Decimal {
     Decimal::from(0)
 }
 
+pub fn normalize_status_filter(value: Option<&str>) -> Option<String> {
+    let items: Vec<&str> = value?
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .collect();
+    if items.is_empty() {
+        None
+    } else {
+        Some(items.join(","))
+    }
+}
+
 pub fn validate_notes(notes: Option<&str>) -> Result<(), PortalError> {
     if let Some(value) = notes {
         if value.chars().count() > 1000 {

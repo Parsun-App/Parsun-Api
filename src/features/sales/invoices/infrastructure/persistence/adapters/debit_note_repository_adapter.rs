@@ -147,6 +147,11 @@ impl DebitNoteRepository for DebitNoteRepositoryAdapter {
             _ => "cn.created_at",
         };
         let order_fragment = format!("{column} {direction}, cn.id {direction}");
+        let search_order = if filters.search.is_some() {
+            "CASE WHEN cn.note_number ILIKE substring($4::text from 2) OR cn.reason ILIKE substring($4::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM debit_notes cn {where_sql}");
         let total: i64 = connection
@@ -168,7 +173,7 @@ impl DebitNoteRepository for DebitNoteRepositoryAdapter {
                     to_char(cn.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM debit_notes cn
              LEFT JOIN invoices i ON i.id = cn.invoice_id
-             {where_sql} ORDER BY {order_fragment} LIMIT $6 OFFSET $7"
+             {where_sql} ORDER BY {search_order}{order_fragment} LIMIT $6 OFFSET $7"
         );
         let rows: Vec<ListRow> = connection
             .query(AssertSqlSafe(rows_sql))

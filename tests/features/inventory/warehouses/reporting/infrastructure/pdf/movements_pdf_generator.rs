@@ -27,6 +27,7 @@ async fn renders_movements_pdf_with_dates_quantities_and_notes(_app: Application
     assert!(text.contains("Almac") && text.contains("Central"));
     assert!(text.contains("Harina"));
     assert!(text.contains("H-1"));
+    assert!(text.contains("Entrada"));
     assert!(text.contains("02/01/2026"));
     assert!(text.contains("Carga inicial"));
 }

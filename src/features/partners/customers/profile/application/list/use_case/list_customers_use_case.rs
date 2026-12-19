@@ -43,7 +43,7 @@ impl<R: CustomerRepository> ListCustomersUseCase<R> {
             search: normalize(command.search),
             rif: normalize(command.rif),
             kind: normalize(command.kind),
-            active: Some(command.active.unwrap_or(true)),
+            active: command.active,
             portal_access: command.portal_access,
             has_active_warehouse: command.has_active_warehouse,
         };

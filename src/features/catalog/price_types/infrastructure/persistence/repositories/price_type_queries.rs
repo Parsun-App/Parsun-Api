@@ -113,6 +113,11 @@ impl PriceTypeQueries {
         order: &str,
     ) -> Result<(Vec<PriceTypeListRow>, i64), PriceTypeError> {
         let search = search.map(str::to_owned);
+        let search_order = if search.is_some() {
+            "CASE WHEN pt.name ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let mut where_sql = String::from(
             "WHERE ($1::text IS NULL OR pt.name ILIKE '%' || $1 || '%') AND ($2::boolean IS NULL OR pt.active = $2)",
         );
@@ -138,7 +143,7 @@ impl PriceTypeQueries {
                      AND NOT EXISTS (SELECT 1 FROM customers c WHERE c.price_type_id = pt.id)) AS deletable,
                     to_char(pt.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(pt.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-             FROM price_types pt {where_sql} ORDER BY {order} LIMIT $3 OFFSET $4"
+             FROM price_types pt {where_sql} ORDER BY {search_order}{order} LIMIT $3 OFFSET $4"
         );
         let rows: Vec<PriceTypeListRow> = connection
             .query(AssertSqlSafe(rows_sql))

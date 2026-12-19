@@ -124,6 +124,60 @@ async fn delete_action_restricts_to_drafts_not_linked_to_invoice() {
 }
 
 #[tokio::test]
+async fn assign_stock_action_returns_customer_drafts() {
+    let repository = FakeQuoteRepository::default();
+    let use_case = GetQuotesUseCase::new(repository.clone());
+
+    use_case
+        .execute_page(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            0,
+            10,
+            None,
+            None,
+            Some("ASSIGN_STOCK".into()),
+        )
+        .await
+        .expect("page");
+    let filters = repository.last_filters.lock().expect("lock").clone().expect("filters");
+    assert_eq!(filters.status.as_deref(), Some("CUSTOMER_DRAFT"));
+    assert!(!filters.require_stock_assigned_customer_draft);
+}
+
+#[tokio::test]
+async fn convert_action_requires_assigned_stock_for_customer_drafts() {
+    let repository = FakeQuoteRepository::default();
+    let use_case = GetQuotesUseCase::new(repository.clone());
+
+    use_case
+        .execute_page(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            0,
+            10,
+            None,
+            None,
+            Some("CONVERT_TO_INVOICE".into()),
+        )
+        .await
+        .expect("page");
+    let filters = repository.last_filters.lock().expect("lock").clone().expect("filters");
+    assert_eq!(filters.status.as_deref(), Some("DRAFTS"));
+    assert!(filters.require_stock_assigned_customer_draft);
+}
+
+#[tokio::test]
 async fn rejects_unknown_action() {
     let use_case = GetQuotesUseCase::new(FakeQuoteRepository::default());
     let error = use_case

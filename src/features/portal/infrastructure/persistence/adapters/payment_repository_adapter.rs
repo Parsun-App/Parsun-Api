@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod};
+use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentTarget};
 use crate::features::portal::application::domain::repository::PaymentRepository;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::payment_queries;
@@ -58,6 +58,10 @@ impl PaymentRepository for PostgresPortalRepository {
         payment_queries::insert_payment(payment).await
     }
 
+    async fn insert_payment_targets(&self, targets: &[PaymentTarget]) -> Result<(), PortalError> {
+        payment_queries::insert_payment_targets(targets).await
+    }
+
     async fn list_pending_payments(
         &self,
         customer_id: Uuid,
@@ -72,5 +76,28 @@ impl PaymentRepository for PostgresPortalRepository {
 
     async fn list_payment_methods(&self) -> Result<Vec<PaymentMethod>, PortalError> {
         payment_queries::list_payment_methods().await
+    }
+
+    async fn consume_customer_balance(
+        &self,
+        customer_id: Uuid,
+        amount: laravel::numeric::Decimal,
+        invoice_id: Option<Uuid>,
+        invoice_number: Option<String>,
+    ) -> Result<(), PortalError> {
+        payment_queries::consume_customer_balance(customer_id, amount, invoice_id, invoice_number).await
+    }
+
+    async fn allocate_payment(
+        &self,
+        payment_id: Uuid,
+        invoice_id: Uuid,
+        amount: laravel::numeric::Decimal,
+    ) -> Result<(), PortalError> {
+        payment_queries::allocate_payment(payment_id, invoice_id, amount).await
+    }
+
+    async fn recalculate_invoice_status(&self, invoice_id: Uuid) -> Result<(), PortalError> {
+        payment_queries::recalculate_invoice_status(invoice_id).await
     }
 }

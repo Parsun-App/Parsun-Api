@@ -314,3 +314,19 @@ Ahora incluye `returns` (además de `returnedTotal`, `returnStatus` en el padre)
 6. Si hay pantallas globales de "todas las notas/devoluciones", pasan a ser listados por factura/compra (o se consultan desde el detalle del padre).
 7. En el detalle de factura leer `notesList` y `returns`; en el detalle de compra leer `returns`.
 8. Actualizar tests/E2E del frontend con los nuevos paths y bodies.
+
+## Reportes de Cierre de Caja
+
+Endpoints protegidos (JWT Bearer). Filtro opcional `date=YYYY-MM-DD`; si se omite, usa el día actual.
+
+| Método | Ruta | Respuesta OK |
+|---|---|---|
+| GET | `/api/reports/finance/cash-closing/detail/pdf?date=YYYY-MM-DD` | `200 OK` + `application/pdf` |
+| GET | `/api/reports/finance/cash-closing/detail/excel?date=YYYY-MM-DD` | `200 OK` + XLSX |
+| GET | `/api/reports/finance/cash-closing/summary/pdf?date=YYYY-MM-DD` | `200 OK` + `application/pdf` |
+| GET | `/api/reports/finance/cash-closing/summary/excel?date=YYYY-MM-DD` | `200 OK` + XLSX |
+
+- Tipos de documento en el detalle: `FAC` (factura), `DEV` (devolución), `ANT` (anticipo recibido), `PAG` (pago) y `NC` (nota de crédito).
+- Columnas dinámicas por forma de pago (catálogo `payment_methods`) más **Saldo a Favor Aplicado** y **Nota de Crédito Aplicada** como conceptos separados.
+- `date` con formato inválido responde `400`.
+- Requieren el permiso `FINANCE_TREASURY_CASH_CLOSING_REPORT_PDF` (módulo `FINANCE_TREASURY_CASH_CLOSING`).

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use app::features::procurement::purchases::{
     application::list::use_case::list_purchases_use_case::{
-        ListPurchasesUseCase, default_statuses, normalize_statuses,
+        ListPurchasesUseCase, normalize_statuses,
     },
     domain::{
         entity::{purchase::Purchase, purchase_line::PurchaseLine},
@@ -103,19 +103,19 @@ fn purchase(status_note: Option<&str>) -> Purchase {
 }
 
 #[test]
-fn normalizes_status_lists_for_defaults_all_and_filters() {
-    let defaults = default_statuses();
-    assert!(!defaults.iter().any(|status| status == "CONFIRMED"));
-    assert!(defaults.iter().any(|status| status == "DRAFT"));
+fn normalizes_status_lists_without_implicit_default_filter() {
+    let all = normalize_statuses(None);
+    assert!(all.iter().any(|status| status == "CONFIRMED"));
+    assert!(all.iter().any(|status| status == "DRAFT"));
 
-    assert_eq!(normalize_statuses(None), defaults);
-    assert_eq!(normalize_statuses(Some("  ")), defaults);
-    assert!(normalize_statuses(Some("ALL")).contains(&"CONFIRMED".to_owned()));
+    assert_eq!(normalize_statuses(None), all);
+    assert_eq!(normalize_statuses(Some("  ")), all);
+    assert_eq!(normalize_statuses(Some("ALL")), all);
     assert_eq!(
         normalize_statuses(Some("DRAFT, INVALID, DRAFT")),
         vec!["DRAFT".to_owned()]
     );
-    assert_eq!(normalize_statuses(Some("INVALID")), defaults);
+    assert_eq!(normalize_statuses(Some("INVALID")), all);
 }
 
 #[tokio::test]

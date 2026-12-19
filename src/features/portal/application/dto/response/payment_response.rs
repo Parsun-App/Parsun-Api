@@ -8,6 +8,8 @@ pub struct PaymentResponse {
     pub payment_number: String,
     pub customer_id: Uuid,
     pub amount: f64,
+    pub balance_amount: f64,
+    pub cash_amount: f64,
     pub payment_method_id: Option<Uuid>,
     pub reference_number: Option<String>,
     pub payment_date: String,

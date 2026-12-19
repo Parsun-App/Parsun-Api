@@ -54,9 +54,10 @@ async fn delegates_items_to_excel_port() {
     );
     let bytes = use_case
         .execute(MovementsPdfQuery {
-            warehouse_id: None,
+            warehouse_ids: Vec::new(),
             product_id: None,
-            movement_type: None,
+            category_ids: Vec::new(),
+            movement_types: Vec::new(),
             date_from: None,
             date_to: None,
         })

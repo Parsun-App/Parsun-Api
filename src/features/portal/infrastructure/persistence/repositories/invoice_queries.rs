@@ -100,7 +100,7 @@ pub async fn list_invoices(
     let where_sql = "WHERE i.customer_id = $1
         AND ($2::text IS NULL OR i.issue_date >= CAST($2 AS date))
         AND ($3::text IS NULL OR i.issue_date <= CAST($3 AS date))
-        AND i.status IN (SELECT jsonb_array_elements_text($4::jsonb))
+        AND (jsonb_array_length($4::jsonb) = 0 OR i.status IN (SELECT jsonb_array_elements_text($4::jsonb)))
         AND ($5::text IS NULL OR COALESCE(i.return_status, 'NONE') IN (SELECT jsonb_array_elements_text($5::jsonb)))
         AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM invoice_lines il WHERE il.invoice_id = i.id AND il.product_id = $6))
         AND ($7::uuid IS NULL OR EXISTS (
@@ -124,9 +124,15 @@ pub async fn list_invoices(
         .unwrap_or(0);
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
+    let search_order = if search.is_some() {
+        "CASE WHEN i.invoice_number ILIKE $8 || '%' OR i.customer_name ILIKE $8 || '%' THEN 0 ELSE 1 END, "
+    } else {
+        ""
+    };
     let offset = page * size;
-    let rows_sql =
-        format!("SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {order_by_sql} LIMIT $9 OFFSET $10");
+    let rows_sql = format!(
+        "SELECT {INVOICE_COLUMNS} FROM invoices i {where_sql} ORDER BY {search_order}{order_by_sql} LIMIT $9 OFFSET $10"
+    );
     let rows: Vec<InvoiceRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)

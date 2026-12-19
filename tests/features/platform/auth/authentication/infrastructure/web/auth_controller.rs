@@ -228,6 +228,32 @@ async fn profile_returns_operator_role_and_department(app: Application) {
 }
 
 #[laravel::test]
+async fn inactive_user_token_is_rejected_immediately(app: Application) {
+    let login = app
+        .post("/api/auth/login")
+        .json(json!({ "email": "gabriel@gmail.com", "password": ADMIN_PASSWORD }))
+        .await;
+    login.assert_ok();
+    let access_token = login.json()["accessToken"].as_str().expect("access token").to_owned();
+
+    app.get("/api/auth/profile")
+        .token(access_token.clone())
+        .await
+        .assert_ok();
+
+    let id = admin_id();
+    laravel::db::query!("UPDATE users SET active = false WHERE id = {id}")
+        .update()
+        .await
+        .expect("deactivate");
+
+    app.get("/api/auth/profile")
+        .token(access_token)
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test]
 async fn profile_returns_not_found_for_missing_user(app: Application) {
     let token = token_for(Uuid::new_v4(), "ghost@example.com", "OPERATOR");
     app.get("/api/auth/profile").token(token).await.assert_not_found();

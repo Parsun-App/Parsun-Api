@@ -323,6 +323,11 @@ impl CustomerRepository for PostgresCustomerRepository {
         order: &str,
     ) -> Result<(Vec<Customer>, i64), CustomerError> {
         let search = filters.search.clone();
+        let search_order = if search.is_some() {
+            "CASE WHEN c.legal_name ILIKE $1 || '%' OR c.rif ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let rif = filters.rif.clone();
         let kind = filters.kind.clone();
         let active = filters.active;
@@ -357,7 +362,7 @@ impl CustomerRepository for PostgresCustomerRepository {
                     to_char(c.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at, \
                     to_char(c.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at, \
                     c.notes, c.price_type_id \
-             FROM customers c {where_sql} ORDER BY {order} LIMIT $7 OFFSET $8"
+             FROM customers c {where_sql} ORDER BY {search_order}{order} LIMIT $7 OFFSET $8"
         );
         let rows: Vec<CustomerRow> = connection
             .query(AssertSqlSafe(rows_sql))

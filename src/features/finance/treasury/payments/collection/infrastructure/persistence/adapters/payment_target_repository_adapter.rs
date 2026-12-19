@@ -18,9 +18,8 @@ impl PaymentTargetRepositoryAdapter {
             return Ok(());
         }
         const COLUMNS: usize = 5;
-        let mut sql = String::from(
-            "INSERT INTO payment_targets (id, payment_id, invoice_id, amount, created_at) VALUES ",
-        );
+        let mut sql =
+            String::from("INSERT INTO payment_targets (id, payment_id, invoice_id, amount, created_at) VALUES ");
         for index in 0..targets.len() {
             if index > 0 {
                 sql.push_str(", ");

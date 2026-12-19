@@ -9,6 +9,7 @@ use crate::features::sales::invoices::domain::{
     exceptions::InvoiceError,
     repository::invoice_repository::InvoiceRepository,
 };
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 
 #[derive(Debug, db::FromRow)]
 struct ProductRow {
@@ -294,6 +295,14 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
             invoice.confirm()?;
         }
         let saved = self.repository.save(&invoice).await?;
+        NotificationService::notify_customer(
+            saved.customer_id(),
+            "INVOICE_CREATED",
+            "INVOICE",
+            saved.id(),
+            vec![saved.invoice_number().to_owned()],
+        )
+        .await?;
         Ok(InvoiceMapper::to_detail_response(
             &saved,
             0.0,

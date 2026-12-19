@@ -367,6 +367,38 @@ async fn lists_products_with_filters_and_pagination(app: Application) {
 }
 
 #[laravel::test]
+async fn ranks_products_starting_with_search_term_first(app: Application) {
+    let category_id = create_category(&app, &unique_name("Rank Cat")).await;
+    let token = format!("motor{}", Uuid::new_v4().simple());
+    let prefix_id = create_product_http(
+        &app,
+        category_id,
+        &unique_name("RANK-A").replace(' ', "-"),
+        &format!("{token} universal"),
+    )
+    .await;
+    let contains_id = create_product_http(
+        &app,
+        category_id,
+        &unique_name("RANK-B").replace(' ', "-"),
+        &format!("adaptador {token}"),
+    )
+    .await;
+
+    let response = app
+        .get(&format!(
+            "/api/products?search={token}&categoryId={category_id}&orderBy=name&orderDir=asc"
+        ))
+        .token(admin_token())
+        .await;
+    response
+        .assert_ok()
+        .assert_json_path("totalElements", 2)
+        .assert_json_path("content.0.id", prefix_id.to_string())
+        .assert_json_path("content.1.id", contains_id.to_string());
+}
+
+#[laravel::test]
 async fn lists_deletable_products_with_delete_action_and_low_stock(app: Application) {
     let category_id = create_category(&app, &unique_name("Action Cat")).await;
     let prefix = unique_name("Action").replace(' ', "-");

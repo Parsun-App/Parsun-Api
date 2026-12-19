@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::orders::application::cancel::request::cancel_order_request::CancelOrderRequest;
 use crate::features::sales::orders::application::dto::response::order_detail_response::OrderDetailResponse;
 use crate::features::sales::orders::application::mappers::order_mapper::OrderMapper;
@@ -22,6 +23,14 @@ impl<R: OrderRepository> CancelOrderUseCase<R> {
             .ok_or_else(|| OrderError::Validation("El motivo de cancelacion es requerido".into()))?;
         order.cancel(&reason)?;
         let saved = self.repository.save(&order).await?;
+        NotificationService::notify_customer(
+            saved.customer_id(),
+            "ORDER_REJECTED",
+            "ORDER",
+            saved.id(),
+            vec![reason],
+        )
+        .await?;
         Ok(OrderMapper::to_detail_response(&saved, 0.0, 0.0))
     }
 }

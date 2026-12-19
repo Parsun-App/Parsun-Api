@@ -112,7 +112,7 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
     enter(&app, warehouse_id, product_id, 10).await;
     app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
         .token(admin_token())
-        .json(json!({ "productId": product_id.to_string(), "newQuantity": 6 }))
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": -4 }] }))
         .await
         .assert_created();
 
@@ -144,6 +144,17 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
         .assert_ok()
         .assert_json_path("summary.movementCount", 1)
         .assert_json_path("movements.content.0.movementType", "ADJUSTMENT");
+
+    let multi_filtered = app
+        .get(&format!(
+            "/api/warehouses/movements?movementType=ENTRY,ADJUSTMENT&productId={product_id}"
+        ))
+        .token(admin_token())
+        .await;
+    multi_filtered
+        .assert_ok()
+        .assert_json_path("summary.movementCount", 2)
+        .assert_json_count_at("movements.content", 2);
 
     let grouped = app
         .get("/api/warehouses/movements?groupBy=PRODUCT")
@@ -182,6 +193,10 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
         .token(admin_token())
         .await
         .assert_bad_request();
+    app.get("/api/warehouses/movements?categoryId=not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
     app.get("/api/warehouses/movements?movementType=INVALID")
         .token(admin_token())
         .await
@@ -210,4 +225,27 @@ async fn global_movements_support_filters_pagination_and_grouping(app: Applicati
         .token(admin_token())
         .await
         .assert_not_found();
+}
+
+#[laravel::test]
+async fn positive_adjustments_count_as_entries_in_movement_summary(app: Application) {
+    let warehouse_id = new_warehouse(&app).await;
+    let product_id = create_test_product(&app, "MovPosAdj").await;
+    enter(&app, warehouse_id, product_id, 10).await;
+    app.post(&format!("/api/warehouses/{warehouse_id}/stock/adjustment"))
+        .token(admin_token())
+        .json(json!({ "items": [{ "productId": product_id.to_string(), "adjustment": 4 }] }))
+        .await
+        .assert_created();
+
+    app.get(&format!(
+        "/api/warehouses/movements?warehouseId={warehouse_id}&movementType=ADJUSTMENT"
+    ))
+    .token(admin_token())
+    .await
+    .assert_ok()
+    .assert_json_path("summary.movementCount", 1)
+    .assert_json_path("summary.entryQuantity", 4.0)
+    .assert_json_path("summary.exitQuantity", 0.0)
+    .assert_json_path("summary.netQuantity", 4.0);
 }

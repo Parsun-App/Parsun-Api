@@ -5,6 +5,15 @@ use crate::features::inventory::warehouses::reporting::application::dto::query::
 use crate::features::inventory::warehouses::reporting::application::dto::response::movement_report_response::MovementReportResponse;
 use crate::features::inventory::warehouses::reporting::application::ports::out::movements_report_repository_port::MovementsReportRepositoryPort;
 use crate::features::inventory::warehouses::reporting::infrastructure::persistence::projections::movements_report_projection::MovementsReportProjection;
+use crate::features::inventory::warehouses::stock::domain::valueobjects::movement_type::MovementType;
+
+fn join_uuids(ids: &[uuid::Uuid]) -> Option<String> {
+    (!ids.is_empty()).then(|| ids.iter().map(uuid::Uuid::to_string).collect::<Vec<_>>().join(","))
+}
+
+fn join_movement_types(types: &[MovementType]) -> Option<String> {
+    (!types.is_empty()).then(|| types.iter().map(MovementType::as_str).collect::<Vec<_>>().join(","))
+}
 
 #[derive(Clone, Default)]
 pub struct MovementsReportRepositoryAdapter;
@@ -25,18 +34,20 @@ impl MovementsReportRepositoryPort for MovementsReportRepositoryAdapter {
             FROM stock_movements sm
             JOIN warehouses w ON w.id = sm.warehouse_id
             JOIN products p ON p.id = sm.product_id
-            WHERE ($1::uuid IS NULL OR sm.warehouse_id = $1)
+            WHERE ($1::text IS NULL OR sm.warehouse_id = ANY(string_to_array($1::text, ',')::uuid[]))
               AND ($2::uuid IS NULL OR sm.product_id = $2)
-              AND ($3::text IS NULL OR sm.movement_type = $3)
-              AND ($4::text IS NULL OR sm.created_at >= ($4::text)::date)
-              AND ($5::text IS NULL OR sm.created_at < (($5::text)::date + INTERVAL '1 day'))
+              AND ($3::text IS NULL OR p.category_id = ANY(string_to_array($3::text, ',')::uuid[]))
+              AND ($4::text IS NULL OR sm.movement_type = ANY(string_to_array($4::text, ',')))
+              AND ($5::text IS NULL OR sm.created_at >= ($5::text)::date)
+              AND ($6::text IS NULL OR sm.created_at < (($6::text)::date + INTERVAL '1 day'))
             ORDER BY sm.created_at DESC"#;
         let connection = db::default_connection()?;
         let rows: Vec<MovementsReportProjection> = connection
             .query(AssertSqlSafe(sql.to_owned()))
-            .bind(query.warehouse_id)
+            .bind(join_uuids(&query.warehouse_ids))
             .bind(query.product_id)
-            .bind(query.movement_type.clone())
+            .bind(join_uuids(&query.category_ids))
+            .bind(join_movement_types(&query.movement_types))
             .bind(query.date_from.clone())
             .bind(query.date_to.clone())
             .select_as()

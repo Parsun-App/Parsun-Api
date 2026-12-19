@@ -11,6 +11,7 @@ fn maps_payment_to_response_and_list_response() {
         "PAY-2026-0001".into(),
         Uuid::new_v4(),
         Decimal::from(100),
+        Decimal::from(0),
         Some(Uuid::new_v4()),
         PaymentSource::PaymentMethod,
         Some("REF".into()),
@@ -33,5 +34,7 @@ fn maps_payment_to_response_and_list_response() {
     let list = PaymentMapper::to_list_response(&payment);
     assert_eq!(list.payment_number, "PAY-2026-0001");
     assert_eq!(list.amount, 100.0);
+    assert_eq!(list.balance_amount, 0.0);
+    assert_eq!(list.cash_amount, 100.0);
     assert_eq!(list.status, "APPLIED");
 }

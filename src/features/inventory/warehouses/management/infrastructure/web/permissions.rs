@@ -13,6 +13,8 @@ pub const PERMISSIONS: &[PermissionModule] = &[PermissionModule::new(
         "MOVEMENT_HISTORY",
         "RECORD_ENTRY",
         "RECORD_EXIT",
+        "RECORD_ADJUSTMENT",
+        "RECORD_TRANSFER",
         "REPORT_STOCK",
         "REPORT_MOVEMENTS",
     ],

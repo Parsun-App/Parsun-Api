@@ -7,7 +7,7 @@ use crate::features::finance::treasury::payments::collection::domain::valueobjec
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_status::PaymentStatus;
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
-const SELECT_COLUMNS: &str = "id, payment_number, customer_id, amount, payment_method_id, source,
+const SELECT_COLUMNS: &str = "id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
     reference_number, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, status,
     applied_amount, created_by, created_by_name,
     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
@@ -22,6 +22,7 @@ struct PaymentRow {
     payment_number: String,
     customer_id: Uuid,
     amount: Decimal,
+    balance_amount: Decimal,
     payment_method_id: Option<Uuid>,
     source: String,
     reference_number: Option<String>,
@@ -48,6 +49,7 @@ impl PaymentRow {
             self.payment_number,
             self.customer_id,
             self.amount,
+            self.balance_amount,
             self.payment_method_id,
             PaymentSource::parse(&self.source),
             self.reference_number,
@@ -99,15 +101,16 @@ impl PaymentRepositoryAdapter {
 
     pub async fn save(&self, payment: &Payment) -> FinanceResult<Payment> {
         let sql = format!(
-            "INSERT INTO payments (id, payment_number, customer_id, amount, payment_method_id, source,
+            "INSERT INTO payments (id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
                 reference_number, payment_date, notes, status, applied_amount, created_by, created_by_name,
                 created_at, updated_at, cancelled_reason, verified_by, verified_by_name, verified_at,
                 target_invoice_id, voucher_path)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, CAST($8 AS date), $9, $10, $11, $12, $13,
-                CAST($14 AS timestamp), CAST($15 AS timestamp), $16, $17, $18,
-                CAST($19 AS timestamp), $20, $21)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CAST($9 AS date), $10, $11, $12, $13, $14,
+                CAST($15 AS timestamp), CAST($16 AS timestamp), $17, $18, $19,
+                CAST($20 AS timestamp), $21, $22)
              ON CONFLICT (id) DO UPDATE SET payment_number = EXCLUDED.payment_number,
                 customer_id = EXCLUDED.customer_id, amount = EXCLUDED.amount,
+                balance_amount = EXCLUDED.balance_amount,
                 payment_method_id = EXCLUDED.payment_method_id, source = EXCLUDED.source,
                 reference_number = EXCLUDED.reference_number, payment_date = EXCLUDED.payment_date,
                 notes = EXCLUDED.notes, status = EXCLUDED.status, applied_amount = EXCLUDED.applied_amount,
@@ -123,6 +126,7 @@ impl PaymentRepositoryAdapter {
             .bind(payment.payment_number.clone())
             .bind(payment.customer_id)
             .bind(payment.amount.clone())
+            .bind(payment.balance_amount.clone())
             .bind(payment.payment_method_id)
             .bind(payment.source.as_str())
             .bind(payment.reference_number.clone())
@@ -150,9 +154,9 @@ impl PaymentRepositoryAdapter {
         if payments.is_empty() {
             return Ok(());
         }
-        const COLUMNS: usize = 21;
+        const COLUMNS: usize = 22;
         let mut sql = String::from(
-            "INSERT INTO payments (id, payment_number, customer_id, amount, payment_method_id, source,
+            "INSERT INTO payments (id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
                 reference_number, payment_date, notes, status, applied_amount, created_by, created_by_name,
                 created_at, updated_at, cancelled_reason, verified_by, verified_by_name, verified_at,
                 target_invoice_id, voucher_path) VALUES ",
@@ -163,7 +167,7 @@ impl PaymentRepositoryAdapter {
             }
             let base = index * COLUMNS + 1;
             sql.push_str(&format!(
-                "(${0}, ${1}, ${2}, ${3}, ${4}, ${5}, ${6}, CAST(${7} AS date), ${8}, ${9}, ${10}, ${11}, ${12}, CAST(${13} AS timestamp), CAST(${14} AS timestamp), ${15}, ${16}, ${17}, CAST(${18} AS timestamp), ${19}, ${20})",
+                "(${0}, ${1}, ${2}, ${3}, ${4}, ${5}, ${6}, ${7}, CAST(${8} AS date), ${9}, ${10}, ${11}, ${12}, ${13}, CAST(${14} AS timestamp), CAST(${15} AS timestamp), ${16}, ${17}, ${18}, CAST(${19} AS timestamp), ${20}, ${21})",
                 base,
                 base + 1,
                 base + 2,
@@ -185,6 +189,7 @@ impl PaymentRepositoryAdapter {
                 base + 18,
                 base + 19,
                 base + 20,
+                base + 21,
             ));
         }
         let mut query = db::default_connection()?.query(AssertSqlSafe(sql));
@@ -194,6 +199,7 @@ impl PaymentRepositoryAdapter {
                 .bind(payment.payment_number.clone())
                 .bind(payment.customer_id)
                 .bind(payment.amount.clone())
+                .bind(payment.balance_amount.clone())
                 .bind(payment.payment_method_id)
                 .bind(payment.source.as_str())
                 .bind(payment.reference_number.clone())
@@ -307,6 +313,17 @@ impl PaymentRepositoryAdapter {
         Ok(count > 0)
     }
 
+    pub async fn customer_balance(&self, customer_id: Uuid) -> FinanceResult<Option<Decimal>> {
+        db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT total_balance FROM customer_balances WHERE customer_id = $1".to_string(),
+            ))
+            .bind(customer_id)
+            .scalar::<Decimal>()
+            .await
+            .map_err(FinanceError::from)
+    }
+
     pub async fn find_actor_name(&self, user_id: Uuid) -> FinanceResult<Option<String>> {
         db::default_connection()?
             .query(AssertSqlSafe("SELECT user_name FROM users WHERE id = $1".to_string()))
@@ -337,6 +354,11 @@ impl PaymentRepositoryAdapter {
             AND ($3::uuid IS NULL OR customer_id = $3)
             AND ($4::text IS NULL OR status = $4)
             AND ($5::text IS NULL OR $5 = '' OR payment_number ILIKE $5 OR COALESCE(reference_number, '') ILIKE $5)";
+        let search_order = if pattern.is_empty() {
+            ""
+        } else {
+            "CASE WHEN payment_number ILIKE substring($5::text from 2) OR COALESCE(reference_number, '') ILIKE substring($5::text from 2) THEN 0 ELSE 1 END, "
+        };
         let order = match order_by.as_deref().unwrap_or("createdAt") {
             "paymentNumber" => "payment_number",
             "amount" => "amount",
@@ -366,7 +388,7 @@ impl PaymentRepositoryAdapter {
         let offset = page * size;
         let rows_sql = format!(
             "SELECT {SELECT_COLUMNS} FROM payments {where_sql}
-             ORDER BY {order} {direction}, id {direction} LIMIT $6 OFFSET $7"
+             ORDER BY {search_order}{order} {direction}, id {direction} LIMIT $6 OFFSET $7"
         );
         let rows: Vec<PaymentRow> = connection
             .query(AssertSqlSafe(rows_sql))
@@ -594,7 +616,8 @@ impl PaymentRepositoryAdapter {
         Ok(())
     }
 
-    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {        if invoice_ids.is_empty() {
+    pub async fn update_statuses(&self, invoice_ids: &[Uuid], status: &str) -> FinanceResult<()> {
+        if invoice_ids.is_empty() {
             return Ok(());
         }
         let status = status.to_owned();
@@ -664,5 +687,4 @@ impl PaymentRepositoryAdapter {
         }
         Ok(())
     }
-
 }

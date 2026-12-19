@@ -25,7 +25,6 @@ pub async fn execute<R: UserRepository>(
     input: ListUsersInput,
 ) -> Result<PageResponse<UserResponse>, UserError> {
     access_service::require_permission(input.actor_id, "USERS", "VIEW_LIST").await?;
-    let effective_active = input.active.unwrap_or(true);
     let search = input
         .search
         .map(|value| value.trim().to_owned())
@@ -45,7 +44,7 @@ pub async fn execute<R: UserRepository>(
         .find_all_with_filters(
             search.as_deref(),
             input.role_id,
-            Some(effective_active),
+            input.active,
             Some(input.actor_id),
             page,
             size,

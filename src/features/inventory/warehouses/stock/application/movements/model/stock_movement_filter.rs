@@ -6,9 +6,10 @@ use crate::features::inventory::warehouses::stock::domain::valueobjects::movemen
 
 #[derive(Debug, Clone)]
 pub struct StockMovementFilter {
-    pub warehouse_id: Option<Uuid>,
-    pub product_id: Option<Uuid>,
-    pub movement_type: Option<MovementType>,
+    pub warehouse_ids: Vec<Uuid>,
+    pub product_ids: Vec<Uuid>,
+    pub category_ids: Vec<Uuid>,
+    pub movement_types: Vec<MovementType>,
     pub search: String,
     pub page: i64,
     pub size: i64,
@@ -18,9 +19,10 @@ pub struct StockMovementFilter {
 impl StockMovementFilter {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
-        warehouse_id: Option<Uuid>,
-        product_id: Option<Uuid>,
-        movement_type: Option<MovementType>,
+        warehouse_ids: Vec<Uuid>,
+        product_ids: Vec<Uuid>,
+        category_ids: Vec<Uuid>,
+        movement_types: Vec<MovementType>,
         search: Option<String>,
         page: i64,
         size: i64,
@@ -37,9 +39,10 @@ impl StockMovementFilter {
             return Err(StockError::Validation("Search must not exceed 200 characters".into()));
         }
         Ok(Self {
-            warehouse_id,
-            product_id,
-            movement_type,
+            warehouse_ids,
+            product_ids,
+            category_ids,
+            movement_types,
             search,
             page,
             size,

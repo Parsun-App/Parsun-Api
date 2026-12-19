@@ -12,4 +12,5 @@ pub trait CustomerRepository {
     async fn find_customer_profile(&self, id: Uuid) -> Result<Option<CustomerProfile>, PortalError>;
     async fn customer_name(&self, customer_id: Uuid) -> Result<String, PortalError>;
     async fn customer_credit(&self, customer_id: Uuid) -> Result<(Decimal, Decimal), PortalError>;
+    async fn customer_balance(&self, customer_id: Uuid) -> Result<Decimal, PortalError>;
 }

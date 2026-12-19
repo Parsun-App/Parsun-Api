@@ -383,6 +383,7 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
                     OR $4::text = 'ALL'
                     OR ($4::text = 'DRAFTS' AND q.status IN ('DRAFT', 'CUSTOMER_DRAFT'))
                     OR $4::text = q.status
+                    OR q.status = ANY(string_to_array($4::text, ','))
               )
               AND ($5::uuid IS NULL OR EXISTS (
                     SELECT 1 FROM quote_lines ql WHERE ql.quote_id = q.id AND ql.product_id = $5::uuid
@@ -399,6 +400,20 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
         if filters.eligible_for_deletion_only {
             where_sql.push_str(" AND NOT EXISTS (SELECT 1 FROM invoice_quote_links iql WHERE iql.quote_id = q.id)");
         }
+        if filters.require_stock_assigned_customer_draft {
+            where_sql.push_str(
+                " AND (q.status <> 'CUSTOMER_DRAFT' OR (
+                    (SELECT COUNT(*) FROM quote_lines ql WHERE ql.quote_id = q.id) > 0
+                    AND NOT EXISTS (
+                        SELECT 1 FROM quote_lines ql WHERE ql.quote_id = q.id
+                        AND (
+                            NOT EXISTS (SELECT 1 FROM quote_allocations a WHERE a.quote_line_id = ql.id)
+                            OR COALESCE((SELECT SUM(a.allocated_quantity) FROM quote_allocations a WHERE a.quote_line_id = ql.id), 0) <> ql.quantity
+                        )
+                    )
+                ))",
+            );
+        }
 
         let direction = if filters.order_dir.eq_ignore_ascii_case("desc") {
             "DESC"
@@ -413,6 +428,11 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
             _ => "q.created_at",
         };
         let order_fragment = format!("{column} {direction}, q.id {direction}");
+        let search_order = if filters.search.is_some() {
+            "CASE WHEN q.quote_number ILIKE substring($7::text from 2) OR q.customer_name ILIKE substring($7::text from 2) OR q.customer_rif ILIKE substring($7::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
 
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM quotes q {where_sql}");
@@ -444,7 +464,7 @@ impl QuoteRepository for PostgresQuoteRepositoryAdapter {
                             OR COALESCE((SELECT SUM(a.allocated_quantity) FROM quote_allocations a WHERE a.quote_line_id = ql.id), 0) <> ql.quantity
                         )
                      )) AS stock_assigned
-             FROM quotes q {where_sql} ORDER BY {order_fragment} LIMIT $8 OFFSET $9"
+             FROM quotes q {where_sql} ORDER BY {search_order}{order_fragment} LIMIT $8 OFFSET $9"
         );
         let rows: Vec<ListRow> = connection
             .query(AssertSqlSafe(rows_sql))

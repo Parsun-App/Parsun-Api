@@ -153,12 +153,29 @@ impl PostgresPurchaseRepository {
         order_dir: &str,
     ) -> Result<(Vec<(Purchase, i64)>, i64), PurchaseError> {
         let statuses = if statuses.is_empty() {
-            vec!["DRAFT".to_owned()]
+            vec![
+                "DRAFT".to_owned(),
+                "MANUFACTURING".to_owned(),
+                "SENT".to_owned(),
+                "RECEIVING".to_owned(),
+                "CONFIRMED".to_owned(),
+                "PAID".to_owned(),
+                "PARTIALLY_PAID".to_owned(),
+                "OVERDUE".to_owned(),
+                "CANCELLED".to_owned(),
+                "PARTIAL_RETURN".to_owned(),
+                "FULLY_RETURNED".to_owned(),
+            ]
         } else {
             statuses.to_vec()
         };
         let (where_clause, next_index) = Self::build_where(&statuses);
         let order = Self::order_fragment(order_by, order_dir);
+        let search_order = if search.is_some_and(|value| !value.trim().is_empty()) {
+            "CASE WHEN p.purchase_number ILIKE substring($6::text from 2) OR p.supplier_name ILIKE substring($6::text from 2) THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let connection = db::default_connection()?;
         let count_sql = format!("SELECT COUNT(*) FROM purchases p {where_clause}");
         let mut count_query = connection.query(AssertSqlSafe(count_sql));
@@ -186,7 +203,7 @@ impl PostgresPurchaseRepository {
             "SELECT {PURCHASE_COLUMNS},
                     (SELECT COUNT(*) FROM purchase_lines pl WHERE pl.purchase_id = p.id)::bigint AS line_count
              FROM purchases p {where_clause}
-             ORDER BY {order}
+             ORDER BY {search_order}{order}
              LIMIT ${next_index} OFFSET ${}",
             next_index + 1
         );
@@ -234,7 +251,19 @@ impl PostgresPurchaseRepository {
         order_dir: &str,
     ) -> Result<Vec<(Purchase, i64)>, PurchaseError> {
         let statuses = if statuses.is_empty() {
-            vec!["DRAFT".to_owned()]
+            vec![
+                "DRAFT".to_owned(),
+                "MANUFACTURING".to_owned(),
+                "SENT".to_owned(),
+                "RECEIVING".to_owned(),
+                "CONFIRMED".to_owned(),
+                "PAID".to_owned(),
+                "PARTIALLY_PAID".to_owned(),
+                "OVERDUE".to_owned(),
+                "CANCELLED".to_owned(),
+                "PARTIAL_RETURN".to_owned(),
+                "FULLY_RETURNED".to_owned(),
+            ]
         } else {
             statuses.to_vec()
         };

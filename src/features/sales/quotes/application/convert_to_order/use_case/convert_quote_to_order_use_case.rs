@@ -1,6 +1,7 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::convert_to_order::response::quote_converted_to_order_response::QuoteConvertedToOrderResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
 
@@ -118,6 +119,14 @@ impl<R: QuoteRepository> ConvertQuoteToOrderUseCase<R> {
         let quote_number = quote.quote_number().to_owned();
         quote.mark_converted_to_order(order_id, order_number.clone())?;
         self.repository.save(&quote).await?;
+        NotificationService::notify_customer(
+            customer_id,
+            "QUOTE_CONVERTED_TO_ORDER",
+            "QUOTE",
+            quote_id,
+            vec![order_number.clone()],
+        )
+        .await?;
 
         Ok(QuoteConvertedToOrderResponse {
             quote_id,

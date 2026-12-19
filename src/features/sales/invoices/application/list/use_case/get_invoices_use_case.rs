@@ -66,9 +66,11 @@ impl<R: InvoiceRepository> GetInvoicesUseCase<R> {
             Some(selected.join(","))
         } else {
             match statuses {
-                None => Some("DRAFT,PENDING_PAYMENT,PARTIALLY_PAID".to_owned()),
-                Some(list) if list.is_empty() => Some("DRAFT,PENDING_PAYMENT,PARTIALLY_PAID".to_owned()),
-                Some(list) if list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => Some(ALL_STATUSES.join(",")),
+                None => None,
+                Some(list) if list.is_empty() => None,
+                Some(list) if list.iter().any(|item| item.eq_ignore_ascii_case("ALL")) => {
+                    Some(ALL_STATUSES.join(","))
+                }
                 Some(list) => Some(list.join(",")),
             }
         };

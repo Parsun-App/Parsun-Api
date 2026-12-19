@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
 use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::operations::use_case::line_support::normalize_status_filter;
 use crate::features::portal::application::dto::request::{ListPortalQuotesQuery, PortalDocumentSummaryQuery};
 use crate::features::portal::application::dto::response::{PortalQuoteSummaryResponse, QuoteListResponse};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
@@ -25,10 +26,7 @@ impl<R: PortalRepository> ListPortalQuotesUseCase<R> {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(10);
         let size = if size <= 0 { 10 } else { size.min(1000) };
-        let status = query
-            .status
-            .map(|value| value.trim().to_owned())
-            .filter(|value| !value.is_empty());
+        let status = normalize_status_filter(query.status.as_deref());
         let search = query
             .search
             .map(|value| value.trim().to_owned())
@@ -58,10 +56,7 @@ impl<R: PortalRepository> ListPortalQuotesUseCase<R> {
         customer_id: Uuid,
         query: PortalDocumentSummaryQuery,
     ) -> Result<PortalQuoteSummaryResponse, PortalError> {
-        let status = query
-            .status
-            .map(|value| value.trim().to_owned())
-            .filter(|value| !value.is_empty());
+        let status = normalize_status_filter(query.status.as_deref());
         let (quotes, _) = self
             .repository
             .list_quotes(

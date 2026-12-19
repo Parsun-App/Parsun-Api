@@ -1,3 +1,10 @@
+pub mod download_portal_invoice_pdf_use_case;
+pub mod download_portal_order_pdf_use_case;
+pub mod download_portal_quote_pdf_use_case;
 pub mod generate_portal_catalog_pdf_use_case;
+pub mod portal_pdf_file;
 
+pub use download_portal_invoice_pdf_use_case::DownloadPortalInvoicePdfUseCase;
+pub use download_portal_order_pdf_use_case::DownloadPortalOrderPdfUseCase;
+pub use download_portal_quote_pdf_use_case::DownloadPortalQuotePdfUseCase;
 pub use generate_portal_catalog_pdf_use_case::GeneratePortalCatalogPdfUseCase;

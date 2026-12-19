@@ -7,6 +7,7 @@ pub struct Payment {
     pub payment_number: String,
     pub customer_id: Uuid,
     pub amount: Decimal,
+    pub balance_amount: Decimal,
     pub payment_method_id: Option<Uuid>,
     pub payment_method_name: Option<String>,
     pub source: String,

@@ -1,4 +1,5 @@
 use laravel::testing::prelude::*;
+use uuid::Uuid;
 
 use crate::support::auth::admin_token;
 
@@ -47,4 +48,29 @@ async fn movements_report_rejects_invalid_uuid_filters(app: Application) {
         .token(admin_token())
         .await
         .assert_bad_request();
+    app.get("/api/reports/inventory/movements/pdf?categoryId=not-a-uuid")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+    app.get("/api/reports/inventory/movements/excel?movementType=INVALID")
+        .token(admin_token())
+        .await
+        .assert_bad_request();
+}
+
+#[laravel::test]
+async fn movements_report_accepts_multiple_filters(app: Application) {
+    let pdf = app
+        .get(&format!(
+            "/api/reports/inventory/movements/pdf?warehouseId={},{}&categoryId={},{}&movementType=ADJUSTMENT,TRANSFER_IN",
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4()
+        ))
+        .token(admin_token())
+        .await;
+    pdf.assert_ok()
+        .assert_header_contains("content-type", "application/pdf");
+    assert!(pdf.text().as_bytes().starts_with(b"%PDF-"));
 }

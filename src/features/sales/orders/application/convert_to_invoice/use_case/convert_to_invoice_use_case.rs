@@ -1,6 +1,8 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::platform::auth::authentication::application::services::auth_service;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::orders::application::convert_to_invoice::request::convert_to_invoice_request::ConvertToInvoiceRequest;
 use crate::features::sales::orders::application::convert_to_invoice::response::convert_to_invoice_response::ConvertToInvoiceResponse;
 use crate::features::sales::orders::domain::{exceptions::OrderError, repository::order_repository::OrderRepository};
@@ -32,6 +34,16 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
             .payment_type
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| OrderError::Validation("Payment type is required".into()))?;
+        if let Some(password) = request
+            .confirmation_password
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            auth_service::verify_password(authenticated_user_id, password)
+                .await
+                .map_err(|error| OrderError::Validation(error.to_string()))?;
+        }
 
         let actor_name: Option<String> =
             db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
@@ -140,6 +152,14 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
 
         order.mark_as_invoiced(invoice_id, invoice_number.clone())?;
         self.repository.save(&order).await?;
+        NotificationService::notify_customer(
+            customer_id,
+            "ORDER_CONVERTED_TO_INVOICE",
+            "ORDER",
+            order_id,
+            vec![invoice_number.clone()],
+        )
+        .await?;
 
         Ok(ConvertToInvoiceResponse {
             order_id,

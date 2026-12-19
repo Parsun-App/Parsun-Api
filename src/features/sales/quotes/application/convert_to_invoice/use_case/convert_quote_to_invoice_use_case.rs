@@ -1,6 +1,8 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::platform::auth::authentication::application::services::auth_service;
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::convert_to_invoice::request::convert_quote_to_invoice_request::ConvertQuoteToInvoiceRequest;
 use crate::features::sales::quotes::application::convert_to_invoice::response::quote_converted_to_invoice_response::QuoteConvertedToInvoiceResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
@@ -41,6 +43,16 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
             .map(|value| value.to_uppercase())
             .filter(|value| value == "CASH" || value == "CREDIT")
             .ok_or_else(|| QuoteError::Validation("Payment type is required".into()))?;
+        if let Some(password) = request
+            .confirmation_password
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            auth_service::verify_password(authenticated_user_id, password)
+                .await
+                .map_err(|error| QuoteError::Validation(error.to_string()))?;
+        }
         let actor_name: Option<String> =
             db::query!("SELECT first_name || ' ' || last_name FROM users WHERE id = {authenticated_user_id}")
                 .scalar::<String>()
@@ -150,6 +162,14 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         let quote_number = quote.quote_number().to_owned();
         quote.mark_converted_to_invoice(invoice_id, invoice_number.clone())?;
         self.repository.save(&quote).await?;
+        NotificationService::notify_customer(
+            customer_id,
+            "QUOTE_CONVERTED_TO_INVOICE",
+            "QUOTE",
+            quote_id,
+            vec![invoice_number.clone()],
+        )
+        .await?;
 
         Ok(QuoteConvertedToInvoiceResponse {
             quote_id,

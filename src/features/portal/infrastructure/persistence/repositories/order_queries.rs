@@ -84,7 +84,7 @@ pub async fn list_orders(
     let where_sql = "WHERE o.customer_id = $1
         AND ($2::text IS NULL OR CAST(o.created_at AS date) >= CAST($2 AS date))
         AND ($3::text IS NULL OR CAST(o.created_at AS date) <= CAST($3 AS date))
-        AND ($4::text IS NULL OR o.status = $4)
+        AND ($4::text IS NULL OR o.status = ANY(string_to_array($4::text, ',')))
         AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM order_lines ol WHERE ol.order_id = o.id AND ol.product_id = $5))
         AND ($6::uuid IS NULL OR EXISTS (
             SELECT 1 FROM order_lines ol JOIN products p ON p.id = ol.product_id
@@ -106,9 +106,15 @@ pub async fn list_orders(
         .unwrap_or(0);
 
     let order_by_sql = order_by_fragment(order_by, order_dir);
+    let search_order = if search.is_some() {
+        "CASE WHEN o.order_number ILIKE $7 || '%' OR o.customer_name ILIKE $7 || '%' THEN 0 ELSE 1 END, "
+    } else {
+        ""
+    };
     let offset = page * size;
-    let rows_sql =
-        format!("SELECT {ORDER_COLUMNS} FROM orders o {where_sql} ORDER BY {order_by_sql} LIMIT $8 OFFSET $9");
+    let rows_sql = format!(
+        "SELECT {ORDER_COLUMNS} FROM orders o {where_sql} ORDER BY {search_order}{order_by_sql} LIMIT $8 OFFSET $9"
+    );
     let rows: Vec<OrderRow> = connection
         .query(AssertSqlSafe(rows_sql))
         .bind(customer_id)

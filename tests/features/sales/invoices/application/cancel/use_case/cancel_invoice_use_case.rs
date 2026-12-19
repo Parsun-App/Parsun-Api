@@ -1,4 +1,5 @@
 use app::features::sales::invoices::application::cancel::request::cancel_invoice_request::CancelInvoiceRequest;
+use laravel::testing::prelude::*;
 use app::features::sales::invoices::application::cancel::use_case::cancel_invoice_use_case::CancelInvoiceUseCase;
 use app::features::sales::invoices::domain::{
     entity::{invoice::Invoice, invoice_line::InvoiceLine},
@@ -36,8 +37,8 @@ fn draft_invoice() -> Invoice {
     .expect("invoice")
 }
 
-#[tokio::test]
-async fn cancels_invoice_with_reason() {
+#[laravel::test]
+async fn cancels_invoice_with_reason(_app: Application) {
     let invoice = draft_invoice();
     let repository = FakeInvoiceRepository::with(vec![invoice.clone()]);
     let response = CancelInvoiceUseCase::new(repository.clone())

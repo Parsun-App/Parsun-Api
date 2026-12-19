@@ -7,6 +7,7 @@ pub struct PortalDashboardResponse {
     pub confirmed_orders: i64,
     pub pending_invoices: i64,
     pub pending_amount: f64,
+    pub available_balance: f64,
     pub recent_activity: Vec<RecentActivityItem>,
     pub pending_orders: i64,
 }

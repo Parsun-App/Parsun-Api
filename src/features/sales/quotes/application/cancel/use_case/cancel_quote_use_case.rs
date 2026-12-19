@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::cancel::request::cancel_quote_request::CancelQuoteRequest;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
 
@@ -20,6 +21,14 @@ impl<R: QuoteRepository> CancelQuoteUseCase<R> {
             .ok_or_else(|| QuoteError::Validation("Cancellation reason is required".into()))?;
         quote.cancel(&reason)?;
         self.repository.save(&quote).await?;
+        NotificationService::notify_customer(
+            quote.customer_id(),
+            "QUOTE_REJECTED",
+            "QUOTE",
+            id,
+            vec![reason],
+        )
+        .await?;
         Ok(())
     }
 }

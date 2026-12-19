@@ -62,7 +62,7 @@ impl StockMovementQueryGateway for FakeQueryGateway {
         self.calls
             .lock()
             .expect("lock")
-            .push(format!("{:?}", filter.movement_type));
+            .push(format!("{:?}", filter.movement_types));
         if self.fail {
             return Err(StockError::Infrastructure("query failed".into()));
         }
@@ -143,8 +143,17 @@ async fn rejects_missing_warehouse_for_paged_and_filter_queries() {
         .expect_err("missing warehouse");
     assert!(matches!(error, StockError::WarehouseNotFound(id) if id == missing));
 
-    let filter =
-        StockMovementFilter::new(Some(missing), None, None, None, 0, 20, StockMovementGroupBy::None).expect("filter");
+    let filter = StockMovementFilter::new(
+        vec![missing],
+        vec![],
+        vec![],
+        vec![],
+        None,
+        0,
+        20,
+        StockMovementGroupBy::None,
+    )
+    .expect("filter");
     let error = use_case
         .execute_filter(filter)
         .await
@@ -165,9 +174,10 @@ async fn delegates_filter_to_query_gateway_and_propagates_errors() {
         },
     );
     let filter = StockMovementFilter::new(
-        None,
-        None,
-        Some(MovementType::Entry),
+        vec![],
+        vec![],
+        vec![],
+        vec![MovementType::Entry],
         None,
         0,
         20,
@@ -187,7 +197,9 @@ async fn delegates_filter_to_query_gateway_and_propagates_errors() {
             fail: true,
         },
     );
-    let filter = StockMovementFilter::new(None, None, None, None, 0, 20, StockMovementGroupBy::None).expect("filter");
+    let filter =
+        StockMovementFilter::new(vec![], vec![], vec![], vec![], None, 0, 20, StockMovementGroupBy::None)
+            .expect("filter");
     let error = use_case.execute_filter(filter).await.expect_err("error");
     assert!(matches!(error, StockError::Infrastructure(_)));
 }

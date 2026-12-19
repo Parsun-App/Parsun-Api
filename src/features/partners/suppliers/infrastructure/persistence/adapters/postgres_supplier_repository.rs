@@ -273,6 +273,11 @@ impl SupplierRepository for PostgresSupplierRepository {
         order: &str,
     ) -> Result<(Vec<Supplier>, i64), SupplierError> {
         let search = filters.search.clone();
+        let search_order = if search.is_some() {
+            "CASE WHEN s.legal_name ILIKE $1 || '%' OR s.rif ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+        } else {
+            ""
+        };
         let kind = filters.kind.clone();
         let active = filters.active;
         let where_sql = "WHERE ($1::text IS NULL OR s.legal_name ILIKE '%' || $1 || '%' OR s.rif ILIKE '%' || $1 || '%') \
@@ -294,7 +299,7 @@ impl SupplierRepository for PostgresSupplierRepository {
                     s.credit_limit, s.notes, s.active, \
                     to_char(s.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at, \
                     to_char(s.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at \
-             FROM suppliers s {where_sql} ORDER BY {order} LIMIT $4 OFFSET $5"
+             FROM suppliers s {where_sql} ORDER BY {search_order}{order} LIMIT $4 OFFSET $5"
         );
         let rows: Vec<SupplierRow> = connection
             .query(AssertSqlSafe(rows_sql))

@@ -9,6 +9,7 @@ fn voucher_url_prefixes_path_when_present() {
         payment_number: "PAY-2026-0001".into(),
         customer_id: Uuid::new_v4(),
         amount: Decimal::from(10),
+        balance_amount: Decimal::from(0),
         payment_method_id: None,
         payment_method_name: None,
         source: "PAYMENT_METHOD".into(),

@@ -91,6 +91,12 @@ async fn list_supports_active_filter(app: Application) {
         .token(admin_token())
         .await
         .assert_ok()
+        .assert_json_path("totalElements", 1);
+
+    app.get(&format!("/api/users?search={email}&active=true"))
+        .token(admin_token())
+        .await
+        .assert_ok()
         .assert_json_path("totalElements", 0);
 
     app.get(&format!("/api/users?search={email}&active=false"))

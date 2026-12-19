@@ -83,6 +83,9 @@ pub enum AuthError {
     #[error("Password is required")]
     #[status(400)]
     PasswordRequired,
+    #[error("Contraseña incorrecta")]
+    #[status(400)]
+    InvalidPassword,
     #[error("Invalid refresh token")]
     #[status(401)]
     InvalidRefreshToken,
@@ -103,7 +106,9 @@ impl From<laravel::Error> for AuthError {
 impl AuthError {
     pub fn status_code(&self) -> u16 {
         match self {
-            AuthError::EmailRequired | AuthError::PasswordRequired => 400,
+            AuthError::EmailRequired
+            | AuthError::PasswordRequired
+            | AuthError::InvalidPassword => 400,
             AuthError::UserNotFound => 404,
             AuthError::InvalidCredentials | AuthError::InactiveAccount | AuthError::InvalidRefreshToken => 401,
             AuthError::Infrastructure(_) => 500,
@@ -254,6 +259,28 @@ pub async fn logout(body: RefreshTokenRequest) -> Result<(), AuthError> {
         db::query!("UPDATE refresh_tokens SET revoked = true WHERE token = {token}")
             .update()
             .await?;
+    }
+    Ok(())
+}
+
+pub async fn verify_password(id: Uuid, password: &str) -> Result<(), AuthError> {
+    let password = password.trim();
+    if password.is_empty() {
+        return Err(AuthError::PasswordRequired);
+    }
+    #[derive(Debug, db::FromRow)]
+    struct PasswordRow {
+        password_hash: String,
+    }
+    let row: Option<PasswordRow> =
+        db::query!("SELECT password_hash FROM users WHERE id = {id}")
+            .select_one_as()
+            .await?;
+    let Some(row) = row else {
+        return Err(AuthError::UserNotFound);
+    };
+    if !laravel::hash::check(password, &row.password_hash).await {
+        return Err(AuthError::InvalidPassword);
     }
     Ok(())
 }

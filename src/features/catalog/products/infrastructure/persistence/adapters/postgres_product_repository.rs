@@ -498,6 +498,7 @@ impl ProductRepository for PostgresProductRepository {
 
     async fn list_with_filters(&self, filters: ProductListFilters) -> Result<(Vec<ProductListRow>, i64), ProductError> {
         let mut conditions = String::new();
+        let mut search_order = String::new();
         let mut binds: Vec<Bind> = Vec::new();
         if let Some(search) = filters
             .search
@@ -508,6 +509,9 @@ impl ProductRepository for PostgresProductRepository {
             conditions.push_str(&format!(
                 " AND (p.name ILIKE '%' || {placeholder} || '%' OR p.code ILIKE '%' || {placeholder} || '%')"
             ));
+            search_order = format!(
+                "CASE WHEN p.name ILIKE {placeholder} || '%' OR p.code ILIKE {placeholder} || '%' THEN 0 ELSE 1 END, "
+            );
         }
         if let Some(category_id) = filters.category_id {
             let placeholder = next_param(&mut binds, Bind::UuidOpt(Some(category_id)));
@@ -555,7 +559,7 @@ impl ProductRepository for PostgresProductRepository {
             "SELECT {PRODUCT_COLUMNS}, COALESCE(c.name, '') AS category_name
              FROM products p LEFT JOIN categories c ON c.id = p.category_id
              WHERE 1 = 1{conditions}
-             ORDER BY {order_column} {direction}, p.id ASC
+             ORDER BY {search_order}{order_column} {direction}, p.id ASC
              LIMIT {limit_placeholder} OFFSET {offset_placeholder}"
         );
         let rows: Vec<ProductListQueryRow> = apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)
@@ -579,6 +583,7 @@ impl ProductRepository for PostgresProductRepository {
 
     async fn list_for_order(&self, filters: ProductOrderFilters) -> Result<(Vec<ProductListRow>, i64), ProductError> {
         let mut conditions = String::from(" AND p.active = true");
+        let mut search_order = String::new();
         let mut binds: Vec<Bind> = Vec::new();
         if let Some(search) = filters
             .search
@@ -589,6 +594,9 @@ impl ProductRepository for PostgresProductRepository {
             conditions.push_str(&format!(
                 " AND (p.name ILIKE '%' || {placeholder} || '%' OR p.code ILIKE '%' || {placeholder} || '%')"
             ));
+            search_order = format!(
+                "CASE WHEN p.name ILIKE {placeholder} || '%' OR p.code ILIKE {placeholder} || '%' THEN 0 ELSE 1 END, "
+            );
         }
         if let Some(category_id) = filters.category_id {
             let placeholder = next_param(&mut binds, Bind::UuidOpt(Some(category_id)));
@@ -621,7 +629,7 @@ impl ProductRepository for PostgresProductRepository {
             "SELECT {PRODUCT_COLUMNS}, COALESCE(c.name, '') AS category_name
              FROM products p LEFT JOIN categories c ON c.id = p.category_id
              WHERE 1 = 1{conditions}
-             ORDER BY p.name ASC, p.id ASC
+             ORDER BY {search_order}p.name ASC, p.id ASC
              LIMIT {limit_placeholder} OFFSET {offset_placeholder}"
         );
         let rows: Vec<ProductListQueryRow> = apply_binds(connection.query(AssertSqlSafe(rows_sql)), binds)

@@ -45,9 +45,9 @@ impl PayInvoiceUseCase {
             Decimal::from(0)
         };
         let payment_amount = amount.clone() - balance_used.clone();
-        if payment_amount <= Decimal::from(0) && balance_used <= Decimal::from(0) {
+        if balance_used < Decimal::from(0) || balance_used > amount {
             return Err(FinanceError::Validation(
-                "Payment amount must be greater than zero".into(),
+                "Balance amount cannot exceed payment amount".into(),
             ));
         }
         if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
@@ -59,12 +59,8 @@ impl PayInvoiceUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path = resolve_payment_voucher(
-            request.reference_number.as_deref(),
-            &request.justificante,
-            None,
-        )
-        .await?;
+        let voucher_path =
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
         let custom_notes = request
             .notes
             .as_deref()
@@ -83,65 +79,39 @@ impl PayInvoiceUseCase {
                 .await?;
         }
         let year = current_year().await?;
-        if payment_amount > Decimal::from(0) {
-            let sequence = repository.get_next_sequence_for_year(year).await?;
-            let now = current_timestamp().await?;
-            let payment = Payment::create(
-                PaymentNumber::of(year, sequence).value(),
-                invoice.customer_id,
-                payment_amount.clone(),
-                request.payment_method_id,
-                PaymentSource::PaymentMethod,
-                request.reference_number.clone(),
-                payment_date.clone(),
-                Some(
-                    custom_notes
-                        .clone()
-                        .unwrap_or_else(|| format!("Pago de factura {}", invoice.number)),
-                ),
-                Some(user_id),
-                Some(user_name.to_owned()),
-                PaymentStatus::Applied,
-                Some(invoice_id),
-                voucher_path.clone(),
-                now.clone(),
-            )?;
-            let saved = repository.save(&payment).await?;
-            let allocation = PaymentAllocation::create(saved.id, invoice_id, payment_amount.clone(), now.clone())?;
-            allocations.save(&allocation).await?;
-            let mut applied = saved;
-            applied.apply(payment_amount, now)?;
-            repository.save(&applied).await?;
-        }
-        if balance_used > Decimal::from(0) {
-            let sequence = repository.get_next_sequence_for_year(year).await?;
-            let now = current_timestamp().await?;
-            let payment = Payment::create(
-                PaymentNumber::of(year, sequence).value(),
-                invoice.customer_id,
-                balance_used.clone(),
-                None,
-                PaymentSource::CustomerBalance,
-                None,
-                payment_date,
-                Some(
-                    custom_notes
-                        .unwrap_or_else(|| format!("Pago con saldo a favor - Factura {}", invoice.number)),
-                ),
-                Some(user_id),
-                Some(user_name.to_owned()),
-                PaymentStatus::Applied,
-                Some(invoice_id),
-                voucher_path,
-                now.clone(),
-            )?;
-            let saved = repository.save(&payment).await?;
-            let allocation = PaymentAllocation::create(saved.id, invoice_id, balance_used.clone(), now.clone())?;
-            allocations.save(&allocation).await?;
-            let mut applied = saved;
-            applied.apply(balance_used, now)?;
-            repository.save(&applied).await?;
-        }
+        let sequence = repository.get_next_sequence_for_year(year).await?;
+        let now = current_timestamp().await?;
+        let source = if payment_amount > Decimal::from(0) {
+            PaymentSource::PaymentMethod
+        } else {
+            PaymentSource::CustomerBalance
+        };
+        let method_id = if payment_amount > Decimal::from(0) {
+            request.payment_method_id
+        } else {
+            None
+        };
+        let mut payment = Payment::create(
+            PaymentNumber::of(year, sequence).value(),
+            invoice.customer_id,
+            amount.clone(),
+            balance_used,
+            method_id,
+            source,
+            request.reference_number,
+            payment_date,
+            Some(custom_notes.unwrap_or_else(|| format!("Pago de factura {}", invoice.number))),
+            Some(user_id),
+            Some(user_name.to_owned()),
+            PaymentStatus::Applied,
+            Some(invoice_id),
+            voucher_path,
+            now.clone(),
+        )?;
+        payment.apply(amount.clone(), now.clone())?;
+        let saved = repository.save(&payment).await?;
+        let allocation = PaymentAllocation::create(saved.id, invoice_id, amount, now)?;
+        allocations.save(&allocation).await?;
         repository.recalculate_status(invoice_id).await?;
         Ok(PaymentResultResponse {
             id: None,

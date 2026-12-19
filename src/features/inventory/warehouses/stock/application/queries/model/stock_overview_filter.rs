@@ -7,6 +7,8 @@ use crate::features::inventory::warehouses::stock::application::queries::model::
 pub struct StockOverviewFilter {
     pub warehouse_id: Option<Uuid>,
     pub category_id: Option<Uuid>,
+    pub product_id: Option<Uuid>,
+    pub in_stock_only: bool,
     pub search: String,
     pub page: i64,
     pub size: i64,
@@ -35,10 +37,22 @@ impl StockOverviewFilter {
         Ok(Self {
             warehouse_id,
             category_id,
+            product_id: None,
+            in_stock_only: false,
             search,
             page,
             size,
             group_by,
         })
+    }
+
+    pub fn with_product_id(mut self, product_id: Option<Uuid>) -> Self {
+        self.product_id = product_id;
+        self
+    }
+
+    pub fn with_in_stock_only(mut self, in_stock_only: bool) -> Self {
+        self.in_stock_only = in_stock_only;
+        self
     }
 }

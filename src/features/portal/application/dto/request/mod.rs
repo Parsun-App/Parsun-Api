@@ -14,6 +14,7 @@ pub mod pay_portal_debt_request;
 pub mod pay_portal_invoice_request;
 pub mod pay_portal_partial_debt_request;
 pub mod portal_login_request;
+pub mod portal_payment_upload_requests;
 pub mod refresh_token_request;
 pub mod register_portal_payment_request;
 pub mod summary_query;
@@ -36,6 +37,9 @@ pub use pay_portal_debt_request::PayPortalDebtRequest;
 pub use pay_portal_invoice_request::PayPortalInvoiceRequest;
 pub use pay_portal_partial_debt_request::PayPortalPartialDebtRequest;
 pub use portal_login_request::PortalLoginRequest;
+pub use portal_payment_upload_requests::{
+    PayPortalDebtUpload, PayPortalInvoiceUpload, PayPortalPartialDebtUpload, RegisterPortalPaymentUpload,
+};
 pub use refresh_token_request::RefreshTokenRequest;
 pub use register_portal_payment_request::RegisterPortalPaymentRequest;
 pub use summary_query::{PaymentSummaryQuery, PendingCheckQuery, PortalDocumentSummaryQuery};

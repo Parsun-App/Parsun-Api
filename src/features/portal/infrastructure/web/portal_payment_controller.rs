@@ -1,10 +1,9 @@
 use laravel::auth::Authenticated;
-use laravel::http::{Created, Json};
+use laravel::http::{Created, Json, Request};
 use laravel::prelude::*;
 
 use crate::features::portal::application::dto::request::{
-    ListPortalPaymentsQuery, PayPortalDebtRequest, PayPortalInvoiceRequest, PayPortalPartialDebtRequest,
-    PaymentSummaryQuery, PendingCheckQuery, RegisterPortalPaymentRequest,
+    ListPortalPaymentsQuery, PaymentSummaryQuery, PendingCheckQuery,
 };
 use crate::features::portal::application::dto::response::{
     PaymentListResponse, PaymentMethodResponse, PaymentResponse, PortalPaymentSummaryResponse,
@@ -23,8 +22,10 @@ pub async fn list_payments(
     Query(query): Query<ListPortalPaymentsQuery>,
 ) -> laravel::Result<Json<PageResponse<PaymentListResponse>>> {
     let id = customer_id(&user)?;
-    let use_case = ListPortalPaymentsUseCase::new(repository());
-    let response = use_case.execute_page(id, query).await.map_err(to_http)?;
+    let response = ListPortalPaymentsUseCase::new(repository())
+        .execute_page(id, query)
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 
@@ -33,8 +34,10 @@ pub async fn get_summary(
     Query(query): Query<PaymentSummaryQuery>,
 ) -> laravel::Result<Json<PortalPaymentSummaryResponse>> {
     let id = customer_id(&user)?;
-    let use_case = ListPortalPaymentsUseCase::new(repository());
-    let response = use_case.get_summary(id, query).await.map_err(to_http)?;
+    let response = ListPortalPaymentsUseCase::new(repository())
+        .get_summary(id, query)
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 
@@ -44,40 +47,48 @@ pub async fn get_payment(
 ) -> laravel::Result<Json<PaymentResponse>> {
     let customer = customer_id(&user)?;
     let payment_id = parse_id(id)?;
-    let use_case = GetPortalPaymentUseCase::new(repository());
-    let response = use_case.execute(customer, payment_id).await.map_err(to_http)?;
+    let response = GetPortalPaymentUseCase::new(repository())
+        .execute(customer, payment_id)
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 
 pub async fn pay_invoice(
     Authenticated(user): Authenticated<JwtUser>,
     Params(id): Params<String>,
-    Json(request): Json<PayPortalInvoiceRequest>,
+    request: Request,
 ) -> laravel::Result<Created<PaymentResponse>> {
     let customer = customer_id(&user)?;
     let invoice_id = parse_id(id)?;
-    let use_case = PayPortalInvoiceUseCase::new(repository());
-    let response = use_case.execute(customer, invoice_id, request).await.map_err(to_http)?;
+    let response = PayPortalInvoiceUseCase::new(repository())
+        .execute_request(customer, invoice_id, &request)
+        .await
+        .map_err(to_http)?;
     Ok(Created(response))
 }
 
 pub async fn pay_all_debt(
     Authenticated(user): Authenticated<JwtUser>,
-    Json(request): Json<PayPortalDebtRequest>,
+    request: Request,
 ) -> laravel::Result<Created<Vec<PaymentResponse>>> {
     let customer = customer_id(&user)?;
-    let use_case = PayPortalAllDebtUseCase::new(repository());
-    let response = use_case.execute(customer, request).await.map_err(to_http)?;
+    let response = PayPortalAllDebtUseCase::new(repository())
+        .execute_request(customer, &request)
+        .await
+        .map_err(to_http)?;
     Ok(Created(response))
 }
 
 pub async fn pay_partial_debt(
     Authenticated(user): Authenticated<JwtUser>,
-    Json(request): Json<PayPortalPartialDebtRequest>,
+    request: Request,
 ) -> laravel::Result<Created<Vec<PaymentResponse>>> {
     let customer = customer_id(&user)?;
-    let use_case = PayPortalPartialDebtUseCase::new(repository());
-    let response = use_case.execute(customer, request).await.map_err(to_http)?;
+    let response = PayPortalPartialDebtUseCase::new(repository())
+        .execute_request(customer, &request)
+        .await
+        .map_err(to_http)?;
     Ok(Created(response))
 }
 
@@ -86,18 +97,22 @@ pub async fn pending_check(
     Query(query): Query<PendingCheckQuery>,
 ) -> laravel::Result<Json<Vec<PaymentListResponse>>> {
     let customer = customer_id(&user)?;
-    let use_case = GetPendingPortalPaymentsUseCase::new(repository());
-    let response = use_case.execute(customer, query.invoice_id).await.map_err(to_http)?;
+    let response = GetPendingPortalPaymentsUseCase::new(repository())
+        .execute(customer, query.invoice_id)
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }
 
 pub async fn register_payment(
     Authenticated(user): Authenticated<JwtUser>,
-    Json(request): Json<RegisterPortalPaymentRequest>,
+    request: Request,
 ) -> laravel::Result<Created<PaymentResponse>> {
     let customer = customer_id(&user)?;
-    let use_case = RegisterPortalPaymentUseCase::new(repository());
-    let response = use_case.execute(customer, request).await.map_err(to_http)?;
+    let response = RegisterPortalPaymentUseCase::new(repository())
+        .execute_request(customer, &request)
+        .await
+        .map_err(to_http)?;
     Ok(Created(response))
 }
 
@@ -105,7 +120,9 @@ pub async fn list_payment_methods(
     Authenticated(user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Vec<PaymentMethodResponse>>> {
     let _ = customer_id(&user)?;
-    let use_case = ListPortalPaymentMethodsUseCase::new(repository());
-    let response = use_case.execute().await.map_err(to_http)?;
+    let response = ListPortalPaymentMethodsUseCase::new(repository())
+        .execute()
+        .await
+        .map_err(to_http)?;
     Ok(Json(response))
 }

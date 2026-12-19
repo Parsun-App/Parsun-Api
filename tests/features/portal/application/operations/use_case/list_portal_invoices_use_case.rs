@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::application::domain::repository::portal_repository::{FakePortalRepository, sample_invoice};
 
 #[tokio::test]
-async fn defaults_to_debt_statuses_and_computes_summary() {
+async fn lists_all_customer_invoices_without_status_filter_and_computes_summary_debt() {
     let customer = Uuid::new_v4();
     let repo = FakePortalRepository::new();
     {
@@ -60,8 +60,29 @@ async fn defaults_to_debt_statuses_and_computes_summary() {
         )
         .await
         .unwrap();
-    assert_eq!(page.total_elements, 2);
-    assert_eq!(page.content.len(), 2);
+    assert_eq!(page.total_elements, 3);
+    assert_eq!(page.content.len(), 3);
+
+    let filtered = ListPortalInvoicesUseCase::new(repo.clone())
+        .execute_page(
+            customer,
+            ListPortalInvoicesQuery {
+                date_from: None,
+                date_to: None,
+                statuses: Some("PENDING_PAYMENT,PARTIALLY_PAID".into()),
+                return_status: None,
+                product_id: None,
+                category_id: None,
+                search: None,
+                order_by: None,
+                order_dir: None,
+                page: Some(0),
+                size: Some(10),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(filtered.total_elements, 2);
 
     let summary = ListPortalInvoicesUseCase::new(repo)
         .get_summary(customer)

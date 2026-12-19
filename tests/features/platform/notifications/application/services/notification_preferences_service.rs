@@ -39,7 +39,10 @@ async fn operator_with_seeded_permissions_has_payables_module(_app: Application)
         .expect("preferences");
     assert!(view.enabled);
     let modules: Vec<&str> = view.modules.iter().map(|module| module.module.as_str()).collect();
-    assert_eq!(modules, vec!["FINANCE_TREASURY_PAYABLES"]);
+    assert_eq!(
+        modules,
+        vec!["FINANCE_TREASURY_PAYABLES", "FINANCE_TREASURY_RECEIVABLES"]
+    );
 
     let error = notification_preferences_service::update(
         &repository,

@@ -26,6 +26,7 @@ pub mod mark_notification_read_use_case;
 pub mod pay_portal_all_debt_use_case;
 pub mod pay_portal_invoice_use_case;
 pub mod pay_portal_partial_debt_use_case;
+pub mod payment_request_parser;
 pub mod payment_support;
 pub mod portal_login_use_case;
 pub mod refresh_token_use_case;

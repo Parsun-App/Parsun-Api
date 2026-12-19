@@ -147,7 +147,14 @@ WHERE TRUE"#,
             " AND (p.name ILIKE {value} ESCAPE '!' OR p.code ILIKE {value} ESCAPE '!')"
         ));
     }
-    sql.push_str(" ORDER BY p.name ASC, p.code ASC, w.name ASC ");
+    if let Some(value) = &search_placeholder {
+        sql.push_str(&format!(
+            " ORDER BY CASE WHEN p.name ILIKE substring({value} from 2) ESCAPE '!' OR p.code ILIKE substring({value} from 2) ESCAPE '!' THEN 0 ELSE 1 END, "
+        ));
+    } else {
+        sql.push_str(" ORDER BY ");
+    }
+    sql.push_str("p.name ASC, p.code ASC, w.name ASC ");
 
     let search_pattern = if filter.search.is_empty() {
         None

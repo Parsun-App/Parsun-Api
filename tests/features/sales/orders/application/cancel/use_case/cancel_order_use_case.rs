@@ -1,5 +1,7 @@
 use std::sync::{Arc, Mutex};
 
+use laravel::testing::prelude::*;
+
 use app::features::sales::orders::{
     application::cancel::{
         request::cancel_order_request::CancelOrderRequest, use_case::cancel_order_use_case::CancelOrderUseCase,
@@ -66,8 +68,8 @@ fn order() -> Order {
     .expect("order")
 }
 
-#[tokio::test]
-async fn cancels_and_rejects_blank_reason_or_missing() {
+#[laravel::test]
+async fn cancels_and_rejects_blank_reason_or_missing(_app: Application) {
     let sample = order();
     let id = sample.id();
     let use_case = CancelOrderUseCase::new(FakeOrderRepository(Arc::new(Mutex::new(vec![sample]))));

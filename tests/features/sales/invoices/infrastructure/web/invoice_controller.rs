@@ -245,7 +245,15 @@ async fn lists_invoices_with_filters_and_actions(app: Application) {
         .token(admin_token())
         .await
         .assert_ok()
-        .assert_json_path("totalElements", 0);
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.status", "PAID");
+    app.get(&format!(
+        "/api/invoices?search={search}&status[]=DRAFT&status[]=PENDING_PAYMENT&status[]=PARTIALLY_PAID"
+    ))
+    .token(admin_token())
+    .await
+    .assert_ok()
+    .assert_json_path("totalElements", 0);
     app.get(&format!("/api/invoices?search={search}&status[]=ALL"))
         .token(admin_token())
         .await

@@ -10,6 +10,7 @@ fn maps_payment_response_and_list_response() {
         payment_number: "PAY-2026-0001".into(),
         customer_id: Uuid::new_v4(),
         amount: Decimal::from(50),
+        balance_amount: Decimal::from(20),
         payment_method_id: None,
         payment_method_name: Some("Cash".into()),
         source: "PAYMENT_METHOD".into(),
@@ -32,9 +33,13 @@ fn maps_payment_response_and_list_response() {
     let response = PaymentResponseMapper::to_response(&payment);
     assert_eq!(response.payment_number, "PAY-2026-0001");
     assert_eq!(response.amount, 50.0);
+    assert_eq!(response.balance_amount, 20.0);
+    assert_eq!(response.cash_amount, 30.0);
     assert_eq!(response.applied_amount, 10.0);
     assert_eq!(response.voucher_url.as_deref(), Some("/api/files/v.pdf"));
     let list = PaymentResponseMapper::to_list_response(&payment);
     assert_eq!(list.status, "PENDING");
     assert_eq!(list.amount, 50.0);
+    assert_eq!(list.balance_amount, 20.0);
+    assert_eq!(list.cash_amount, 30.0);
 }

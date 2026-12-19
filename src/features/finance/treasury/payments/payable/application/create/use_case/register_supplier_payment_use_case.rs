@@ -33,12 +33,8 @@ impl RegisterSupplierPaymentUseCase {
             Some(value) => value,
             None => current_date().await?,
         };
-        let voucher_path = resolve_payment_voucher(
-            request.reference_number.as_deref(),
-            &request.justificante,
-            None,
-        )
-        .await?;
+        let voucher_path =
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
         let status = match request.status {
             Some(value) => SupplierPaymentStatus::parse(&value)
                 .ok_or_else(|| FinanceError::Validation(format!("Invalid payment status: {value}")))?,
@@ -46,12 +42,12 @@ impl RegisterSupplierPaymentUseCase {
         };
         let repository = SupplierPaymentRepositoryAdapter::new();
         if !repository.supplier_exists(supplier_id).await? {
-            return Err(FinanceError::Validation(format!(
-                "Supplier not found: {supplier_id}"
-            )));
+            return Err(FinanceError::Validation(format!("Supplier not found: {supplier_id}")));
         }
         if repository.has_pending_payment_for_supplier(supplier_id).await? {
-            return Err(FinanceError::Validation("El proveedor ya tiene un pago pendiente de validación".into()));
+            return Err(FinanceError::Validation(
+                "El proveedor ya tiene un pago pendiente de validación".into(),
+            ));
         }
         let year = current_year().await?;
         let sequence = repository.get_next_sequence_for_year(year).await?;

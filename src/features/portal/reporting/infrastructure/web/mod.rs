@@ -1,1 +1,2 @@
 pub mod portal_catalog_report_controller;
+pub mod portal_document_report_controller;

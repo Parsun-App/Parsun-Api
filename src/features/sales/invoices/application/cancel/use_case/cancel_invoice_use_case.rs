@@ -1,5 +1,6 @@
 use uuid::Uuid;
 
+use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::invoices::application::cancel::request::cancel_invoice_request::CancelInvoiceRequest;
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
@@ -32,6 +33,14 @@ impl<R: InvoiceRepository> CancelInvoiceUseCase<R> {
             .ok_or_else(|| InvoiceError::Validation("Cancellation reason is required".into()))?;
         invoice.cancel(&reason)?;
         let saved = self.repository.save(&invoice).await?;
+        NotificationService::notify_customer(
+            saved.customer_id(),
+            "INVOICE_CANCELLED",
+            "INVOICE",
+            saved.id(),
+            vec![saved.invoice_number().to_owned(), reason],
+        )
+        .await?;
         Ok(InvoiceMapper::to_detail_response(
             &saved,
             0.0,

@@ -10,6 +10,8 @@ use crate::features::inventory::warehouses::stock::application::queries::model::
 pub struct StockOverviewQuery {
     pub warehouse_id: Option<String>,
     pub category_id: Option<String>,
+    pub product_id: Option<String>,
+    pub with_stock: Option<bool>,
     pub search: Option<String>,
     pub page: Option<i64>,
     pub size: Option<i64>,
@@ -31,6 +33,7 @@ impl StockOverviewQuery {
     pub fn to_filter(&self) -> Result<StockOverviewFilter, StockError> {
         let warehouse_id = parse_optional_uuid(self.warehouse_id.clone(), "warehouseId")?;
         let category_id = parse_optional_uuid(self.category_id.clone(), "categoryId")?;
+        let product_id = parse_optional_uuid(self.product_id.clone(), "productId")?;
         let group_by = match self
             .group_by
             .as_deref()
@@ -49,5 +52,7 @@ impl StockOverviewQuery {
             self.size.unwrap_or(10),
             group_by,
         )
+        .map(|filter| filter.with_product_id(product_id))
+        .map(|filter| filter.with_in_stock_only(self.with_stock.unwrap_or(false)))
     }
 }
