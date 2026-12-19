@@ -7,6 +7,7 @@ use crate::support::fixtures::unique_name;
 
 pub mod portal_auth_controller;
 pub mod portal_dashboard_controller;
+pub mod portal_document_report_controller;
 pub mod portal_invoice_controller;
 pub mod portal_notification_controller;
 pub mod portal_order_controller;

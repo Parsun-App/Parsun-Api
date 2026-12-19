@@ -2,9 +2,11 @@ use uuid::Uuid;
 
 use crate::features::catalog::products::reporting::application::dto::response::CommercialCatalogResponse;
 use crate::features::catalog::products::reporting::application::ports::r#out::commercial_catalog_pdf_port::CommercialCatalogPdfPort;
-use crate::features::portal::application::domain::repository::*;
+use crate::features::portal::application::domain::repository::PortalRepository;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::application::mappers::money;
+use crate::features::portal::reporting::application::portal_pdf_file::PortalPdfFile;
+use crate::shared::infrastructure::report::messages::file_name;
 
 pub struct GeneratePortalCatalogPdfUseCase<R: PortalRepository, P: CommercialCatalogPdfPort> {
     repository: R,
@@ -16,7 +18,7 @@ impl<R: PortalRepository, P: CommercialCatalogPdfPort> GeneratePortalCatalogPdfU
         Self { repository, pdf_port }
     }
 
-    pub async fn execute(&self, customer_id: Uuid) -> Result<Vec<u8>, PortalError> {
+    pub async fn execute(&self, customer_id: Uuid) -> Result<PortalPdfFile, PortalError> {
         let products = self.repository.list_catalog_products(customer_id).await?;
         let items: Vec<CommercialCatalogResponse> = products
             .into_iter()
@@ -34,9 +36,14 @@ impl<R: PortalRepository, P: CommercialCatalogPdfPort> GeneratePortalCatalogPdfU
                 stock: Some(money(&product.available_stock)),
             })
             .collect();
-        self.pdf_port
+        let bytes = self
+            .pdf_port
             .generate_pdf(&items)
             .await
-            .map_err(|error| PortalError::Infrastructure(error.to_string()))
+            .map_err(|error| PortalError::Infrastructure(error.to_string()))?;
+        Ok(PortalPdfFile {
+            file_name: file_name("shared.reports.files.commercialCatalog", None, "pdf"),
+            bytes,
+        })
     }
 }
