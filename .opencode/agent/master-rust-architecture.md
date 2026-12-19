@@ -268,6 +268,23 @@ src/
 
 ### Infrastructure
 - **Web**: controllers in `infrastructure/web/*_controller.rs`, route declarations in `infrastructure/web/routes.rs`.
+- **Controllers must contain NO logic (MANDATORY)**: a controller is only a thin HTTP adapter. It may extract/validate transport inputs, obtain the authenticated user, call **one** application use case/service/port, map errors to HTTP, and return the response wrapper (`Json`, `Created`, `NoContent`, `Download`, etc.). No business rules, calculations, conditionals over domain state, SQL, orchestration loops, multipart/file parsing, file storage, or validation logic beyond framework extractors may live in a controller.
+  - Transport parsing helpers (e.g. `infrastructure/web/*_controller_helpers.rs`) are allowed only for strictly HTTP concerns; business behavior belongs in `application/` use cases/services.
+  - Controllers that need shared HTTP helpers must import them from a module-local `*_controller_helpers.rs`; never define helper functions, traits, macros or parsing logic inside the controller file itself.
+  - Example of a valid controller handler:
+    ```rust
+    pub async fn pay(
+        Authenticated(user): Authenticated<JwtUser>,
+        Params(id): Params<String>,
+    ) -> laravel::Result<Created<PaymentResponse>> {
+        let id = parse_id(id)?;
+        let response = PayUseCase::new()
+            .execute(user.id, id)
+            .await
+            .map_err(to_http)?;
+        Ok(Created(response))
+    }
+    ```
 - **Persistence**: adapters in `infrastructure/persistence/adapters`, projections in `projections`, SQL repositories in `repositories`.
 - **Integration**: gateways to other modules or local implementations in `infrastructure/integration`.
 - **Config**: wiring helpers in `infrastructure/config`.
@@ -308,6 +325,8 @@ pub async fn get_product(
 ```
 Use `Query(query): Query<T>`, `Params(params)`, `Json(body)`, `Download::new(name, bytes).content_type(...)`, `Created(...)`, `NoContent`.
 Map domain errors with a module `to_http` helper to `laravel::Error::new(status, error)`.
+
+**Rule: NO logic in controllers.** Controllers only adapt HTTP to the application layer: auth/params/query/body extraction, one use case/service call, error mapping and response construction. If a handler grows beyond that, move the behavior into an application use case/service and keep transport-only helpers in `infrastructure/web/*_controller_helpers.rs`.
 
 ---
 
@@ -514,6 +533,7 @@ Before finishing any change:
 - [ ] Migrations use schema builder/established raw-query exceptions; forward-only respected
 - [ ] No new root generic folders (`routes`, `events`, `listeners`, `models`)
 - [ ] Routes live in their module's `infrastructure/web/routes.rs`
+- [ ] Controllers contain no logic (thin HTTP adapters only; use cases/services hold behavior)
 - [ ] Events/listeners live in their business module and are reachable via `mod.rs`
 - [ ] No N+1, no unnecessary correlated subqueries, queries index-friendly
 - [ ] No code comments, no secrets, no hardcoded env passwords
