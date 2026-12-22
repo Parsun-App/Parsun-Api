@@ -40,6 +40,36 @@ impl ApprovePaymentUseCase {
             .await?;
         let mut invoice_ids = Vec::new();
         let mut allocations = Vec::with_capacity(targets.len().max(1));
+        let order_id = if targets.is_empty() && payment.target_invoice_id.is_none() {
+            repository.order_id_for_payment(payment.id).await?
+        } else {
+            None
+        };
+        if targets.is_empty() && payment.target_invoice_id.is_none() && order_id.is_some() {
+            if payment.balance_amount > Decimal::from(0) {
+                repository
+                    .consume_customer_balance(
+                        payment.customer_id,
+                        payment.balance_amount.clone(),
+                        None,
+                        Some(payment.payment_number.clone()),
+                        Some(user_id),
+                    )
+                    .await?;
+            }
+            let amount = payment.amount.clone();
+            payment.apply(amount, now)?;
+            let saved = repository.save(&payment).await?;
+            NotificationService::notify_customer(
+                saved.customer_id,
+                "PAYMENT_APPROVED",
+                "PAYMENT",
+                saved.id,
+                Vec::new(),
+            )
+            .await?;
+            return Ok(PaymentMapper::to_response(&saved));
+        }
         if targets.is_empty() {
             let target_invoice_id = payment
                 .target_invoice_id

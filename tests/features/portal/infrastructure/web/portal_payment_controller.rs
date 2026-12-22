@@ -517,3 +517,93 @@ async fn pays_invoice_entirely_with_customer_balance_without_payment_method(app:
     summary.assert_ok().assert_json_path("availableBalance", 50.0);
     summary.assert_ok().assert_json_path("pendingApprovalAmount", 0.0);
 }
+
+#[laravel::test]
+async fn pays_invoice_with_multiple_payment_splits_and_validates_each_split(app: Application) {
+    let fixture = portal_fixture(&app, "SplitPay").await;
+    app.post(&format!("/api/customers/{}/balance/advance", fixture.customer))
+        .token(admin_token())
+        .json(json!({ "amount": 30.0, "paymentMethodId": fixture.payment_method }))
+        .await
+        .assert_created();
+
+    app.post(&format!("/api/portal/invoices/{}/pay", fixture.invoice))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 100.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": null, "amount": 30.0 },
+                { "paymentMethodId": fixture.payment_method, "amount": 40.0 },
+                { "paymentMethodId": fixture.payment_method, "amount": 30.0 }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/portal/invoices/{}/pay", fixture.invoice))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 100.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": null, "amount": 30.0 },
+                { "paymentMethodId": fixture.payment_method, "amount": 60.0, "referenceNumber": "REF-A" },
+                { "paymentMethodId": fixture.payment_method, "amount": 5.0, "referenceNumber": "REF-B" }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+
+    let _disk = laravel::storage::fake("uploads").expect("fake storage");
+    let payload = json!({
+        "amount": 100.0,
+        "paymentDate": "2026-12-21",
+        "paymentSplits": [
+            { "paymentMethodId": null, "amount": 30.0 },
+            { "paymentMethodId": fixture.payment_method, "amount": 40.0, "referenceNumber": "REF-A" },
+            { "paymentMethodId": fixture.payment_method, "amount": 30.0, "voucherIndex": 0 }
+        ]
+    });
+    let response = app
+        .post(&format!("/api/portal/invoices/{}/pay", fixture.invoice))
+        .token(fixture.token.clone())
+        .attach(
+            "request",
+            laravel::http::client::Attachment::from_data(payload.to_string(), "request.json")
+                .mime("application/json"),
+        )
+        .attach(
+            "justificantes[]",
+            laravel::http::client::Attachment::from_data(vec![1u8, 2, 3], "voucher.pdf")
+                .mime("application/pdf"),
+        )
+        .await;
+    response
+        .assert_created()
+        .assert_json_path("amount", 100.0)
+        .assert_json_path("balanceAmount", 30.0)
+        .assert_json_path("cashAmount", 70.0)
+        .assert_json_path("paymentSplits.0.source", "CUSTOMER_BALANCE")
+        .assert_json_path("paymentSplits.0.amount", 30.0)
+        .assert_json_path("paymentSplits.1.referenceNumber", "REF-A")
+        .assert_json_path("paymentSplits.2.amount", 30.0);
+    assert!(
+        response.json()["paymentSplits"][2]["voucherUrl"]
+            .as_str()
+            .is_some()
+    );
+
+    app.post(&format!("/api/portal/invoices/{}/pay", fixture.invoice))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 100.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": null, "amount": 31.0 },
+                { "paymentMethodId": fixture.payment_method, "amount": 69.0, "referenceNumber": "REF-C" }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+}

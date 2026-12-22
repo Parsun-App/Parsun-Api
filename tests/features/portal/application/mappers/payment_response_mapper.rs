@@ -28,6 +28,7 @@ fn maps_payment_response_and_list_response() {
         verified_by_name: None,
         verified_at: None,
         target_invoice_id: None,
+        target_order_id: None,
         voucher_path: Some("v.pdf".into()),
     };
     let response = PaymentResponseMapper::to_response(&payment);

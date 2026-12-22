@@ -41,8 +41,9 @@ impl PayPartialDebtUseCase {
                 "Balance amount cannot exceed payment amount".into(),
             ));
         }
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
         let cash_amount = amount.clone() - balance_used.clone();
-        if cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
+        if !has_splits && cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
@@ -66,8 +67,11 @@ impl PayPartialDebtUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path =
-            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
+        let voucher_path = if has_splits {
+            None
+        } else {
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?
+        };
         let custom_notes = request
             .notes
             .as_deref()
@@ -83,13 +87,16 @@ impl PayPartialDebtUseCase {
             amount.clone(),
             balance_used,
             request.payment_method_id,
-            request.reference_number,
+            request.reference_number.clone(),
             payment_date,
             customer_id,
             user_id,
             user_name,
             custom_notes.unwrap_or_else(|| "Pago parcial de deuda del cliente".to_owned()),
             voucher_path,
+            request.payment_splits.clone(),
+            &request.justificante,
+            &request.justificantes,
         )
         .await?;
         if allocated != amount {

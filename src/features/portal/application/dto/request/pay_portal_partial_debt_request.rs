@@ -11,4 +11,5 @@ pub struct PayPortalPartialDebtRequest {
     pub amount: Option<Decimal>,
     pub use_balance: Option<bool>,
     pub balance_amount: Option<Decimal>,
+    pub payment_splits: Option<Vec<super::payment_split_request::PaymentSplitRequest>>,
 }

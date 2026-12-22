@@ -54,7 +54,12 @@ impl GetAllPaymentsUseCase {
                 query.order_dir,
             )
             .await?;
-        let content = rows.iter().map(PaymentMapper::to_list_response).collect();
+        let repository = PaymentRepositoryAdapter::new();
+        let mut content = Vec::with_capacity(rows.len());
+        for payment in &rows {
+            let splits = repository.find_splits(payment.id).await?;
+            content.push(PaymentMapper::to_list_response_with_splits(payment, &splits));
+        }
         Ok(PageResponse::new(content, total, size, page))
     }
 }

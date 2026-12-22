@@ -170,3 +170,82 @@ async fn forbids_operating_another_customers_order(app: Application) {
         .await
         .assert_forbidden();
 }
+
+#[laravel::test]
+async fn exposes_credit_status_and_attaches_split_payment_to_draft_order(app: Application) {
+    let fixture = portal_fixture(&app, "OrderCredit").await;
+    let credit = app
+        .get("/api/portal/orders/credit")
+        .token(fixture.token.clone())
+        .await;
+    credit
+        .assert_ok()
+        .assert_json_path("currentDebt", 100.0);
+    assert!(credit.json()["availableCredit"].as_f64().is_some());
+    assert!(credit.json()["creditLimit"].as_f64().is_some());
+    assert!(credit.json()["balanceInFavor"].as_f64().is_some());
+    assert!(credit.json()["pendingOrdersAmount"].as_f64().is_some());
+
+    let created = app
+        .post("/api/portal/orders")
+        .token(fixture.token.clone())
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 2.0, "unitPrice": 25.0 }]
+        }))
+        .await;
+    created.assert_created();
+    let order_id = created.json()["id"].as_str().unwrap().to_owned();
+
+    app.post(&format!("/api/portal/orders/{order_id}/payment"))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 50.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": fixture.payment_method, "amount": 50.0 }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/portal/orders/{order_id}/payment"))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 60.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": fixture.payment_method, "amount": 60.0, "referenceNumber": "ORDER-REF" }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+
+    let payment = app
+        .post(&format!("/api/portal/orders/{order_id}/payment"))
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 50.0,
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": fixture.payment_method, "amount": 50.0, "referenceNumber": "ORDER-REF" }
+            ]
+        }))
+        .await;
+    payment
+        .assert_created()
+        .assert_json_path("status", "PENDING")
+        .assert_json_path("amount", 50.0)
+        .assert_json_path("paymentSplits.0.referenceNumber", "ORDER-REF");
+    let payment_id = payment.json()["id"].as_str().unwrap().to_owned();
+    app.assert_database_has(
+        "payments",
+        json!({ "id": payment_id, "target_order_id": order_id.clone(), "status": "PENDING" }),
+    )
+    .await;
+
+    app.get(&format!("/api/portal/orders/{order_id}"))
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("attachedPaymentAmount", 50.0);
+}

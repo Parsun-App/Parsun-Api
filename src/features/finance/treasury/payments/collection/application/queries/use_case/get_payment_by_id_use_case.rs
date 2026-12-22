@@ -17,6 +17,8 @@ impl GetPaymentByIdUseCase {
             .find_by_id(id)
             .await?
             .ok_or_else(|| FinanceError::Validation(format!("Payment not found: {id}")))?;
-        Ok(PaymentMapper::to_response(&payment))
+        let repository = PaymentRepositoryAdapter::new();
+        let splits = repository.find_splits(payment.id).await?;
+        Ok(PaymentMapper::to_response_with_splits(&payment, &splits))
     }
 }

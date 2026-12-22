@@ -1,4 +1,6 @@
 use laravel::http::UploadedFile;
+
+use crate::features::portal::application::dto::request::PaymentSplitRequest;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
@@ -28,4 +30,6 @@ pub struct CreatePaymentRequest {
     pub targets: Option<Vec<PaymentTargetRequest>>,
     pub voucher_path: Option<String>,
     pub justificante: Option<UploadedFile>,
+    pub justificantes: Option<Vec<UploadedFile>>,
+    pub payment_splits: Option<Vec<PaymentSplitRequest>>,
 }

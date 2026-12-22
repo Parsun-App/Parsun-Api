@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use app::features::portal::application::domain::entity::{
-    Address, Customer, CustomerProfile, Invoice, InvoiceBalance, Notification, Order, OrderProductInfo, Payment,
-    PaymentMethod, PaymentTarget, Product, Quote, RefreshToken,
+    Address, Customer, CustomerCreditStatus, CustomerProfile, Invoice, InvoiceBalance, Notification, Order,
+    OrderProductInfo, Payment, PaymentMethod, PaymentSplit, PaymentTarget, Product, Quote, RefreshToken,
 };
 use app::features::portal::application::domain::repository::{
     CustomerRepository, InvoiceRepository, NotificationRepository, OrderRepository, PaymentRepository,
@@ -23,6 +23,7 @@ pub struct FakeState {
     pub quotes: Vec<Quote>,
     pub payments: Vec<Payment>,
     pub payment_targets: Vec<PaymentTarget>,
+    pub payment_splits: Vec<PaymentSplit>,
     pub products: Vec<Product>,
     pub order_products: Vec<OrderProductInfo>,
     pub accessible_products: Vec<(Uuid, Uuid)>,
@@ -82,6 +83,26 @@ impl CustomerRepository for FakePortalRepository {
     }
     async fn customer_balance(&self, _customer_id: Uuid) -> Result<Decimal, PortalError> {
         Ok(self.state.borrow().customer_balance.clone())
+    }
+    async fn customer_credit_status(&self, _customer_id: Uuid) -> Result<CustomerCreditStatus, PortalError> {
+        let credit = self.state.borrow().credit.clone();
+        Ok(CustomerCreditStatus {
+            credit_limit: credit.0.clone(),
+            balance_in_favor: self.state.borrow().customer_balance.clone(),
+            current_debt: Decimal::from(0),
+            pending_orders_amount: Decimal::from(0),
+            available_credit: credit.1,
+        })
+    }
+    async fn order_paid_amount(&self, order_id: Uuid) -> Result<Decimal, PortalError> {
+        Ok(self
+            .state
+            .borrow()
+            .payments
+            .iter()
+            .filter(|payment| payment.target_order_id == Some(order_id) && payment.status != "REJECTED")
+            .map(|payment| payment.amount.clone())
+            .fold(Decimal::from(0), |acc, value| acc + value))
     }
 }
 
@@ -414,6 +435,20 @@ impl PaymentRepository for FakePortalRepository {
         self.state.borrow_mut().payments.push(payment.clone());
         Ok(payment.clone())
     }
+    async fn insert_payment_splits(&self, splits: &[PaymentSplit]) -> Result<(), PortalError> {
+        self.state.borrow_mut().payment_splits.extend_from_slice(splits);
+        Ok(())
+    }
+    async fn find_payment_splits(&self, payment_id: Uuid) -> Result<Vec<PaymentSplit>, PortalError> {
+        Ok(self
+            .state
+            .borrow()
+            .payment_splits
+            .iter()
+            .filter(|split| split.payment_id == payment_id)
+            .cloned()
+            .collect())
+    }
     async fn insert_payment_targets(&self, targets: &[PaymentTarget]) -> Result<(), PortalError> {
         self.state.borrow_mut().payment_targets.extend(targets.iter().cloned());
         Ok(())
@@ -525,7 +560,11 @@ impl ProductRepository for FakePortalRepository {
             .find(|p| p.id == product_id)
             .cloned())
     }
-    async fn list_catalog_products(&self, _customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+    async fn list_catalog_products(
+        &self,
+        _customer_id: Uuid,
+        _category_ids: Option<&[Uuid]>,
+    ) -> Result<Vec<Product>, PortalError> {
         Ok(self
             .state
             .borrow()
@@ -706,6 +745,7 @@ pub fn sample_payment(id: Uuid, customer_id: Uuid, status: &str, amount: Decimal
         verified_by_name: None,
         verified_at: None,
         target_invoice_id: None,
+        target_order_id: None,
         voucher_path: None,
     }
 }

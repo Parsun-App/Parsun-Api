@@ -18,4 +18,5 @@ pub struct PaymentListResponse {
     pub created_at: String,
     pub target_invoice_id: Option<Uuid>,
     pub voucher_url: Option<String>,
+    pub payment_splits: Vec<super::payment_split_response::PaymentSplitResponse>,
 }

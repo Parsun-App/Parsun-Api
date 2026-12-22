@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_result_response::PaymentResultResponse;
+use crate::features::finance::treasury::payments::collection::application::services::payment_split_service::{persist_payment_splits, resolve_finance_payment_splits};
 use crate::features::finance::treasury::payments::collection::application::pay_customer_debt::request::pay_customer_debt_request::PayCustomerDebtRequest;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment_allocation::PaymentAllocation;
@@ -45,7 +46,7 @@ pub async fn apply_planned_payment(
     paid_by_invoice: &mut HashMap<Uuid, Decimal>,
     balances: &[InvoiceRemainingBalance],
     amount: Decimal,
-    balance_used: Decimal,
+    mut balance_used: Decimal,
     payment_method_id: Option<Uuid>,
     reference_number: Option<String>,
     payment_date: String,
@@ -54,9 +55,37 @@ pub async fn apply_planned_payment(
     user_name: &str,
     notes: String,
     voucher_path: Option<String>,
+    payment_splits: Option<Vec<crate::features::portal::application::dto::request::PaymentSplitRequest>>,
+    legacy_justificante: &Option<laravel::http::UploadedFile>,
+    split_justificantes: &Option<Vec<laravel::http::UploadedFile>>,
 ) -> FinanceResult<Decimal> {
     if amount <= Decimal::from(0) {
         return Ok(Decimal::from(0));
+    }
+    let has_splits = payment_splits.as_ref().is_some_and(|items| !items.is_empty());
+    let split_resolution = if has_splits {
+        Some(
+            resolve_finance_payment_splits(
+                customer_id,
+                amount.clone(),
+                payment_splits.clone(),
+                None,
+                None,
+                voucher_path.clone(),
+                legacy_justificante,
+                split_justificantes,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
+    let mut payment_method_id = payment_method_id;
+    let mut reference_number = reference_number;
+    if let Some(resolution) = &split_resolution {
+        balance_used = resolution.balance_amount.clone();
+        payment_method_id = resolution.payment_method_id;
+        reference_number = resolution.reference_number.clone();
     }
     if balance_used < Decimal::from(0) || balance_used > amount {
         return Err(FinanceError::Validation(
@@ -119,7 +148,10 @@ pub async fn apply_planned_payment(
         Some(user_name.to_owned()),
         PaymentStatus::Applied,
         Some(first_invoice_id),
-        voucher_path,
+        split_resolution
+            .as_ref()
+            .and_then(|resolution| resolution.voucher_path.clone())
+            .or(voucher_path),
         now.clone(),
     )?;
     payment.apply(total.clone(), now.clone())?;
@@ -138,6 +170,12 @@ pub async fn apply_planned_payment(
             .or_insert_with(|| Decimal::from(0)) += plan.amount.clone();
     }
     repository.insert_many(std::slice::from_ref(&payment)).await?;
+    if let Some(resolution) = &split_resolution {
+        if let Err(error) = persist_payment_splits(payment_id, resolution).await {
+            let _ = repository.delete_by_id(payment_id).await;
+            return Err(error);
+        }
+    }
     allocations.insert_many(&allocation_rows).await?;
     if let Err(error) = PaymentTargetRepositoryAdapter::new().insert_many(&target_rows).await {
         let _ = repository.delete_by_id(payment_id).await;
@@ -192,8 +230,9 @@ impl PayAllCustomerDebtUseCase {
                 "Balance amount cannot exceed customer's outstanding debt".into(),
             ));
         }
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
         let cash_amount = total_amount.clone() - balance_used.clone();
-        if cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
+        if !has_splits && cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
@@ -202,14 +241,19 @@ impl PayAllCustomerDebtUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path =
-            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
+        let voucher_path = if has_splits {
+            None
+        } else {
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?
+        };
         let custom_notes = request
             .notes
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_owned);
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
         let mut paid_by_invoice = HashMap::new();
         let allocated = apply_planned_payment(
             &repository,
@@ -219,13 +263,16 @@ impl PayAllCustomerDebtUseCase {
             total_amount.clone(),
             balance_used,
             request.payment_method_id,
-            request.reference_number,
+            request.reference_number.clone(),
             payment_date,
             customer_id,
             user_id,
             user_name,
             custom_notes.unwrap_or_else(|| "Pago total de deuda del cliente".to_owned()),
             voucher_path,
+            request.payment_splits.clone(),
+            &request.justificante,
+            &request.justificantes,
         )
         .await?;
         if allocated != total_amount {

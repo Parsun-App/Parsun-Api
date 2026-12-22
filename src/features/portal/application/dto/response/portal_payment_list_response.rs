@@ -18,4 +18,5 @@ pub struct PortalPaymentListResponse {
     pub reference: Option<String>,
     pub reference_number: Option<String>,
     pub created_at: Option<String>,
+    pub payment_splits: Vec<super::payment_split_response::PaymentSplitResponse>,
 }

@@ -2,7 +2,7 @@ use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::domain::entity::{Customer, CustomerProfile};
+use crate::features::portal::application::domain::entity::{Customer, CustomerCreditStatus, CustomerProfile};
 use crate::features::portal::application::domain::repository::CustomerRepository;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::customer_queries;
@@ -34,5 +34,13 @@ impl CustomerRepository for PostgresPortalRepository {
 
     async fn customer_balance(&self, customer_id: Uuid) -> Result<Decimal, PortalError> {
         customer_queries::customer_balance(customer_id).await
+    }
+
+    async fn customer_credit_status(&self, customer_id: Uuid) -> Result<CustomerCreditStatus, PortalError> {
+        customer_queries::customer_credit_status(customer_id).await
+    }
+
+    async fn order_paid_amount(&self, order_id: Uuid) -> Result<Decimal, PortalError> {
+        customer_queries::order_paid_amount(order_id).await
     }
 }

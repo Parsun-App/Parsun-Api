@@ -23,6 +23,7 @@ impl PortalPaymentMapper {
             reference: payment.reference_number.clone(),
             reference_number: payment.reference_number.clone(),
             created_at: Some(payment.created_at.clone()),
+            payment_splits: Vec::new(),
         }
     }
 
@@ -45,6 +46,7 @@ impl PortalPaymentMapper {
             notes: payment.notes.clone(),
             created_at: Some(payment.created_at.clone()),
             invoices,
+            payment_splits: Vec::new(),
         }
     }
 }

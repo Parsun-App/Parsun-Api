@@ -6,6 +6,7 @@ use crate::features::finance::treasury::shared::error::{FinanceError, FinanceRes
 use crate::features::finance::treasury::payments::collection::application::create::request::create_payment_request::CreatePaymentRequest;
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_response::PaymentResponse;
 use crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentMapper;
+use crate::features::finance::treasury::payments::collection::application::services::payment_split_service::{persist_payment_splits, resolve_finance_payment_splits};
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment_target::PaymentTarget;
 use crate::features::finance::treasury::payments::collection::domain::valueobjects::payment_number::PaymentNumber;
@@ -36,13 +37,34 @@ impl CreatePaymentUseCase {
             return Err(FinanceError::Validation(format!("Customer not found: {customer_id}")));
         }
         let amount = require_positive_amount(request.amount, "Amount")?;
-        let balance_amount = request.balance_amount.unwrap_or_else(|| Decimal::from(0));
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
+        let split_resolution = if has_splits {
+            Some(
+                resolve_finance_payment_splits(
+                    customer_id,
+                    amount.clone(),
+                    request.payment_splits.clone(),
+                    None,
+                    None,
+                    request.voucher_path.clone(),
+                    &request.justificante,
+                    &request.justificantes,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
+        let mut balance_amount = request.balance_amount.unwrap_or_else(|| Decimal::from(0));
+        if let Some(resolution) = &split_resolution {
+            balance_amount = resolution.balance_amount.clone();
+        }
         if balance_amount < Decimal::from(0) || balance_amount > amount {
             return Err(FinanceError::Validation(
                 "Balance amount must be between zero and the payment amount".into(),
             ));
         }
-        if balance_amount > Decimal::from(0) {
+        if !has_splits && balance_amount > Decimal::from(0) {
             let available = repository
                 .customer_balance(customer_id)
                 .await?
@@ -52,7 +74,7 @@ impl CreatePaymentUseCase {
             }
         }
         let cash_amount = amount.clone() - balance_amount.clone();
-        if cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
+        if !has_splits && cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when cash amount is greater than zero".into(),
             ));
@@ -134,12 +156,16 @@ impl CreatePaymentUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path = resolve_payment_voucher(
-            request.reference_number.as_deref(),
-            &request.justificante,
-            request.voucher_path,
-        )
-        .await?;
+        let voucher_path = if let Some(resolution) = &split_resolution {
+            resolution.voucher_path.clone()
+        } else {
+            resolve_payment_voucher(
+                request.reference_number.as_deref(),
+                &request.justificante,
+                request.voucher_path,
+            )
+            .await?
+        };
         let year = current_year().await?;
         let sequence = repository.get_next_sequence_for_year(year).await?;
         let payment_number = PaymentNumber::of(year, sequence).value();
@@ -149,10 +175,17 @@ impl CreatePaymentUseCase {
         } else {
             PaymentSource::CustomerBalance
         };
-        let method_id = if cash_amount > Decimal::from(0) {
+        let method_id = if let Some(resolution) = &split_resolution {
+            resolution.payment_method_id
+        } else if cash_amount > Decimal::from(0) {
             request.payment_method_id
         } else {
             None
+        };
+        let reference_number = if let Some(resolution) = &split_resolution {
+            resolution.reference_number.clone()
+        } else {
+            request.reference_number
         };
         let payment = Payment::create(
             payment_number,
@@ -161,7 +194,7 @@ impl CreatePaymentUseCase {
             balance_amount,
             method_id,
             source,
-            request.reference_number,
+            reference_number,
             payment_date,
             request.notes,
             Some(authenticated_user_id),
@@ -172,6 +205,12 @@ impl CreatePaymentUseCase {
             now.clone(),
         )?;
         let saved = repository.save(&payment).await?;
+        if let Some(resolution) = &split_resolution {
+            if let Err(error) = persist_payment_splits(saved.id, resolution).await {
+                let _ = repository.delete_by_id(saved.id).await;
+                return Err(error);
+            }
+        }
         if !target_plan.is_empty() {
             let targets = target_plan
                 .into_iter()
@@ -184,6 +223,7 @@ impl CreatePaymentUseCase {
                 return Err(error);
             }
         }
-        Ok(PaymentMapper::to_response(&saved))
+        let splits = repository.find_splits(saved.id).await?;
+        Ok(PaymentMapper::to_response_with_splits(&saved, &splits))
     }
 }

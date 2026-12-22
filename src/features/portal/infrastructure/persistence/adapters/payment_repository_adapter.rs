@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use super::postgres_portal_repository::PostgresPortalRepository;
-use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentTarget};
+use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentSplit, PaymentTarget};
 use crate::features::portal::application::domain::repository::PaymentRepository;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::repositories::payment_queries;
@@ -60,6 +60,14 @@ impl PaymentRepository for PostgresPortalRepository {
 
     async fn insert_payment_targets(&self, targets: &[PaymentTarget]) -> Result<(), PortalError> {
         payment_queries::insert_payment_targets(targets).await
+    }
+
+    async fn insert_payment_splits(&self, splits: &[PaymentSplit]) -> Result<(), PortalError> {
+        payment_queries::insert_payment_splits(splits).await
+    }
+
+    async fn find_payment_splits(&self, payment_id: Uuid) -> Result<Vec<PaymentSplit>, PortalError> {
+        payment_queries::find_payment_splits(payment_id).await
     }
 
     async fn list_pending_payments(

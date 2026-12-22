@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 use crate::features::finance::treasury::payments::collection::application::dto::response::payment_result_response::PaymentResultResponse;
+use crate::features::finance::treasury::payments::collection::application::services::payment_split_service::{persist_payment_splits, resolve_finance_payment_splits};
 use crate::features::finance::treasury::payments::collection::application::pay_invoice::request::pay_invoice_request::PayInvoiceRequest;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment::Payment;
 use crate::features::finance::treasury::payments::collection::domain::entity::payment_allocation::PaymentAllocation;
@@ -39,7 +40,27 @@ impl PayInvoiceUseCase {
             .await?
             .ok_or_else(|| FinanceError::Validation(format!("Invoice not found: {invoice_id}")))?;
         let amount = request.amount.clone().unwrap_or(available);
-        let balance_used = if request.use_balance == Some(true) {
+        let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
+        let split_resolution = if has_splits {
+            Some(
+                resolve_finance_payment_splits(
+                    invoice.customer_id,
+                    amount.clone(),
+                    request.payment_splits.clone(),
+                    None,
+                    None,
+                    None,
+                    &request.justificante,
+                    &request.justificantes,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
+        let balance_used = if let Some(resolution) = &split_resolution {
+            resolution.balance_amount.clone()
+        } else if request.use_balance == Some(true) {
             request.balance_amount.clone().unwrap_or_else(|| Decimal::from(0))
         } else {
             Decimal::from(0)
@@ -50,7 +71,10 @@ impl PayInvoiceUseCase {
                 "Balance amount cannot exceed payment amount".into(),
             ));
         }
-        if payment_amount > Decimal::from(0) && request.payment_method_id.is_none() {
+        if payment_amount > Decimal::from(0)
+            && !has_splits
+            && request.payment_method_id.is_none()
+        {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
             ));
@@ -59,8 +83,11 @@ impl PayInvoiceUseCase {
             .payment_date
             .clone()
             .ok_or_else(|| FinanceError::Validation("Payment date is required".into()))?;
-        let voucher_path =
-            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?;
+        let voucher_path = if let Some(resolution) = &split_resolution {
+            resolution.voucher_path.clone()
+        } else {
+            resolve_payment_voucher(request.reference_number.as_deref(), &request.justificante, None).await?
+        };
         let custom_notes = request
             .notes
             .as_deref()
@@ -86,10 +113,17 @@ impl PayInvoiceUseCase {
         } else {
             PaymentSource::CustomerBalance
         };
-        let method_id = if payment_amount > Decimal::from(0) {
+        let method_id = if let Some(resolution) = &split_resolution {
+            resolution.payment_method_id
+        } else if payment_amount > Decimal::from(0) {
             request.payment_method_id
         } else {
             None
+        };
+        let reference_number = if let Some(resolution) = &split_resolution {
+            resolution.reference_number.clone()
+        } else {
+            request.reference_number
         };
         let mut payment = Payment::create(
             PaymentNumber::of(year, sequence).value(),
@@ -98,7 +132,7 @@ impl PayInvoiceUseCase {
             balance_used,
             method_id,
             source,
-            request.reference_number,
+            reference_number,
             payment_date,
             Some(custom_notes.unwrap_or_else(|| format!("Pago de factura {}", invoice.number))),
             Some(user_id),
@@ -110,6 +144,9 @@ impl PayInvoiceUseCase {
         )?;
         payment.apply(amount.clone(), now.clone())?;
         let saved = repository.save(&payment).await?;
+        if let Some(resolution) = &split_resolution {
+            persist_payment_splits(saved.id, resolution).await?;
+        }
         let allocation = PaymentAllocation::create(saved.id, invoice_id, amount, now)?;
         allocations.save(&allocation).await?;
         repository.recalculate_status(invoice_id).await?;

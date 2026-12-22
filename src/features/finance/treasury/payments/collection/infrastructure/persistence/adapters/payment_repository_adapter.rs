@@ -628,6 +628,55 @@ impl PaymentRepositoryAdapter {
         Ok(())
     }
 
+    pub async fn find_splits(&self, payment_id: Uuid) -> FinanceResult<Vec<crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentSplitView>> {
+        #[derive(Debug, db::FromRow)]
+        struct Row {
+            id: Uuid,
+            payment_method_id: Option<Uuid>,
+            payment_method_name: Option<String>,
+            source: String,
+            amount: Decimal,
+            reference_number: Option<String>,
+            voucher_path: Option<String>,
+        }
+        let rows: Vec<Row> = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT ps.id, ps.payment_method_id, pm.name AS payment_method_name, ps.source,
+                    ps.amount, ps.reference_number, ps.voucher_path
+                 FROM payment_splits ps
+                 LEFT JOIN payment_methods pm ON pm.id = ps.payment_method_id
+                 WHERE ps.payment_id = $1
+                 ORDER BY ps.position ASC, ps.created_at ASC, ps.id ASC"
+                    .to_string(),
+            ))
+            .bind(payment_id)
+            .select_as()
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| crate::features::finance::treasury::payments::collection::application::mappers::payment_mapper::PaymentSplitView {
+                id: row.id,
+                payment_method_id: row.payment_method_id,
+                payment_method_name: row.payment_method_name,
+                source: row.source,
+                amount: row.amount,
+                reference_number: row.reference_number,
+                voucher_path: row.voucher_path,
+            })
+            .collect())
+    }
+
+    pub async fn order_id_for_payment(&self, payment_id: Uuid) -> FinanceResult<Option<Uuid>> {
+        let value: Option<Option<Uuid>> = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT target_order_id FROM payments WHERE id = $1".to_string(),
+            ))
+            .bind(payment_id)
+            .scalar::<Option<Uuid>>()
+            .await?;
+        Ok(value.flatten())
+    }
+
     pub async fn consume_customer_balance(
         &self,
         customer_id: Uuid,

@@ -883,3 +883,95 @@ async fn rejecting_mixed_payment_keeps_customer_balance_and_validates_availabili
         0
     );
 }
+
+#[laravel::test]
+async fn pays_invoice_with_multiple_payment_splits_and_persists_breakdown(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    app.post(&format!("/api/customers/{customer}/balance/advance"))
+        .token(admin_token())
+        .json(json!({ "amount": 30.0, "paymentMethodId": method, "notes": "Split advance" }))
+        .await
+        .assert_created();
+
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": null, "amount": 30.0 },
+                { "paymentMethodId": method, "amount": 60.0 }
+            ]
+        }))
+        .await
+        .assert_bad_request();
+
+    app.post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .json(json!({
+            "paymentDate": "2026-12-21",
+            "paymentSplits": [
+                { "paymentMethodId": null, "amount": 30.0 },
+                { "paymentMethodId": method, "amount": 40.0, "referenceNumber": "FIN-REF-1" },
+                { "paymentMethodId": method, "amount": 30.0, "referenceNumber": "FIN-REF-2" }
+            ]
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "APPLIED");
+
+    let split_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payment_splits ps
+         JOIN payments p ON p.id = ps.payment_id
+         WHERE p.customer_id = {customer} AND p.amount = 100.00"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("split count")
+    .unwrap_or(0);
+    assert_eq!(split_count, 3);
+
+    app.get(&format!("/api/customers/{customer}/balance"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalBalance", 0.0);
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+}
+
+#[laravel::test]
+async fn pays_invoice_with_multipart_split_voucher_from_finance_form(app: Application) {
+    let (_w, _p, customer, invoice, method) = payment_fixture(&app).await;
+    let _disk = laravel::storage::fake("uploads").expect("fake storage");
+    let response = app
+        .post(&format!("/api/payments/invoices/{invoice}/pay"))
+        .token(operator_token())
+        .form(&[
+            ("paymentDate", "2026-12-21"),
+            ("paymentSplits[0][paymentMethodId]", &method.to_string()),
+            ("paymentSplits[0][amount]", "60"),
+            ("paymentSplits[0][referenceNumber]", "FIN-FORM-1"),
+            ("paymentSplits[1][paymentMethodId]", &method.to_string()),
+            ("paymentSplits[1][amount]", "40"),
+            ("paymentSplits[1][voucherIndex]", "0"),
+        ])
+        .attach(
+            "justificantes[]",
+            laravel::http::client::Attachment::from_data(vec![1u8, 2, 3], "voucher.pdf")
+                .mime("application/pdf"),
+        )
+        .await;
+    response.assert_created().assert_json_path("status", "APPLIED");
+    let split_count: i64 = laravel::db::query!(
+        "SELECT COUNT(*) FROM payment_splits ps
+         JOIN payments p ON p.id = ps.payment_id
+         WHERE p.customer_id = {customer} AND p.amount = 100.00"
+    )
+    .scalar::<i64>()
+    .await
+    .expect("split count")
+    .unwrap_or(0);
+    assert_eq!(split_count, 2);
+    app.assert_database_has("invoices", json!({ "id": invoice.to_string(), "status": "PAID" }))
+        .await;
+}

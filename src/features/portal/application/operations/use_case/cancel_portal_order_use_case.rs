@@ -6,7 +6,7 @@ use crate::features::portal::application::domain::services::notification_service
 use crate::features::portal::application::dto::request::CancelPortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
+use crate::features::portal::application::operations::use_case::order_credit_support::build_order_detail;
 
 pub struct CancelPortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -59,6 +59,6 @@ impl<R: PortalRepository> CancelPortalOrderUseCase<R> {
             persisted.id,
         )
         .await?;
-        Ok(OrderResponseMapper::to_detail_response(&persisted, None, None))
+        build_order_detail(&self.repository, &persisted).await
     }
 }
