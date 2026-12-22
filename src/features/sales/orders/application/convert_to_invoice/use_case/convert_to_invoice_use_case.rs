@@ -7,6 +7,7 @@ use crate::features::portal::application::domain::services::notification_service
 use crate::features::sales::orders::application::convert_to_invoice::request::convert_to_invoice_request::ConvertToInvoiceRequest;
 use crate::features::sales::orders::application::convert_to_invoice::response::convert_to_invoice_response::ConvertToInvoiceResponse;
 use crate::features::sales::orders::domain::{exceptions::OrderError, repository::order_repository::OrderRepository};
+use crate::features::sales::shared::invoice_payments::apply_convert_invoice_payment;
 
 pub struct ConvertToInvoiceUseCase<R: OrderRepository> {
     repository: R,
@@ -199,6 +200,20 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
                 .update()
                 .await?;
         }
+
+        apply_convert_invoice_payment(
+            invoice_id,
+            &invoice_number,
+            &issue_date,
+            authenticated_user_id,
+            &actor_name,
+            request.use_balance,
+            request.balance_amount,
+            request.payment_splits,
+            remaining_invoice_amount.clone(),
+        )
+        .await
+        .map_err(OrderError::Validation)?;
 
         order.mark_as_invoiced(invoice_id, invoice_number.clone())?;
         self.repository.save(&order).await?;

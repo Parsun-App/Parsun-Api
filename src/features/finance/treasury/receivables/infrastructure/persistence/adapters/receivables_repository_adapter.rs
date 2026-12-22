@@ -640,13 +640,30 @@ impl ReceivablesRepositoryAdapter {
         Ok(PageResponse::new(content, total, size, page))
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn find_payment_history(
         &self,
         search: Option<String>,
+        kind: Option<String>,
+        customer_ids: Option<String>,
+        date_from: Option<String>,
+        date_to: Option<String>,
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(None, None, None, search, page, size).await
+        self.find_payments(
+            None,
+            None,
+            None,
+            search,
+            kind.as_deref(),
+            customer_ids.as_deref(),
+            date_from.as_deref(),
+            date_to.as_deref(),
+            page,
+            size,
+        )
+        .await
     }
 
     pub async fn find_customer_payment_history(
@@ -656,7 +673,7 @@ impl ReceivablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(Some(customer_id), invoice_id, None, None, page, size)
+        self.find_payments(Some(customer_id), invoice_id, None, None, None, None, None, None, page, size)
             .await
     }
 
@@ -666,16 +683,32 @@ impl ReceivablesRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
-        self.find_payments(None, None, Some("PENDING"), search, page, size)
-            .await
+        self.find_payments(
+            None,
+            None,
+            Some("PENDING"),
+            search,
+            None,
+            None,
+            None,
+            None,
+            page,
+            size,
+        )
+        .await
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn find_payments(
         &self,
         customer_id: Option<Uuid>,
         invoice_id: Option<Uuid>,
         status: Option<&str>,
         search: Option<String>,
+        kind: Option<&str>,
+        customer_ids: Option<&str>,
+        date_from: Option<&str>,
+        date_to: Option<&str>,
         page: i64,
         size: i64,
     ) -> FinanceResult<PageResponse<PendingPaymentResponse>> {
@@ -685,6 +718,23 @@ impl ReceivablesRepositoryAdapter {
             .filter(|value| !value.is_empty())
             .map(|value| format!("%{value}%"));
         let status_value = status.map(|value| value.to_owned());
+        let is_advance: Option<bool> = kind.and_then(|value| match value.trim().to_uppercase().as_str() {
+            "ADVANCE" => Some(true),
+            "PAYMENT" | "REGULAR" | "NORMAL" => Some(false),
+            _ => None,
+        });
+        let customer_ids = customer_ids
+            .map(|value| {
+                value
+                    .split(',')
+                    .filter_map(|part| Uuid::parse_str(part.trim()).ok())
+                    .map(|id| id.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .filter(|value| !value.is_empty());
+        let date_from = safe_date_filter(date_from);
+        let date_to = safe_date_filter(date_to);
         let search_order = if pattern.is_some() {
             "CASE WHEN p.payment_number ILIKE substring($3::text from 2) OR c.legal_name ILIKE substring($3::text from 2) THEN 0 ELSE 1 END, "
         } else {
@@ -698,14 +748,19 @@ impl ReceivablesRepositoryAdapter {
                 SELECT 1 FROM payment_targets pt3
                 WHERE pt3.payment_id = p.id AND pt3.invoice_id = $2
             ))
-            AND ($3::text IS NULL OR p.payment_number ILIKE $3 OR c.legal_name ILIKE $3 OR EXISTS (
-                SELECT 1 FROM invoices i WHERE i.invoice_number ILIKE $3 AND (
-                    i.id = p.target_invoice_id
-                    OR EXISTS (SELECT 1 FROM payment_allocations pa4 WHERE pa4.payment_id = p.id AND pa4.invoice_id = i.id)
-                    OR EXISTS (SELECT 1 FROM payment_targets pt4 WHERE pt4.payment_id = p.id AND pt4.invoice_id = i.id)
+            AND ($3::text IS NULL OR p.payment_number ILIKE $3 OR c.legal_name ILIKE $3 OR p.id IN (
+                SELECT p2.id FROM payments p2
+                JOIN invoices i ON i.invoice_number ILIKE $3 AND (
+                    i.id = p2.target_invoice_id
+                    OR EXISTS (SELECT 1 FROM payment_allocations pa4 WHERE pa4.payment_id = p2.id AND pa4.invoice_id = i.id)
+                    OR EXISTS (SELECT 1 FROM payment_targets pt4 WHERE pt4.payment_id = p2.id AND pt4.invoice_id = i.id)
                 )
             ))
-            AND ($4::text IS NULL OR p.status = $4)";
+            AND ($4::text IS NULL OR p.status = $4)
+            AND ($5::boolean IS NULL OR p.is_advance = $5)
+            AND ($6::text IS NULL OR p.customer_id = ANY(string_to_array($6::text, ',')::uuid[]))
+            AND ($7::text IS NULL OR p.payment_date >= $7::date)
+            AND ($8::text IS NULL OR p.payment_date <= $8::date)";
         let connection = db::default_connection()?;
         let count_sql = format!(
             "SELECT COUNT(*) FROM payments p
@@ -717,6 +772,10 @@ impl ReceivablesRepositoryAdapter {
             .bind(invoice_id)
             .bind(pattern.clone())
             .bind(status_value.clone())
+            .bind(is_advance)
+            .bind(customer_ids.clone())
+            .bind(date_from.clone())
+            .bind(date_to.clone())
             .scalar::<i64>()
             .await?
             .unwrap_or(0);
@@ -726,14 +785,14 @@ impl ReceivablesRepositoryAdapter {
                 p.reference_number, p.notes, p.created_by_name, p.voucher_path,
                 to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
                 to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
-                inv.invoice_number, inv.invoice_count
+                inv_i.invoice_number, inv.invoice_count
              FROM payments p
              JOIN customers c ON c.id = p.customer_id
              LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
              LEFT JOIN LATERAL (
                 SELECT COUNT(DISTINCT x.invoice_id)::bigint AS invoice_count,
                     CASE WHEN COUNT(DISTINCT x.invoice_id) = 1
-                        THEN MIN(i.invoice_number) ELSE NULL END AS invoice_number
+                        THEN MIN(x.invoice_id::text)::uuid ELSE NULL END AS single_invoice_id
                 FROM (
                     SELECT pt.invoice_id FROM payment_targets pt WHERE pt.payment_id = p.id
                     UNION ALL
@@ -743,9 +802,9 @@ impl ReceivablesRepositoryAdapter {
                         AND NOT EXISTS (SELECT 1 FROM payment_targets pt2 WHERE pt2.payment_id = p.id)
                         AND NOT EXISTS (SELECT 1 FROM payment_allocations pa2 WHERE pa2.payment_id = p.id)
                 ) x
-                LEFT JOIN invoices i ON i.id = x.invoice_id
              ) inv ON true
-             {where_sql} ORDER BY {search_order}p.created_at DESC LIMIT $5 OFFSET $6"
+             LEFT JOIN invoices inv_i ON inv.single_invoice_id = inv_i.id
+             {where_sql} ORDER BY {search_order}p.created_at DESC LIMIT $9 OFFSET $10"
         );
         #[derive(Debug, db::FromRow)]
         struct Row {
@@ -775,6 +834,10 @@ impl ReceivablesRepositoryAdapter {
             .bind(invoice_id)
             .bind(pattern)
             .bind(status_value)
+            .bind(is_advance)
+            .bind(customer_ids)
+            .bind(date_from)
+            .bind(date_to)
             .bind(size)
             .bind(offset)
             .select_as()
