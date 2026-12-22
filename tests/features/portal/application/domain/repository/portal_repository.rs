@@ -746,6 +746,7 @@ pub fn sample_payment(id: Uuid, customer_id: Uuid, status: &str, amount: Decimal
         verified_at: None,
         target_invoice_id: None,
         target_order_id: None,
+        is_advance: false,
         voucher_path: None,
     }
 }

@@ -38,6 +38,7 @@ pub struct CreatePaymentInput {
     pub voucher_path: Option<String>,
     pub splits: Vec<CreatePaymentSplitInput>,
     pub allow_no_target: bool,
+    pub is_advance: bool,
 }
 
 fn validate_targets(targets: &[CreatePaymentTarget]) -> Result<Decimal, PortalError> {
@@ -316,6 +317,7 @@ pub async fn create_payment<R: PortalRepository>(
         verified_at: None,
         target_invoice_id: input.target_invoice_id,
         target_order_id: input.target_order_id,
+        is_advance: input.is_advance,
         voucher_path: input.voucher_path,
     };
     let saved = repository.insert_payment(&payment).await?;

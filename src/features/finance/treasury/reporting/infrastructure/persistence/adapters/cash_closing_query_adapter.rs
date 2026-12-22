@@ -50,6 +50,7 @@ struct AdvanceRow {
     created_date: String,
     payment_method_id: Option<Uuid>,
     method_name: String,
+    payment_id: Option<Uuid>,
 }
 
 #[derive(Debug, db::FromRow, Clone)]
@@ -140,7 +141,8 @@ impl CashClosingQueryAdapter {
                     COALESCE(c.legal_name, '') AS customer_name,
                     to_char(bt.created_at, 'YYYY-MM-DD') AS created_date,
                     p.payment_method_id,
-                    COALESCE(pm.name, '') AS method_name
+                    COALESCE(pm.name, '') AS method_name,
+                    p.id AS payment_id
              FROM balance_transactions bt
              LEFT JOIN customers c ON c.id = bt.customer_id
              LEFT JOIN payments p ON p.payment_number = bt.number AND p.customer_id = bt.customer_id
@@ -265,12 +267,31 @@ impl CashClosingQueryAdapter {
         let mut collections_credit_note_total = 0.0f64;
         for advance in &advances {
             let mut method_amounts = vec![0.0; columns.len()];
-            let method_index_for_advance = advance
-                .payment_method_id
-                .and_then(|id| method_index.get(id.to_string().as_str()).copied())
-                .or(cash_index);
-            if let Some(index) = method_index_for_advance {
-                method_amounts[index] += advance.amount;
+            let advance_splits = advance
+                .payment_id
+                .and_then(|id| splits_by_payment.get(&id))
+                .filter(|items| !items.is_empty());
+            if let Some(advance_splits) = advance_splits {
+                for split in advance_splits {
+                    if split.source == "CUSTOMER_BALANCE" {
+                        continue;
+                    }
+                    let key = split
+                        .payment_method_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "__OTHER__".to_owned());
+                    if let Some(index) = method_index.get(key.as_str()) {
+                        method_amounts[*index] += split.amount;
+                    }
+                }
+            } else {
+                let method_index_for_advance = advance
+                    .payment_method_id
+                    .and_then(|id| method_index.get(id.to_string().as_str()).copied())
+                    .or(cash_index);
+                if let Some(index) = method_index_for_advance {
+                    method_amounts[index] += advance.amount;
+                }
             }
             receivable_rows.push(CashClosingRow {
                 date: advance.created_date.clone(),

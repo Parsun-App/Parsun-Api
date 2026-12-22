@@ -141,10 +141,15 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
                 voucher_path: uploads.legacy_voucher.clone(),
                 splits,
                 allow_no_target: is_advance,
+                is_advance,
             },
         )
         .await?;
-        let (kind, title, message) = NotificationService::payment_pending();
+        let (kind, title, message) = if is_advance {
+            NotificationService::advance_pending()
+        } else {
+            NotificationService::payment_pending()
+        };
         let detail = format!("{message}: {customer_name}");
         NotificationService::notify_admins(kind, title, &detail, "PAYMENT", payment.id).await?;
         let stored_splits = self.repository.find_payment_splits(payment.id).await?;

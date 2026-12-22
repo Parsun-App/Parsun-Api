@@ -48,6 +48,7 @@ impl PaymentResponseMapper {
             verified_by_name: payment.verified_by_name.clone(),
             verified_at: payment.verified_at.clone(),
             target_invoice_id: payment.target_invoice_id,
+            is_advance: payment.is_advance,
             voucher_url: payment.voucher_url(),
             payment_splits: Self::split_responses(splits),
         }
@@ -72,6 +73,7 @@ impl PaymentResponseMapper {
             applied_amount: money(&payment.applied_amount),
             created_at: Some(payment.created_at.clone()),
             target_invoice_id: payment.target_invoice_id,
+            is_advance: payment.is_advance,
             voucher_url: payment.voucher_url(),
             payment_splits: Self::split_responses(splits),
         }

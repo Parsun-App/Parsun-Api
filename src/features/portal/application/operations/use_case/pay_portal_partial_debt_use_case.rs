@@ -116,6 +116,7 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
                 voucher_path: uploads.legacy_voucher.clone(),
                 splits,
                 allow_no_target: false,
+                is_advance: false,
             },
             &targets,
         )

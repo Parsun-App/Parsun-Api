@@ -27,5 +27,6 @@ pub struct PaymentRow {
     pub verified_at: Option<String>,
     pub target_invoice_id: Option<Uuid>,
     pub target_order_id: Option<Uuid>,
+    pub is_advance: bool,
     pub voucher_path: Option<String>,
 }
