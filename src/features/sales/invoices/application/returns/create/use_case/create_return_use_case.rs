@@ -1,7 +1,9 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::invoices::application::returns::create::request::create_return_request::CreateReturnRequest;
+use crate::features::sales::shared::stock_allocations::return_allocations;
 use crate::features::sales::invoices::application::returns::dto::response::return_response::ReturnResponse;
 use crate::features::sales::invoices::application::returns::mappers::return_mapper::ReturnMapper;
 use crate::features::sales::invoices::domain::{
@@ -143,6 +145,16 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
             lines,
         )?;
         let saved = self.repository.save(&returned).await?;
+        let allocations = return_allocations(&saved);
+        SalesStockService::restore(
+            &allocations,
+            "RETURN_ENTRY",
+            "RETURN",
+            saved.id(),
+            saved.return_number(),
+            &format!("Devolución {}", saved.return_number()),
+        )
+        .await?;
 
         for line in saved.lines() {
             let invoice_line_id = line.invoice_line_id();

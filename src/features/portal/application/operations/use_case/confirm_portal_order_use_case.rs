@@ -1,11 +1,12 @@
 use uuid::Uuid;
 
 use super::get_portal_order_use_case::GetPortalOrderUseCase;
+use super::line_support::{portal_order_allocations, zero};
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::operations::use_case::line_support::zero;
 use crate::features::portal::application::operations::use_case::order_credit_support::build_order_detail;
 
 pub struct ConfirmPortalOrderUseCase<R: PortalRepository> {
@@ -43,6 +44,15 @@ impl<R: PortalRepository> ConfirmPortalOrderUseCase<R> {
                 )));
             }
         }
+        let allocations = portal_order_allocations(&order);
+        SalesStockService::consume(
+            &allocations,
+            "ORDER",
+            order.id,
+            &order.order_number,
+            "Pedido confirmado",
+        )
+        .await?;
         self.repository.confirm_order(id).await?;
         let persisted = self
             .repository

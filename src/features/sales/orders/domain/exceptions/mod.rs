@@ -17,3 +17,15 @@ impl From<laravel::Error> for OrderError {
         Self::Infrastructure(value.to_string())
     }
 }
+
+impl From<crate::features::inventory::warehouses::stock::application::exceptions::StockError> for OrderError {
+    fn from(value: crate::features::inventory::warehouses::stock::application::exceptions::StockError) -> Self {
+        use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
+        match value {
+            StockError::InsufficientStock { .. }
+            | StockError::ProductNotInWarehouse { .. }
+            | StockError::Validation(_) => Self::InvalidState(value.to_string()),
+            _ => Self::Infrastructure(value.to_string()),
+        }
+    }
+}

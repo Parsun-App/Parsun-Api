@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
-use super::line_support::{build_order_lines, current_year, validate_notes};
+use super::line_support::{build_order_lines, current_year, portal_order_allocations, validate_notes};
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::entity::Order;
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
@@ -63,7 +64,12 @@ impl<R: PortalRepository> CreatePortalOrderUseCase<R> {
             line_count: lines.len() as i64,
             lines,
         };
-        self.repository.insert_order(&order).await?;
+        let allocations = portal_order_allocations(&order);
+        SalesStockService::reserve(&allocations).await?;
+        if let Err(error) = self.repository.insert_order(&order).await {
+            let _ = SalesStockService::release(&allocations).await;
+            return Err(error);
+        }
         let (kind, title, message) = NotificationService::order_created();
         NotificationService::notify_admins(kind, title, message, "ORDER", order.id).await?;
         let persisted = self

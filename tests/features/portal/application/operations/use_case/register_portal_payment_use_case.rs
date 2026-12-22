@@ -21,6 +21,7 @@ async fn validates_required_fields() {
                 payment_date: None,
                 reference_number: None,
                 notes: None,
+                payment_splits: None,
             },
         )
         .await
@@ -37,6 +38,7 @@ async fn validates_required_fields() {
                 payment_date: Some("2026-12-16".into()),
                 reference_number: Some("REF".into()),
                 notes: None,
+                payment_splits: None,
             },
         )
         .await

@@ -45,6 +45,32 @@ impl ApprovePaymentUseCase {
         } else {
             None
         };
+        if targets.is_empty() && payment.target_invoice_id.is_none() && order_id.is_none() {
+            use crate::features::partners::customers::balance::application::advance::use_case::create_customer_advance_use_case::CreateCustomerAdvanceUseCase;
+            use crate::features::partners::customers::balance::infrastructure::persistence::adapters::customer_balance_repository_adapter::CustomerBalanceRepositoryAdapter;
+            CreateCustomerAdvanceUseCase::new(CustomerBalanceRepositoryAdapter::new())
+                .execute(
+                    payment.customer_id,
+                    payment.amount.clone(),
+                    payment.payment_method_id,
+                    Some(payment.payment_number.clone()),
+                    user_id,
+                )
+                .await
+                .map_err(|error| FinanceError::Infrastructure(error.to_string()))?;
+            let amount = payment.amount.clone();
+            payment.apply(amount, now)?;
+            let saved = repository.save(&payment).await?;
+            NotificationService::notify_customer(
+                saved.customer_id,
+                "PAYMENT_APPROVED",
+                "PAYMENT",
+                saved.id,
+                Vec::new(),
+            )
+            .await?;
+            return Ok(PaymentMapper::to_response(&saved));
+        }
         if targets.is_empty() && payment.target_invoice_id.is_none() && order_id.is_some() {
             if payment.balance_amount > Decimal::from(0) {
                 repository

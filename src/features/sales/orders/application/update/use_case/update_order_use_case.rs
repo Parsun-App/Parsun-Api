@@ -1,7 +1,9 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::orders::application::dto::response::order_detail_response::OrderDetailResponse;
+use crate::features::sales::shared::stock_allocations::order_allocations;
 use crate::features::sales::orders::application::mappers::order_mapper::OrderMapper;
 use crate::features::sales::orders::application::update::request::update_order_request::UpdateOrderRequest;
 use crate::features::sales::orders::domain::{
@@ -95,8 +97,17 @@ impl<R: OrderRepository> UpdateOrderUseCase<R> {
             ));
         }
 
+        let previous_allocations = order_allocations(&order);
         order.update(request.notes, lines)?;
-        let saved = self.repository.save(&order).await?;
+        let next_allocations = order_allocations(&order);
+        SalesStockService::replace_reservation(&previous_allocations, &next_allocations).await?;
+        let saved = match self.repository.save(&order).await {
+            Ok(saved) => saved,
+            Err(error) => {
+                let _ = SalesStockService::replace_reservation(&next_allocations, &previous_allocations).await;
+                return Err(error);
+            }
+        };
         Ok(OrderMapper::to_detail_response(&saved, 0.0, 0.0))
     }
 }

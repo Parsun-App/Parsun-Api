@@ -105,6 +105,7 @@ impl<R: PortalRepository> PayPortalOrderUseCase<R> {
                 target_order_id: Some(order_id),
                 voucher_path: uploads.legacy_voucher.clone(),
                 splits,
+                allow_no_target: false,
             },
         )
         .await?;

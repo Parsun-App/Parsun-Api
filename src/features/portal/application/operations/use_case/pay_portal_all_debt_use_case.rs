@@ -108,6 +108,7 @@ impl<R: PortalRepository> PayPortalAllDebtUseCase<R> {
                 target_order_id: None,
                 voucher_path: uploads.legacy_voucher.clone(),
                 splits,
+                allow_no_target: false,
             },
             &targets,
         )

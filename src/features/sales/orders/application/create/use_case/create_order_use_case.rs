@@ -1,9 +1,11 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::orders::application::create::request::create_order_request::CreateOrderRequest;
 use crate::features::sales::orders::application::dto::response::order_detail_response::OrderDetailResponse;
 use crate::features::sales::orders::application::mappers::order_mapper::OrderMapper;
+use crate::features::sales::shared::stock_allocations::order_allocations;
 use crate::features::sales::orders::domain::{
     entity::{order::Order, order_line::OrderLine, order_line_allocation::OrderLineAllocation},
     exceptions::OrderError,
@@ -136,7 +138,15 @@ impl<R: OrderRepository> CreateOrderUseCase<R> {
             request.notes,
             lines,
         )?;
-        let saved = self.repository.save(&order).await?;
+        let allocations = order_allocations(&order);
+        SalesStockService::reserve(&allocations).await?;
+        let saved = match self.repository.save(&order).await {
+            Ok(saved) => saved,
+            Err(error) => {
+                let _ = SalesStockService::release(&allocations).await;
+                return Err(error);
+            }
+        };
         Ok(OrderMapper::to_detail_response(&saved, 0.0, 0.0))
     }
 }

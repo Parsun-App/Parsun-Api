@@ -47,6 +47,7 @@ pub fn protected_routes(route: &mut Router) {
     route.get("/portal/payments/summary", payments::get_summary);
     route.get("/portal/payments/pending-check", payments::pending_check);
     route.post("/portal/payments/register", payments::register_payment);
+    route.post("/portal/payments/advance", payments::register_advance_payment);
     route.get("/portal/payments/{id}", payments::get_payment);
     route.post("/portal/invoices/{id}/pay", payments::pay_invoice);
     route.post("/portal/debt/pay", payments::pay_all_debt);

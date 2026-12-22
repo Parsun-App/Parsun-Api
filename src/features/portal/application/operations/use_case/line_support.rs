@@ -3,7 +3,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::domain::entity::{OrderLine, QuoteLine};
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::StockAllocation;
+use crate::features::portal::application::domain::entity::{Order, OrderLine, Quote, QuoteLine};
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
@@ -49,6 +50,34 @@ pub fn validate_notes(notes: Option<&str>) -> Result<(), PortalError> {
         }
     }
     Ok(())
+}
+
+pub fn portal_order_allocations(order: &Order) -> Vec<StockAllocation> {
+    order
+        .lines
+        .iter()
+        .flat_map(|line| {
+            line.allocations.iter().map(|allocation| StockAllocation {
+                warehouse_id: allocation.warehouse_id,
+                product_id: line.product_id,
+                quantity: allocation.allocated.to_f64().unwrap_or(0.0),
+            })
+        })
+        .collect()
+}
+
+pub fn portal_quote_allocations(quote: &Quote) -> Vec<StockAllocation> {
+    quote
+        .lines
+        .iter()
+        .flat_map(|line| {
+            line.allocations.iter().map(|allocation| StockAllocation {
+                warehouse_id: allocation.warehouse_id,
+                product_id: line.product_id,
+                quantity: allocation.allocated_quantity.to_f64().unwrap_or(0.0),
+            })
+        })
+        .collect()
 }
 
 pub async fn build_order_lines<R: PortalRepository>(

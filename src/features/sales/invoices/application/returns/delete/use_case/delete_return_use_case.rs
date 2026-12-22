@@ -1,9 +1,11 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::invoices::domain::{
     exceptions::ReturnError, repository::return_repository::ReturnRepository, services::invoice_operation_policy,
 };
+use crate::features::sales::shared::stock_allocations::return_allocations;
 
 pub struct DeleteReturnUseCase<R: ReturnRepository> {
     repository: R,
@@ -37,6 +39,7 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
             )));
         }
         let total = returned.total();
+        let allocations = return_allocations(&returned);
         for line in returned.lines() {
             let invoice_line_id = line.invoice_line_id();
             let quantity = line.quantity();
@@ -82,6 +85,15 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
              WHERE id = {invoice_id}"
         )
         .update()
+        .await?;
+        SalesStockService::deduct(
+            &allocations,
+            "EXIT",
+            "RETURN",
+            returned.id(),
+            returned.return_number(),
+            &format!("Devolución eliminada {}", returned.return_number()),
+        )
         .await?;
         self.repository.delete(id).await
     }

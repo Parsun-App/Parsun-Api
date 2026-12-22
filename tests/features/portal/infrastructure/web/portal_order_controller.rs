@@ -1,8 +1,58 @@
+use laravel::db;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
 use crate::infrastructure::web::{create_customer, create_warehouse, login_customer, portal_fixture};
 use crate::support::auth::{admin_id, admin_token};
+
+#[derive(Debug, db::FromRow)]
+struct StockRow {
+    quantity: f64,
+    reserved: f64,
+}
+
+#[derive(Debug, db::FromRow)]
+struct MovementRow {
+    movement_type: String,
+    quantity: f64,
+}
+
+async fn reset_stock(warehouse_id: Uuid, product_id: Uuid, quantity: f64) {
+    let quantity_text = format!("{quantity:.4}");
+    db::query!(
+        "UPDATE warehouse_stock
+         SET quantity = {quantity_text}::text::numeric, reserved = 0
+         WHERE warehouse_id = {warehouse_id} AND product_id = {product_id}"
+    )
+    .update()
+    .await
+    .expect("reset stock");
+}
+
+async fn stock(warehouse_id: Uuid, product_id: Uuid) -> (f64, f64) {
+    let row: StockRow = db::query!(
+        "SELECT quantity::double precision AS quantity, reserved::double precision AS reserved
+         FROM warehouse_stock
+         WHERE warehouse_id = {warehouse_id} AND product_id = {product_id}"
+    )
+    .select_one_as()
+    .await
+    .expect("read stock")
+    .expect("stock row");
+    (row.quantity, row.reserved)
+}
+
+async fn movements(reference_id: Uuid) -> Vec<MovementRow> {
+    db::query!(
+        "SELECT movement_type, quantity::double precision AS quantity
+         FROM stock_movements
+         WHERE reference_id = {reference_id}
+         ORDER BY created_at ASC, id ASC"
+    )
+    .select_as()
+    .await
+    .expect("movements")
+}
 
 #[laravel::test]
 async fn order_endpoints_require_portal_customer(app: Application) {
@@ -169,6 +219,64 @@ async fn forbids_operating_another_customers_order(app: Application) {
         .json(json!({ "reason": "Not mine" }))
         .await
         .assert_forbidden();
+}
+
+#[laravel::test]
+async fn portal_order_assigns_reserves_consumes_and_restores_stock(app: Application) {
+    let fixture = portal_fixture(&app, "OrderStock").await;
+    reset_stock(fixture.warehouse, fixture.product, 20.0).await;
+
+    let created = app
+        .post("/api/portal/orders")
+        .token(fixture.token.clone())
+        .json(json!({
+            "lines": [{ "productId": fixture.product, "quantity": 2.0, "unitPrice": 25.0 }]
+        }))
+        .await;
+    created.assert_created();
+    let order_id = created.json()["id"].as_str().unwrap().to_owned();
+    let order_uuid = Uuid::parse_str(&order_id).expect("order uuid");
+
+    app.put(&format!("/api/orders/{order_id}"))
+        .token(admin_token())
+        .json(json!({
+            "notes": "Stock assigned",
+            "lines": [{
+                "productId": fixture.product,
+                "quantity": 2.0,
+                "unitPrice": 25.0,
+                "warehouseAllocations": [{ "warehouseId": fixture.warehouse, "allocated": 2.0 }]
+            }]
+        }))
+        .await
+        .assert_ok();
+    assert_eq!(stock(fixture.warehouse, fixture.product).await, (20.0, 2.0));
+
+    app.patch(&format!("/api/portal/orders/{order_id}/confirm"))
+        .token(fixture.token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("status", "CONFIRMED");
+    assert_eq!(stock(fixture.warehouse, fixture.product).await, (18.0, 0.0));
+    let sale_movements = movements(order_uuid).await;
+    assert_eq!(sale_movements.len(), 1);
+    assert_eq!(sale_movements[0].movement_type, "SALE_EXIT");
+    assert_eq!(sale_movements[0].quantity, 2.0);
+
+    app.patch(&format!("/api/portal/orders/{order_id}/cancel"))
+        .token(fixture.token.clone())
+        .json(json!({ "reason": "Customer cancelled" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "CANCELLED");
+    assert_eq!(stock(fixture.warehouse, fixture.product).await, (20.0, 0.0));
+    let final_movements = movements(order_uuid).await;
+    assert_eq!(final_movements.len(), 2);
+    let cancel = final_movements
+        .iter()
+        .find(|movement| movement.movement_type == "CANCEL_ENTRY")
+        .expect("cancel movement");
+    assert_eq!(cancel.quantity, 2.0);
 }
 
 #[laravel::test]

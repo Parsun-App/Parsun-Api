@@ -1,11 +1,13 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::platform::auth::authentication::application::services::auth_service;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::convert_to_invoice::request::convert_quote_to_invoice_request::ConvertQuoteToInvoiceRequest;
 use crate::features::sales::quotes::application::convert_to_invoice::response::quote_converted_to_invoice_response::QuoteConvertedToInvoiceResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
+use crate::features::sales::shared::stock_allocations::quote_allocations;
 
 pub struct ConvertQuoteToInvoiceUseCase<R: QuoteRepository> {
     repository: R,
@@ -159,9 +161,18 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         .insert()
         .await?;
 
+        let allocations = quote_allocations(&quote);
         let quote_number = quote.quote_number().to_owned();
         quote.mark_converted_to_invoice(invoice_id, invoice_number.clone())?;
         self.repository.save(&quote).await?;
+        SalesStockService::consume(
+            &allocations,
+            "INVOICE",
+            invoice_id,
+            &invoice_number,
+            "Factura confirmada",
+        )
+        .await?;
         NotificationService::notify_customer(
             customer_id,
             "QUOTE_CONVERTED_TO_INVOICE",

@@ -1,9 +1,11 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::quotes::application::convert_to_order::response::quote_converted_to_order_response::QuoteConvertedToOrderResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
+use crate::features::sales::shared::stock_allocations::quote_allocations;
 
 pub struct ConvertQuoteToOrderUseCase<R: QuoteRepository> {
     repository: R,
@@ -56,6 +58,8 @@ impl<R: QuoteRepository> ConvertQuoteToOrderUseCase<R> {
         .insert_returning_as()
         .await?;
         let order_number = format!("ORD-{year}-{:05}", next.unwrap_or(1));
+        let allocations = quote_allocations(&quote);
+        SalesStockService::reserve(&allocations).await?;
         let order_id = Uuid::new_v4();
         let customer_id = quote.customer_id();
         let customer_name = quote.customer_name().to_owned();

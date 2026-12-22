@@ -8,7 +8,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::support::auth::{admin_id, admin_token};
-use crate::support::fixtures::{create_category, unique_name};
+use crate::support::fixtures::{create_category, seed_stock_for_all_warehouses, unique_name};
 
 pub(crate) fn admin_jwt() -> app::shared::infrastructure::security::JwtUser {
     app::shared::infrastructure::security::JwtUser {
@@ -112,6 +112,7 @@ pub(crate) async fn create_sales_fixture(app: &Application) -> SalesFixture {
     let warehouse_id = create_warehouse(app).await;
     let (customer_id, customer_name, customer_rif) = create_customer(app, warehouse_id).await;
     let (product_id, product_name, product_code) = create_product(app, category_id).await;
+    seed_stock_for_all_warehouses(product_id, 1000.0).await;
     SalesFixture {
         customer_id,
         customer_name,
