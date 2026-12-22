@@ -12,7 +12,10 @@ pub mod list_portal_quotes_query;
 pub mod logout_request;
 pub mod pay_portal_debt_request;
 pub mod pay_portal_invoice_request;
+pub mod pay_portal_order_request;
 pub mod pay_portal_partial_debt_request;
+pub mod portal_catalog_query;
+pub mod payment_split_request;
 pub mod portal_login_request;
 pub mod portal_payment_upload_requests;
 pub mod refresh_token_request;
@@ -35,10 +38,14 @@ pub use list_portal_quotes_query::ListPortalQuotesQuery;
 pub use logout_request::LogoutRequest;
 pub use pay_portal_debt_request::PayPortalDebtRequest;
 pub use pay_portal_invoice_request::PayPortalInvoiceRequest;
+pub use pay_portal_order_request::PayPortalOrderRequest;
 pub use pay_portal_partial_debt_request::PayPortalPartialDebtRequest;
+pub use payment_split_request::PaymentSplitRequest;
+pub use portal_catalog_query::PortalCatalogQuery;
 pub use portal_login_request::PortalLoginRequest;
 pub use portal_payment_upload_requests::{
-    PayPortalDebtUpload, PayPortalInvoiceUpload, PayPortalPartialDebtUpload, RegisterPortalPaymentUpload,
+    PayPortalDebtUpload, PayPortalInvoiceUpload, PayPortalOrderUpload, PayPortalPartialDebtUpload,
+    RegisterPortalPaymentUpload,
 };
 pub use refresh_token_request::RefreshTokenRequest;
 pub use register_portal_payment_request::RegisterPortalPaymentRequest;

@@ -22,6 +22,7 @@ async fn validates_amount_and_outstanding_bounds() {
                 amount: None,
                 use_balance: None,
                 balance_amount: None,
+                payment_splits: None,
             },
         )
         .await
@@ -46,6 +47,7 @@ async fn validates_amount_and_outstanding_bounds() {
                 amount: Some(Decimal::from(80)),
                 use_balance: None,
                 balance_amount: None,
+                payment_splits: None,
             },
         )
         .await

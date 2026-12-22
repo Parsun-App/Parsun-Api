@@ -4,6 +4,16 @@ use crate::features::portal::application::dto::response::{
 };
 use crate::features::portal::application::mappers::money;
 
+#[derive(Debug, Clone, Default)]
+pub struct OrderCreditInfo {
+    pub credit_limit: f64,
+    pub available_credit: f64,
+    pub balance_in_favor: f64,
+    pub current_debt: f64,
+    pub pending_orders_amount: f64,
+    pub attached_payment_amount: f64,
+}
+
 pub struct OrderResponseMapper;
 
 impl OrderResponseMapper {
@@ -22,11 +32,7 @@ impl OrderResponseMapper {
         }
     }
 
-    pub fn to_detail_response(
-        order: &Order,
-        credit_limit: Option<f64>,
-        available_credit: Option<f64>,
-    ) -> OrderDetailResponse {
+    pub fn to_detail_response(order: &Order, credit: Option<&OrderCreditInfo>) -> OrderDetailResponse {
         let lines = order
             .lines
             .iter()
@@ -74,8 +80,12 @@ impl OrderResponseMapper {
             created_at: Some(order.created_at.clone()),
             updated_at: Some(order.updated_at.clone()),
             lines,
-            credit_limit,
-            available_credit,
+            credit_limit: credit.map(|value| value.credit_limit),
+            available_credit: credit.map(|value| value.available_credit),
+            balance_in_favor: credit.map(|value| value.balance_in_favor),
+            current_debt: credit.map(|value| value.current_debt),
+            pending_orders_amount: credit.map(|value| value.pending_orders_amount),
+            attached_payment_amount: credit.map(|value| value.attached_payment_amount),
         }
     }
 }

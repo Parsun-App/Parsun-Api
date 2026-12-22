@@ -7,7 +7,7 @@ use crate::features::portal::application::domain::services::notification_service
 use crate::features::portal::application::dto::request::CreatePortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
+use crate::features::portal::application::operations::use_case::order_credit_support::build_order_detail;
 
 pub struct CreatePortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -71,6 +71,6 @@ impl<R: PortalRepository> CreatePortalOrderUseCase<R> {
             .find_order_by_id(order.id)
             .await?
             .ok_or_else(|| PortalError::NotFound(format!("Order not found with id: {}", order.id)))?;
-        Ok(OrderResponseMapper::to_detail_response(&persisted, None, None))
+        build_order_detail(&self.repository, &persisted).await
     }
 }

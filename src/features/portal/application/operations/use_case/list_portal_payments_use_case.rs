@@ -56,7 +56,11 @@ impl<R: PortalRepository> ListPortalPaymentsUseCase<R> {
                 size,
             )
             .await?;
-        let content = payments.iter().map(PaymentResponseMapper::to_list_response).collect();
+        let mut content = Vec::with_capacity(payments.len());
+        for payment in &payments {
+            let splits = self.repository.find_payment_splits(payment.id).await?;
+            content.push(PaymentResponseMapper::to_list_response_with_splits(payment, &splits));
+        }
         Ok(PageResponse::new(content, total, size, page))
     }
 

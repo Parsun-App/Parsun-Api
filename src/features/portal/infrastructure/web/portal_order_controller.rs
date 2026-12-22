@@ -1,17 +1,20 @@
 use laravel::auth::Authenticated;
-use laravel::http::{Created, Json};
+use laravel::http::{Created, Json, Request};
 use laravel::prelude::*;
 
+use crate::features::portal::application::domain::repository::CustomerRepository;
 use crate::features::portal::application::dto::request::{
     CancelPortalOrderRequest, CreatePortalOrderRequest, ListPortalOrdersQuery, PortalDocumentSummaryQuery,
     UpdatePortalOrderRequest,
 };
 use crate::features::portal::application::dto::response::{
-    OrderDetailResponse, OrderListResponse, PortalOrderSummaryResponse,
+    OrderDetailResponse, OrderListResponse, PortalCreditStatusResponse, PortalOrderSummaryResponse,
 };
+use crate::features::portal::application::mappers::money;
+use crate::features::portal::application::dto::response::PaymentResponse;
 use crate::features::portal::application::operations::use_case::{
     CancelPortalOrderUseCase, ConfirmPortalOrderUseCase, CreatePortalOrderUseCase, GetPortalOrderUseCase,
-    ListPortalOrdersUseCase, UpdatePortalOrderUseCase,
+    ListPortalOrdersUseCase, PayPortalOrderUseCase, UpdatePortalOrderUseCase,
 };
 use crate::features::portal::infrastructure::web::{customer_id, parse_id, repository, to_http};
 use crate::shared::dto::PageResponse;
@@ -35,6 +38,20 @@ pub async fn get_summary(
     let use_case = ListPortalOrdersUseCase::new(repository());
     let response = use_case.get_summary(id, query).await.map_err(to_http)?;
     Ok(Json(response))
+}
+
+pub async fn get_credit(
+    Authenticated(user): Authenticated<JwtUser>,
+) -> laravel::Result<Json<PortalCreditStatusResponse>> {
+    let id = customer_id(&user)?;
+    let status = repository().customer_credit_status(id).await.map_err(to_http)?;
+    Ok(Json(PortalCreditStatusResponse {
+        credit_limit: money(&status.credit_limit),
+        balance_in_favor: money(&status.balance_in_favor),
+        current_debt: money(&status.current_debt),
+        pending_orders_amount: money(&status.pending_orders_amount),
+        available_credit: money(&status.available_credit),
+    }))
 }
 
 pub async fn get_order(
@@ -92,4 +109,18 @@ pub async fn cancel_order(
     let use_case = CancelPortalOrderUseCase::new(repository());
     let response = use_case.execute(customer, order_id, request).await.map_err(to_http)?;
     Ok(Json(response))
+}
+
+pub async fn pay_order(
+    Authenticated(user): Authenticated<JwtUser>,
+    Params(id): Params<String>,
+    request: Request,
+) -> laravel::Result<Created<PaymentResponse>> {
+    let customer = customer_id(&user)?;
+    let order_id = parse_id(id)?;
+    let response = PayPortalOrderUseCase::new(repository())
+        .execute_request(customer, order_id, &request)
+        .await
+        .map_err(to_http)?;
+    Ok(Created(response))
 }

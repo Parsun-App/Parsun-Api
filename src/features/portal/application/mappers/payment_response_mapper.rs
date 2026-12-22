@@ -1,11 +1,31 @@
-use crate::features::portal::application::domain::entity::Payment;
+use crate::features::portal::application::domain::entity::{Payment, PaymentSplit};
+use crate::features::portal::application::dto::response::PaymentSplitResponse;
 use crate::features::portal::application::dto::response::{PaymentListResponse, PaymentResponse};
 use crate::features::portal::application::mappers::money;
 
 pub struct PaymentResponseMapper;
 
 impl PaymentResponseMapper {
+    fn split_responses(splits: &[PaymentSplit]) -> Vec<PaymentSplitResponse> {
+        splits
+            .iter()
+            .map(|split| PaymentSplitResponse {
+                id: split.id,
+                payment_method_id: split.payment_method_id,
+                payment_method_name: split.payment_method_name.clone(),
+                source: split.source.clone(),
+                amount: money(&split.amount),
+                reference_number: split.reference_number.clone(),
+                voucher_url: split.voucher_url(),
+            })
+            .collect()
+    }
+
     pub fn to_response(payment: &Payment) -> PaymentResponse {
+        Self::to_response_with_splits(payment, &[])
+    }
+
+    pub fn to_response_with_splits(payment: &Payment, splits: &[PaymentSplit]) -> PaymentResponse {
         PaymentResponse {
             id: payment.id,
             payment_number: payment.payment_number.clone(),
@@ -29,10 +49,15 @@ impl PaymentResponseMapper {
             verified_at: payment.verified_at.clone(),
             target_invoice_id: payment.target_invoice_id,
             voucher_url: payment.voucher_url(),
+            payment_splits: Self::split_responses(splits),
         }
     }
 
     pub fn to_list_response(payment: &Payment) -> PaymentListResponse {
+        Self::to_list_response_with_splits(payment, &[])
+    }
+
+    pub fn to_list_response_with_splits(payment: &Payment, splits: &[PaymentSplit]) -> PaymentListResponse {
         PaymentListResponse {
             id: payment.id,
             payment_number: payment.payment_number.clone(),
@@ -48,6 +73,7 @@ impl PaymentResponseMapper {
             created_at: Some(payment.created_at.clone()),
             target_invoice_id: payment.target_invoice_id,
             voucher_url: payment.voucher_url(),
+            payment_splits: Self::split_responses(splits),
         }
     }
 }

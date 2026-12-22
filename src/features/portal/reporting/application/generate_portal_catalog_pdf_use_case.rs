@@ -18,8 +18,15 @@ impl<R: PortalRepository, P: CommercialCatalogPdfPort> GeneratePortalCatalogPdfU
         Self { repository, pdf_port }
     }
 
-    pub async fn execute(&self, customer_id: Uuid) -> Result<PortalPdfFile, PortalError> {
-        let products = self.repository.list_catalog_products(customer_id).await?;
+    pub async fn execute(
+        &self,
+        customer_id: Uuid,
+        category_ids: Option<&[Uuid]>,
+    ) -> Result<PortalPdfFile, PortalError> {
+        let products = self
+            .repository
+            .list_catalog_products(customer_id, category_ids)
+            .await?;
         let items: Vec<CommercialCatalogResponse> = products
             .into_iter()
             .map(|product| CommercialCatalogResponse {

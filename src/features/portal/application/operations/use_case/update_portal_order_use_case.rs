@@ -6,8 +6,7 @@ use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::request::UpdatePortalOrderRequest;
 use crate::features::portal::application::dto::response::OrderDetailResponse;
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
-use crate::features::portal::application::mappers::money;
-use crate::features::portal::application::mappers::order_response_mapper::OrderResponseMapper;
+use crate::features::portal::application::operations::use_case::order_credit_support::build_order_detail;
 
 pub struct UpdatePortalOrderUseCase<R: PortalRepository> {
     repository: R,
@@ -54,11 +53,6 @@ impl<R: PortalRepository> UpdatePortalOrderUseCase<R> {
             .find_order_by_id(id)
             .await?
             .ok_or_else(|| PortalError::NotFound(format!("Order not found with id: {id}")))?;
-        let (credit_limit, available_credit) = self.repository.customer_credit(customer_id).await?;
-        Ok(OrderResponseMapper::to_detail_response(
-            &persisted,
-            Some(money(&credit_limit)),
-            Some(money(&available_credit)),
-        ))
+        build_order_detail(&self.repository, &persisted).await
     }
 }

@@ -1,7 +1,7 @@
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentTarget};
+use crate::features::portal::application::domain::entity::{InvoiceBalance, Payment, PaymentMethod, PaymentSplit, PaymentTarget};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 
 #[allow(async_fn_in_trait)]
@@ -31,6 +31,8 @@ pub trait PaymentRepository {
     async fn next_payment_number(&self, year: i32, payment_date: &str) -> Result<i32, PortalError>;
     async fn insert_payment(&self, payment: &Payment) -> Result<Payment, PortalError>;
     async fn insert_payment_targets(&self, targets: &[PaymentTarget]) -> Result<(), PortalError>;
+    async fn insert_payment_splits(&self, splits: &[PaymentSplit]) -> Result<(), PortalError>;
+    async fn find_payment_splits(&self, payment_id: Uuid) -> Result<Vec<PaymentSplit>, PortalError>;
     async fn list_pending_payments(
         &self,
         customer_id: Uuid,

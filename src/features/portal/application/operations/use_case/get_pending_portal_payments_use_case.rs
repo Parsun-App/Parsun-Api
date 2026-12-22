@@ -20,6 +20,11 @@ impl<R: PortalRepository> GetPendingPortalPaymentsUseCase<R> {
         invoice_id: Option<Uuid>,
     ) -> Result<Vec<PaymentListResponse>, PortalError> {
         let payments = self.repository.list_pending_payments(customer_id, invoice_id).await?;
-        Ok(payments.iter().map(PaymentResponseMapper::to_list_response).collect())
+        let mut response = Vec::with_capacity(payments.len());
+        for payment in &payments {
+            let splits = self.repository.find_payment_splits(payment.id).await?;
+            response.push(PaymentResponseMapper::to_list_response_with_splits(payment, &splits));
+        }
+        Ok(response)
     }
 }

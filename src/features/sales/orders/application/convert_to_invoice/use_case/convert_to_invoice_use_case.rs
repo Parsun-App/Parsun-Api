@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use crate::features::platform::auth::authentication::application::services::auth_service;
@@ -149,6 +150,55 @@ impl<R: OrderRepository> ConvertToInvoiceUseCase<R> {
         )
         .insert()
         .await?;
+
+        let order_payments: Vec<(Uuid, Decimal)> = {
+            #[derive(Debug, db::FromRow)]
+            struct OrderPaymentRow {
+                id: Uuid,
+                amount: Decimal,
+            }
+            let rows: Vec<OrderPaymentRow> = db::query!(
+                "SELECT id, amount FROM payments
+                 WHERE target_order_id = {order_id} AND status = 'APPLIED'
+                 ORDER BY created_at ASC, id ASC"
+            )
+            .select_as()
+            .await?;
+            rows.into_iter().map(|row| (row.id, row.amount)).collect()
+        };
+        let subtotal_decimal: Decimal = subtotal
+            .to_string()
+            .parse::<Decimal>()
+            .unwrap_or_else(|_| Decimal::from(0));
+        let mut remaining_invoice_amount = subtotal_decimal.clone();
+        for (payment_id, payment_amount) in order_payments {
+            if remaining_invoice_amount <= Decimal::from(0) {
+                break;
+            }
+            let allocation_amount = if payment_amount > remaining_invoice_amount {
+                remaining_invoice_amount.clone()
+            } else {
+                payment_amount.clone()
+            };
+            let allocation_id = Uuid::new_v4();
+            db::query!(
+                "INSERT INTO payment_allocations (id, payment_id, invoice_id, allocated_amount, created_at)
+                 VALUES ({allocation_id}, {payment_id}, {invoice_id}, {allocation_amount}, CURRENT_TIMESTAMP)
+                 ON CONFLICT DO NOTHING"
+            )
+            .insert()
+            .await?;
+            remaining_invoice_amount = remaining_invoice_amount - allocation_amount;
+        }
+        if payment_type == "CREDIT" && remaining_invoice_amount <= Decimal::from(0) {
+            db::query!("UPDATE invoices SET status = 'PAID' WHERE id = {invoice_id}")
+                .update()
+                .await?;
+        } else if payment_type == "CREDIT" && remaining_invoice_amount < subtotal_decimal {
+            db::query!("UPDATE invoices SET status = 'PARTIALLY_PAID' WHERE id = {invoice_id}")
+                .update()
+                .await?;
+        }
 
         order.mark_as_invoiced(invoice_id, invoice_number.clone())?;
         self.repository.save(&order).await?;

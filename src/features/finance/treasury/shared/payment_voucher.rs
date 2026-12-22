@@ -3,13 +3,13 @@ use laravel::http::UploadedFile;
 use crate::features::finance::treasury::shared::error::{FinanceError, FinanceResult};
 
 const MAX_VOUCHER_BYTES: u64 = 10 * 1024 * 1024;
-const VOUCHER_DIRECTORY: &str = "payments/justificantes";
+pub(crate) const VOUCHER_DIRECTORY: &str = "payments/justificantes";
 
 fn has_reference(reference_number: Option<&str>) -> bool {
     reference_number.is_some_and(|value| !value.trim().is_empty())
 }
 
-fn validate_voucher(file: &UploadedFile) -> FinanceResult<()> {
+pub(crate) fn validate_voucher(file: &UploadedFile) -> FinanceResult<()> {
     if file.size() == 0 {
         return Err(FinanceError::Validation("El justificante no puede estar vacío".into()));
     }
@@ -29,6 +29,13 @@ fn validate_voucher(file: &UploadedFile) -> FinanceResult<()> {
         ));
     }
     Ok(())
+}
+
+pub(crate) async fn store_voucher_file(file: &UploadedFile) -> FinanceResult<String> {
+    validate_voucher(file)?;
+    file.store(VOUCHER_DIRECTORY).disk("uploads").await.map_err(|error| {
+        FinanceError::Infrastructure(format!("No se pudo guardar el justificante: {error}"))
+    })
 }
 
 pub async fn resolve_payment_voucher(

@@ -22,6 +22,7 @@ impl<R: PortalRepository> GetPortalPaymentUseCase<R> {
             .await?
             .ok_or_else(|| PortalError::Validation(format!("Payment not found: {id}")))?;
         PortalAuthorizationService::require_ownership(customer_id, payment.customer_id, "Payment")?;
-        Ok(PaymentResponseMapper::to_response(&payment))
+        let splits = self.repository.find_payment_splits(payment.id).await?;
+        Ok(PaymentResponseMapper::to_response_with_splits(&payment, &splits))
     }
 }

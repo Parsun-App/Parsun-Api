@@ -1,4 +1,6 @@
 use laravel::http::UploadedFile;
+
+use crate::features::portal::application::dto::request::PaymentSplitRequest;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
@@ -14,4 +16,6 @@ pub struct PayPartialDebtRequest {
     pub balance_amount: Option<Decimal>,
     pub notes: Option<String>,
     pub justificante: Option<UploadedFile>,
+    pub justificantes: Option<Vec<UploadedFile>>,
+    pub payment_splits: Option<Vec<PaymentSplitRequest>>,
 }

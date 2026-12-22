@@ -26,7 +26,11 @@ impl ProductRepository for FakeProducts {
     async fn find_product_for_order(&self, _product_id: Uuid) -> Result<Option<OrderProductInfo>, PortalError> {
         Ok(None)
     }
-    async fn list_catalog_products(&self, _customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+    async fn list_catalog_products(
+        &self,
+        _customer_id: Uuid,
+        _category_ids: Option<&[Uuid]>,
+    ) -> Result<Vec<Product>, PortalError> {
         Ok(Vec::new())
     }
 }

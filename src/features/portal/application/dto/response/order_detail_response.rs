@@ -23,6 +23,10 @@ pub struct OrderDetailResponse {
     pub lines: Vec<OrderLineDetailResponse>,
     pub credit_limit: Option<f64>,
     pub available_credit: Option<f64>,
+    pub balance_in_favor: Option<f64>,
+    pub current_debt: Option<f64>,
+    pub pending_orders_amount: Option<f64>,
+    pub attached_payment_amount: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]

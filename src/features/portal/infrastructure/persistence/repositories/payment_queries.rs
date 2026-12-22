@@ -14,7 +14,7 @@ const PAYMENT_COLUMNS: &str = "p.id, p.payment_number, p.customer_id, p.amount, 
     to_char(p.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
     p.cancelled_reason, p.verified_by, p.verified_by_name,
     to_char(p.verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at,
-    p.target_invoice_id, p.voucher_path";
+    p.target_invoice_id, p.target_order_id, p.voucher_path";
 
 fn to_domain(row: PaymentRow) -> Payment {
     Payment {
@@ -40,6 +40,7 @@ fn to_domain(row: PaymentRow) -> Payment {
         verified_by_name: row.verified_by_name,
         verified_at: row.verified_at,
         target_invoice_id: row.target_invoice_id,
+        target_order_id: row.target_order_id,
         voucher_path: row.voucher_path,
     }
 }
@@ -160,7 +161,7 @@ pub async fn find_payment_by_id(id: Uuid) -> Result<Option<Payment>, PortalError
                 to_char(p.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
                 p.cancelled_reason, p.verified_by, p.verified_by_name,
                 to_char(p.verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at,
-                p.target_invoice_id, p.voucher_path
+                p.target_invoice_id, p.target_order_id, p.voucher_path
          FROM payments p
          LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
          WHERE p.id = {id}"
@@ -207,16 +208,17 @@ pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
     let notes = payment.notes.as_deref();
     let status = &payment.status;
     let target_invoice_id = payment.target_invoice_id;
+    let target_order_id = payment.target_order_id;
     let voucher_path = payment.voucher_path.as_deref();
     let applied_amount = &payment.applied_amount;
     let created_by = payment.created_by;
     let created_by_name = payment.created_by_name.as_deref();
     db::query!(
         "INSERT INTO payments (id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
-            reference_number, payment_date, notes, status, target_invoice_id, voucher_path,
+            reference_number, payment_date, notes, status, target_invoice_id, target_order_id, voucher_path,
             applied_amount, created_by, created_by_name, created_at, updated_at)
          VALUES ({id}, {payment_number}, {customer_id}, {amount}, {balance_amount}, {payment_method_id}, {source},
-            {reference_number}, CAST({payment_date} AS date), {notes}, {status}, {target_invoice_id}, {voucher_path},
+            {reference_number}, CAST({payment_date} AS date), {notes}, {status}, {target_invoice_id}, {target_order_id}, {voucher_path},
             {applied_amount}, {created_by}, {created_by_name}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
     )
     .insert()
@@ -410,6 +412,63 @@ pub async fn list_payment_methods() -> Result<Vec<PaymentMethod>, PortalError> {
             active: row.active,
             created_at: row.created_at,
             updated_at: row.updated_at,
+        })
+        .collect())
+}
+
+pub async fn insert_payment_splits(splits: &[crate::features::portal::application::domain::entity::PaymentSplit]) -> Result<(), PortalError> {
+    for (position, split) in splits.iter().enumerate() {
+        let id = split.id;
+        let payment_id = split.payment_id;
+        let payment_method_id = split.payment_method_id;
+        let source = &split.source;
+        let amount = &split.amount;
+        let reference_number = split.reference_number.as_deref();
+        let voucher_path = split.voucher_path.as_deref();
+        let position = position as i32;
+        db::query!(
+            "INSERT INTO payment_splits (id, payment_id, payment_method_id, source, amount, position, reference_number, voucher_path, created_at)
+             VALUES ({id}, {payment_id}, {payment_method_id}, {source}, {amount}, {position}, {reference_number}, {voucher_path}, CURRENT_TIMESTAMP)"
+        )
+        .insert()
+        .await?;
+    }
+    Ok(())
+}
+
+pub async fn find_payment_splits(payment_id: Uuid) -> Result<Vec<crate::features::portal::application::domain::entity::PaymentSplit>, PortalError> {
+    #[derive(Debug, db::FromRow)]
+    struct SplitRow {
+        id: Uuid,
+        payment_id: Uuid,
+        payment_method_id: Option<Uuid>,
+        payment_method_name: Option<String>,
+        source: String,
+        amount: Decimal,
+        reference_number: Option<String>,
+        voucher_path: Option<String>,
+    }
+    let rows: Vec<SplitRow> = db::query!(
+        "SELECT ps.id, ps.payment_id, ps.payment_method_id, pm.name AS payment_method_name,
+                ps.source, ps.amount, ps.reference_number, ps.voucher_path
+         FROM payment_splits ps
+         LEFT JOIN payment_methods pm ON pm.id = ps.payment_method_id
+         WHERE ps.payment_id = {payment_id}
+         ORDER BY ps.position ASC, ps.created_at ASC, ps.id ASC"
+    )
+    .select_as()
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| crate::features::portal::application::domain::entity::PaymentSplit {
+            id: row.id,
+            payment_id: row.payment_id,
+            payment_method_id: row.payment_method_id,
+            payment_method_name: row.payment_method_name,
+            source: row.source,
+            amount: row.amount,
+            reference_number: row.reference_number,
+            voucher_path: row.voucher_path,
         })
         .collect())
 }

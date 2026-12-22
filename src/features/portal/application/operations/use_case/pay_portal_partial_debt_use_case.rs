@@ -2,8 +2,8 @@ use laravel::http::Request;
 use uuid::Uuid;
 
 use super::line_support::zero;
-use super::payment_request_parser::resolve_payment_request;
-use super::payment_support::{CreatePaymentInput, CreatePaymentTarget, create_payment_with_targets, resolve_balance_used};
+use super::payment_request_parser::{PaymentUploads, resolve_payment_request};
+use super::payment_support::{CreatePaymentInput, CreatePaymentTarget, create_payment_with_targets, resolve_payment_splits};
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::debt_payment_plan_service::DebtPaymentPlanService;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
@@ -34,9 +34,9 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
         customer_id: Uuid,
         request: &Request,
     ) -> Result<Vec<PaymentResponse>, PortalError> {
-        let (payload, voucher_path) =
+        let (payload, uploads) =
             resolve_payment_request::<PayPortalPartialDebtRequest, PayPortalPartialDebtUpload>(request).await?;
-        self.execute_with_voucher(customer_id, payload, voucher_path).await
+        self.execute_with_uploads(customer_id, payload, uploads).await
     }
 
     pub async fn execute_with_voucher(
@@ -44,6 +44,19 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
         customer_id: Uuid,
         request: PayPortalPartialDebtRequest,
         voucher_path: Option<String>,
+    ) -> Result<Vec<PaymentResponse>, PortalError> {
+        let uploads = PaymentUploads {
+            legacy_voucher: voucher_path,
+            split_vouchers: Vec::new(),
+        };
+        self.execute_with_uploads(customer_id, request, uploads).await
+    }
+
+    pub async fn execute_with_uploads(
+        &self,
+        customer_id: Uuid,
+        request: PayPortalPartialDebtRequest,
+        uploads: PaymentUploads,
     ) -> Result<Vec<PaymentResponse>, PortalError> {
         let amount = request
             .amount
@@ -62,20 +75,23 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
             .to_owned();
         let balances = self.repository.unpaid_invoice_balances(customer_id).await?;
         let plan = DebtPaymentPlanService::plan(&balances, amount.clone())?;
-        let balance_used = resolve_balance_used(
+        let splits = resolve_payment_splits(
             &self.repository,
             customer_id,
             amount.clone(),
+            request.payment_splits,
+            request.payment_method_id,
+            request.reference_number.clone(),
             request.use_balance,
             request.balance_amount,
+            &uploads,
         )
         .await?;
-        let cash_total = amount.clone() - balance_used.clone();
-        if cash_total > zero() && request.payment_method_id.is_none() {
-            return Err(PortalError::Validation(
-                "Payment method is required when payment amount is greater than zero".into(),
-            ));
-        }
+        let balance_used = splits
+            .iter()
+            .filter(|split| split.source == "CUSTOMER_BALANCE")
+            .map(|split| split.amount.clone())
+            .fold(zero(), |acc, value| acc + value);
         let customer_name = self.repository.customer_name(customer_id).await?;
         let targets = plan
             .into_iter()
@@ -96,7 +112,9 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
                 payment_date: Some(payment_date),
                 notes: None,
                 target_invoice_id: None,
-                voucher_path,
+                target_order_id: None,
+                voucher_path: uploads.legacy_voucher.clone(),
+                splits,
             },
             &targets,
         )
@@ -104,6 +122,7 @@ impl<R: PortalRepository> PayPortalPartialDebtUseCase<R> {
         let (kind, title, message) = NotificationService::payment_pending();
         let detail = format!("{message}: {customer_name}");
         NotificationService::notify_admins(kind, title, &detail, "PAYMENT", payment.id).await?;
-        Ok(vec![PaymentResponseMapper::to_response(&payment)])
+        let splits = self.repository.find_payment_splits(payment.id).await?;
+        Ok(vec![PaymentResponseMapper::to_response_with_splits(&payment, &splits)])
     }
 }

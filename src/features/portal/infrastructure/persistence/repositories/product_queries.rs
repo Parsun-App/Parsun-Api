@@ -112,9 +112,13 @@ pub async fn list_products(
     Ok((rows.into_iter().map(to_domain).collect(), total))
 }
 
-pub async fn list_catalog_products(customer_id: Uuid) -> Result<Vec<Product>, PortalError> {
+pub async fn list_catalog_products(
+    customer_id: Uuid,
+    category_ids: Option<&[Uuid]>,
+) -> Result<Vec<Product>, PortalError> {
     let connection = db::default_connection()?;
-    let sql = "SELECT p.id, p.code, p.name, p.description, p.category_id, c.name AS category_name,
+    let mut sql = String::from(
+        "SELECT p.id, p.code, p.name, p.description, p.category_id, c.name AS category_name,
                 p.active, p.photo,
                 COALESCE(pp.price, p.purchase_price, 0) AS price,
                 COALESCE((
@@ -132,12 +136,21 @@ pub async fn list_catalog_products(customer_id: Uuid) -> Result<Vec<Product>, Po
                WHERE ws.product_id = p.id
                  AND ws.warehouse_id IN (SELECT warehouse_id FROM customer_warehouse_access WHERE customer_id = $1)
                  AND (ws.quantity - ws.reserved) > 0
-           )
-         ORDER BY p.name ASC";
-    let rows: Vec<ProductRow> = connection
-        .query(AssertSqlSafe(sql.to_owned()))
-        .bind(customer_id)
-        .select_as()
-        .await?;
+           )",
+    );
+    let ids: Vec<Uuid> = category_ids
+        .map(|values| values.to_vec())
+        .unwrap_or_default();
+    if !ids.is_empty() {
+        let placeholders: Vec<String> = (0..ids.len()).map(|index| format!("${}", index + 2)).collect();
+        sql.push_str(&format!(" AND p.category_id IN ({})", placeholders.join(", ")));
+    }
+    sql.push_str(" ORDER BY p.name ASC");
+    let mut query = connection.query(AssertSqlSafe(sql));
+    query = query.bind(customer_id);
+    for id in ids {
+        query = query.bind(id);
+    }
+    let rows: Vec<ProductRow> = query.select_as().await?;
     Ok(rows.into_iter().map(to_domain).collect())
 }

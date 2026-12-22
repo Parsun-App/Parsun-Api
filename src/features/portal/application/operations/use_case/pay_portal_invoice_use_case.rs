@@ -2,8 +2,8 @@ use laravel::http::Request;
 use uuid::Uuid;
 
 use super::line_support::zero;
-use super::payment_request_parser::resolve_payment_request;
-use super::payment_support::{CreatePaymentInput, create_payment, resolve_balance_used};
+use super::payment_request_parser::{PaymentUploads, resolve_payment_request};
+use super::payment_support::{CreatePaymentInput, create_payment, resolve_payment_splits};
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::domain::services::portal_authorization_service::PortalAuthorizationService;
@@ -36,9 +36,9 @@ impl<R: PortalRepository> PayPortalInvoiceUseCase<R> {
         invoice_id: Uuid,
         request: &Request,
     ) -> Result<PaymentResponse, PortalError> {
-        let (payload, voucher_path) =
+        let (payload, uploads) =
             resolve_payment_request::<PayPortalInvoiceRequest, PayPortalInvoiceUpload>(request).await?;
-        self.execute_with_voucher(customer_id, invoice_id, payload, voucher_path)
+        self.execute_with_uploads(customer_id, invoice_id, payload, uploads)
             .await
     }
 
@@ -48,6 +48,20 @@ impl<R: PortalRepository> PayPortalInvoiceUseCase<R> {
         invoice_id: Uuid,
         request: PayPortalInvoiceRequest,
         voucher_path: Option<String>,
+    ) -> Result<PaymentResponse, PortalError> {
+        let uploads = PaymentUploads {
+            legacy_voucher: voucher_path,
+            split_vouchers: Vec::new(),
+        };
+        self.execute_with_uploads(customer_id, invoice_id, request, uploads).await
+    }
+
+    pub async fn execute_with_uploads(
+        &self,
+        customer_id: Uuid,
+        invoice_id: Uuid,
+        request: PayPortalInvoiceRequest,
+        uploads: PaymentUploads,
     ) -> Result<PaymentResponse, PortalError> {
         let invoice = self
             .repository
@@ -68,21 +82,29 @@ impl<R: PortalRepository> PayPortalInvoiceUseCase<R> {
             .filter(|value| !value.is_empty())
             .ok_or_else(|| PortalError::Validation("Payment date is required".into()))?
             .to_owned();
-        let balance_used = resolve_balance_used(
+        let max_amount = invoice.balance();
+        if amount > max_amount {
+            return Err(PortalError::Validation(
+                "El monto no puede superar el saldo pendiente".into(),
+            ));
+        }
+        let splits = resolve_payment_splits(
             &self.repository,
             customer_id,
             amount.clone(),
+            request.payment_splits,
+            request.payment_method_id,
+            request.reference_number.clone(),
             request.use_balance,
             request.balance_amount,
+            &uploads,
         )
         .await?;
-        let cash_amount = amount.clone() - balance_used.clone();
-        if cash_amount > zero() && request.payment_method_id.is_none() {
-            return Err(PortalError::Validation(
-                "Payment method is required when payment amount is greater than zero".into(),
-            ));
-        }
-
+        let balance_used = splits
+            .iter()
+            .filter(|split| split.source == "CUSTOMER_BALANCE")
+            .map(|split| split.amount.clone())
+            .fold(zero(), |acc, value| acc + value);
         let payment = create_payment(
             &self.repository,
             customer_id,
@@ -95,12 +117,15 @@ impl<R: PortalRepository> PayPortalInvoiceUseCase<R> {
                 payment_date: Some(payment_date),
                 notes: None,
                 target_invoice_id: Some(invoice_id),
-                voucher_path,
+                target_order_id: None,
+                voucher_path: uploads.legacy_voucher.clone(),
+                splits,
             },
         )
         .await?;
         let (kind, title, message) = NotificationService::payment_pending();
         NotificationService::notify_admins(kind, title, message, "PAYMENT", payment.id).await?;
-        Ok(PaymentResponseMapper::to_response(&payment))
+        let splits = self.repository.find_payment_splits(payment.id).await?;
+        Ok(PaymentResponseMapper::to_response_with_splits(&payment, &splits))
     }
 }

@@ -39,6 +39,7 @@ async fn enforces_ownership_and_validates_amount_and_date() {
                     amount: Some(Decimal::from(10)),
                     use_balance: None,
                     balance_amount: None,
+                    payment_splits: None,
                 },
             )
             .await,
@@ -57,6 +58,7 @@ async fn enforces_ownership_and_validates_amount_and_date() {
                     amount: Some(Decimal::from(10)),
                     use_balance: None,
                     balance_amount: None,
+                    payment_splits: None,
                 },
             )
             .await,
@@ -75,6 +77,7 @@ async fn enforces_ownership_and_validates_amount_and_date() {
                     amount: Some(Decimal::from(0)),
                     use_balance: None,
                     balance_amount: None,
+                    payment_splits: None,
                 },
             )
             .await,
@@ -93,6 +96,7 @@ async fn enforces_ownership_and_validates_amount_and_date() {
                     amount: Some(Decimal::from(10)),
                     use_balance: None,
                     balance_amount: None,
+                    payment_splits: None,
                 },
             )
             .await,

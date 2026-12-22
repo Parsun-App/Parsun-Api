@@ -8,7 +8,7 @@ use crate::features::finance::treasury::receivables::application::dto::response:
 use crate::features::finance::treasury::receivables::application::dto::response::customer_invoice_debt_response::{
     CustomerInvoiceDebtResponse, PendingPaymentSummaryResponse,
 };
-use crate::features::finance::treasury::receivables::application::dto::response::pending_payment_response::PendingPaymentResponse;
+use crate::features::finance::treasury::receivables::application::dto::response::pending_payment_response::{PendingPaymentResponse, PendingPaymentSplitResponse};
 use crate::features::finance::treasury::receivables::application::dto::response::receivables_summary_response::ReceivablesSummaryResponse;
 use crate::features::finance::treasury::receivables::application::ports::out::model::accounts_receivable_row::AccountsReceivableRow;
 use crate::features::finance::treasury::shared::error::FinanceResult;
@@ -778,9 +778,10 @@ impl ReceivablesRepositoryAdapter {
             .bind(offset)
             .select_as()
             .await?;
-        let content = rows
-            .into_iter()
-            .map(|row| PendingPaymentResponse {
+        let mut content = Vec::with_capacity(rows.len());
+        for row in rows {
+            let payment_splits = self.load_payment_splits(row.id).await?;
+            content.push(PendingPaymentResponse {
                 id: row.id,
                 payment_number: row.payment_number,
                 customer_id: row.customer_id,
@@ -799,9 +800,48 @@ impl ReceivablesRepositoryAdapter {
                 notes: row.notes,
                 voucher_url: row.voucher_path.map(|path| format!("/api/files/{path}")),
                 created_by_name: row.created_by_name,
-            })
-            .collect();
+                payment_splits,
+            });
+        }
         Ok(PageResponse::new(content, total, size, page))
+    }
+
+    async fn load_payment_splits(&self, payment_id: Uuid) -> FinanceResult<Vec<PendingPaymentSplitResponse>> {
+        #[derive(Debug, db::FromRow)]
+        struct SplitRow {
+            id: Uuid,
+            payment_method_id: Option<Uuid>,
+            payment_method_name: Option<String>,
+            source: String,
+            amount: Decimal,
+            reference_number: Option<String>,
+            voucher_path: Option<String>,
+        }
+        let rows: Vec<SplitRow> = db::default_connection()?
+            .query(AssertSqlSafe(
+                "SELECT ps.id, ps.payment_method_id, pm.name AS payment_method_name, ps.source,
+                    ps.amount, ps.reference_number, ps.voucher_path
+                 FROM payment_splits ps
+                 LEFT JOIN payment_methods pm ON pm.id = ps.payment_method_id
+                 WHERE ps.payment_id = $1
+                 ORDER BY ps.position ASC, ps.created_at ASC, ps.id ASC"
+                    .to_string(),
+            ))
+            .bind(payment_id)
+            .select_as()
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| PendingPaymentSplitResponse {
+                id: row.id,
+                payment_method_id: row.payment_method_id,
+                payment_method_name: row.payment_method_name,
+                source: row.source,
+                amount: to_f64(&row.amount),
+                reference_number: row.reference_number,
+                voucher_url: row.voucher_path.map(|path| format!("/api/files/{path}")),
+            })
+            .collect())
     }
 
     pub async fn find_accounts_receivable_for_report(

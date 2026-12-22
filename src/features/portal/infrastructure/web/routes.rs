@@ -27,11 +27,13 @@ pub fn protected_routes(route: &mut Router) {
 
     route.get("/portal/orders", orders::list_orders);
     route.get("/portal/orders/summary", orders::get_summary);
+    route.get("/portal/orders/credit", orders::get_credit);
     route.get("/portal/orders/{id}", orders::get_order);
     route.post("/portal/orders", orders::create_order);
     route.put("/portal/orders/{id}", orders::update_order);
     route.patch("/portal/orders/{id}/confirm", orders::confirm_order);
     route.patch("/portal/orders/{id}/cancel", orders::cancel_order);
+    route.post("/portal/orders/{id}/payment", orders::pay_order);
 
     route.get("/portal/quotes", quotes::list_quotes);
     route.get("/portal/quotes/summary", quotes::get_summary);

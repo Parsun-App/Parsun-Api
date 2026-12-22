@@ -21,4 +21,5 @@ pub struct PortalPaymentDetailResponse {
     pub notes: Option<String>,
     pub created_at: Option<String>,
     pub invoices: Vec<PortalPaymentInvoiceResponse>,
+    pub payment_splits: Vec<super::payment_split_response::PaymentSplitResponse>,
 }

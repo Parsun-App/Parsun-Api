@@ -18,6 +18,7 @@ async fn validates_no_outstanding_debt_and_missing_method() {
         amount: None,
         use_balance: None,
         balance_amount: None,
+        payment_splits: None,
     };
     let error = PayPortalAllDebtUseCase::new(repo.clone())
         .execute(customer, request)
@@ -43,6 +44,7 @@ async fn validates_no_outstanding_debt_and_missing_method() {
                 amount: None,
                 use_balance: None,
                 balance_amount: None,
+                payment_splits: None,
             },
         )
         .await

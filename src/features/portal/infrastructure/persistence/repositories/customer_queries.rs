@@ -2,7 +2,7 @@ use laravel::db;
 use laravel::numeric::Decimal;
 use uuid::Uuid;
 
-use crate::features::portal::application::domain::entity::{Address, Customer, CustomerProfile};
+use crate::features::portal::application::domain::entity::{Address, Customer, CustomerCreditStatus, CustomerProfile};
 use crate::features::portal::application::exceptions::portal_exception::PortalError;
 use crate::features::portal::infrastructure::persistence::entities::{AddressRow, CustomerProfileRow, CustomerRow};
 
@@ -175,4 +175,79 @@ pub async fn customer_credit(customer_id: Uuid) -> Result<(Decimal, Decimal), Po
 #[allow(dead_code)]
 fn _columns() -> &'static str {
     CUSTOMER_SELECT
+}
+
+pub async fn customer_credit_status(customer_id: Uuid) -> Result<CustomerCreditStatus, PortalError> {
+    #[derive(Debug, db::FromRow)]
+    struct BaseRow {
+        credit_limit: Decimal,
+        balance: Decimal,
+    }
+    let base: Option<BaseRow> = db::query!(
+        "SELECT c.credit_limit, COALESCE(b.total_balance, 0) AS balance
+         FROM customers c
+         LEFT JOIN customer_balances b ON b.customer_id = c.id
+         WHERE c.id = {customer_id}"
+    )
+    .select_one_as()
+    .await?;
+    let Some(base) = base else {
+        return Ok(CustomerCreditStatus::default());
+    };
+    let current_debt: Option<Decimal> = db::query!(
+        "SELECT COALESCE(SUM(GREATEST(
+                i.subtotal - COALESCE(i.returned_total, 0)
+                - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
+                - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
+                    JOIN payments p ON p.id = a.payment_id AND p.status <> 'CANCELLED'
+                    WHERE a.invoice_id = i.id), 0),
+            0)), 0) AS debt
+         FROM invoices i
+         WHERE i.customer_id = {customer_id}
+           AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')"
+    )
+    .scalar::<Decimal>()
+    .await?;
+    let current_debt = current_debt.unwrap_or_else(|| Decimal::from(0));
+    let pending_orders: Option<Decimal> = db::query!(
+        "SELECT COALESCE(SUM(GREATEST(
+                o.subtotal - COALESCE((SELECT SUM(p.amount) FROM payments p
+                    WHERE p.target_order_id = o.id AND p.status IN ('PENDING', 'APPLIED')), 0),
+            0)), 0) AS pending
+         FROM orders o
+         WHERE o.customer_id = {customer_id}
+           AND o.status = 'CONFIRMED'
+           AND o.invoice_id IS NULL"
+    )
+    .scalar::<Decimal>()
+    .await?;
+    let pending_orders_amount = pending_orders.unwrap_or_else(|| Decimal::from(0));
+    let raw_available = base.credit_limit.clone() + base.balance.clone()
+        - current_debt.clone()
+        - pending_orders_amount.clone();
+    let available_credit = if raw_available < Decimal::from(0) {
+        Decimal::from(0)
+    } else {
+        raw_available
+    };
+    Ok(CustomerCreditStatus {
+        credit_limit: base.credit_limit,
+        balance_in_favor: base.balance,
+        current_debt,
+        pending_orders_amount,
+        available_credit,
+    })
+}
+
+pub async fn order_paid_amount(order_id: Uuid) -> Result<Decimal, PortalError> {
+    let paid: Option<Decimal> = db::query!(
+        "SELECT COALESCE(SUM(amount), 0) AS paid
+         FROM payments
+         WHERE target_order_id = {order_id}
+           AND status IN ('PENDING', 'APPLIED')"
+    )
+    .scalar::<Decimal>()
+    .await?;
+    Ok(paid.unwrap_or_else(|| Decimal::from(0)))
 }
