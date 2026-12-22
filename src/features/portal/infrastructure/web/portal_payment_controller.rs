@@ -116,6 +116,18 @@ pub async fn register_payment(
     Ok(Created(response))
 }
 
+pub async fn register_advance_payment(
+    Authenticated(user): Authenticated<JwtUser>,
+    request: Request,
+) -> laravel::Result<Created<PaymentResponse>> {
+    let customer = customer_id(&user)?;
+    let response = RegisterPortalPaymentUseCase::new(repository())
+        .execute_advance_request(customer, &request)
+        .await
+        .map_err(to_http)?;
+    Ok(Created(response))
+}
+
 pub async fn list_payment_methods(
     Authenticated(user): Authenticated<JwtUser>,
 ) -> laravel::Result<Json<Vec<PaymentMethodResponse>>> {

@@ -1,7 +1,8 @@
 use uuid::Uuid;
 
 use super::get_portal_quote_use_case::find_owned_quote;
-use super::line_support::{current_year, zero};
+use super::line_support::{current_year, portal_order_allocations, zero};
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::entity::{Order, OrderLine, OrderLineAllocation};
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::dto::response::QuoteConvertedToOrderResponse;
@@ -94,7 +95,12 @@ impl<R: PortalRepository> ConvertPortalQuoteToOrderUseCase<R> {
             line_count: lines.len() as i64,
             lines,
         };
-        self.repository.insert_order(&order).await?;
+        let allocations = portal_order_allocations(&order);
+        SalesStockService::reserve(&allocations).await?;
+        if let Err(error) = self.repository.insert_order(&order).await {
+            let _ = SalesStockService::release(&allocations).await;
+            return Err(error);
+        }
         self.repository
             .mark_quote_converted(quote.id, order.id, &order.order_number)
             .await?;

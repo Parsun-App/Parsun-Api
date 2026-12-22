@@ -14,7 +14,7 @@ const PAYMENT_COLUMNS: &str = "p.id, p.payment_number, p.customer_id, p.amount, 
     to_char(p.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
     p.cancelled_reason, p.verified_by, p.verified_by_name,
     to_char(p.verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at,
-    p.target_invoice_id, p.target_order_id, p.voucher_path";
+    p.target_invoice_id, p.target_order_id, p.is_advance, p.voucher_path";
 
 fn to_domain(row: PaymentRow) -> Payment {
     Payment {
@@ -41,6 +41,7 @@ fn to_domain(row: PaymentRow) -> Payment {
         verified_at: row.verified_at,
         target_invoice_id: row.target_invoice_id,
         target_order_id: row.target_order_id,
+        is_advance: row.is_advance,
         voucher_path: row.voucher_path,
     }
 }
@@ -161,7 +162,7 @@ pub async fn find_payment_by_id(id: Uuid) -> Result<Option<Payment>, PortalError
                 to_char(p.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
                 p.cancelled_reason, p.verified_by, p.verified_by_name,
                 to_char(p.verified_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS verified_at,
-                p.target_invoice_id, p.target_order_id, p.voucher_path
+                p.target_invoice_id, p.target_order_id, p.is_advance, p.voucher_path
          FROM payments p
          LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
          WHERE p.id = {id}"
@@ -209,16 +210,17 @@ pub async fn insert_payment(payment: &Payment) -> Result<Payment, PortalError> {
     let status = &payment.status;
     let target_invoice_id = payment.target_invoice_id;
     let target_order_id = payment.target_order_id;
+    let is_advance = payment.is_advance;
     let voucher_path = payment.voucher_path.as_deref();
     let applied_amount = &payment.applied_amount;
     let created_by = payment.created_by;
     let created_by_name = payment.created_by_name.as_deref();
     db::query!(
         "INSERT INTO payments (id, payment_number, customer_id, amount, balance_amount, payment_method_id, source,
-            reference_number, payment_date, notes, status, target_invoice_id, target_order_id, voucher_path,
+            reference_number, payment_date, notes, status, target_invoice_id, target_order_id, is_advance, voucher_path,
             applied_amount, created_by, created_by_name, created_at, updated_at)
          VALUES ({id}, {payment_number}, {customer_id}, {amount}, {balance_amount}, {payment_method_id}, {source},
-            {reference_number}, CAST({payment_date} AS date), {notes}, {status}, {target_invoice_id}, {target_order_id}, {voucher_path},
+            {reference_number}, CAST({payment_date} AS date), {notes}, {status}, {target_invoice_id}, {target_order_id}, {is_advance}, {voucher_path},
             {applied_amount}, {created_by}, {created_by_name}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
     )
     .insert()

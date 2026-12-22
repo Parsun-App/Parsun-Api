@@ -16,6 +16,7 @@ pub struct PortalPaymentDetailResponse {
     pub balance_amount: f64,
     pub cash_amount: f64,
     pub applied_amount: f64,
+    pub is_advance: bool,
     pub reference: Option<String>,
     pub reference_number: Option<String>,
     pub notes: Option<String>,

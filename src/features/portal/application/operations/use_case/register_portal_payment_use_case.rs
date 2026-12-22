@@ -33,6 +33,16 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
         self.execute_with_uploads(customer_id, payload, uploads).await
     }
 
+    pub async fn execute_advance_request(
+        &self,
+        customer_id: Uuid,
+        request: &Request,
+    ) -> Result<PaymentResponse, PortalError> {
+        let (payload, uploads) =
+            resolve_payment_request::<RegisterPortalPaymentRequest, RegisterPortalPaymentUpload>(request).await?;
+        self.execute_with_uploads_mode(customer_id, payload, uploads, true).await
+    }
+
     pub async fn execute_with_voucher(
         &self,
         customer_id: Uuid,
@@ -43,7 +53,7 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
             legacy_voucher: voucher_path,
             split_vouchers: Vec::new(),
         };
-        self.execute_with_uploads(customer_id, request, uploads).await
+        self.execute_with_uploads_mode(customer_id, request, uploads, false).await
     }
 
     pub async fn execute_with_uploads(
@@ -52,24 +62,42 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
         request: RegisterPortalPaymentRequest,
         uploads: PaymentUploads,
     ) -> Result<PaymentResponse, PortalError> {
+        self.execute_with_uploads_mode(customer_id, request, uploads, false).await
+    }
+
+    async fn execute_with_uploads_mode(
+        &self,
+        customer_id: Uuid,
+        request: RegisterPortalPaymentRequest,
+        uploads: PaymentUploads,
+        is_advance: bool,
+    ) -> Result<PaymentResponse, PortalError> {
         let has_reference = request
             .reference_number
             .as_deref()
             .is_some_and(|value| !value.trim().is_empty());
-        if !has_reference && uploads.legacy_voucher.is_none() {
+        let has_splits = request
+            .payment_splits
+            .as_ref()
+            .is_some_and(|splits| !splits.is_empty());
+        if !is_advance && !has_splits && !has_reference && uploads.legacy_voucher.is_none() {
             return Err(PortalError::Validation(
                 "Debe proporcionar una referencia o un justificante de pago".into(),
             ));
         }
-        let invoice_id = request
-            .invoice_id
-            .ok_or_else(|| PortalError::Validation("Invoice is required".into()))?;
+        let invoice_id = if is_advance {
+            None
+        } else {
+            Some(
+                request
+                    .invoice_id
+                    .ok_or_else(|| PortalError::Validation("Invoice is required".into()))?,
+            )
+        };
         let amount = request
             .amount
             .ok_or_else(|| PortalError::Validation("Amount is required".into()))?;
-        let payment_method_id = request
-            .payment_method_id
-            .ok_or_else(|| PortalError::Validation("Payment method is required".into()))?;
+        let payment_method_id = request.payment_method_id;
         let payment_date = request
             .payment_date
             .ok_or_else(|| PortalError::Validation("Payment date is required".into()))?;
@@ -78,14 +106,19 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
             &self.repository,
             customer_id,
             amount.clone(),
-            None,
-            Some(payment_method_id),
+            request.payment_splits,
+            payment_method_id,
             request.reference_number.clone(),
             None,
             None,
             &uploads,
         )
         .await?;
+        if is_advance && splits.iter().any(|split| split.source == "CUSTOMER_BALANCE") {
+            return Err(PortalError::Validation(
+                "No se puede usar saldo a favor para generar un anticipo".into(),
+            ));
+        }
         let payment = create_payment(
             &self.repository,
             customer_id,
@@ -93,18 +126,30 @@ impl<R: PortalRepository> RegisterPortalPaymentUseCase<R> {
                 status: "PENDING".into(),
                 amount,
                 balance_amount: crate::features::portal::application::operations::use_case::line_support::zero(),
-                payment_method_id: Some(payment_method_id),
+                payment_method_id,
                 reference_number: request.reference_number,
                 payment_date: Some(payment_date),
-                notes: request.notes,
-                target_invoice_id: Some(invoice_id),
+                notes: request.notes.or_else(|| {
+                    if is_advance {
+                        Some("Anticipo / saldo a favor".into())
+                    } else {
+                        None
+                    }
+                }),
+                target_invoice_id: invoice_id,
                 target_order_id: None,
                 voucher_path: uploads.legacy_voucher.clone(),
                 splits,
+                allow_no_target: is_advance,
+                is_advance,
             },
         )
         .await?;
-        let (kind, title, message) = NotificationService::payment_pending();
+        let (kind, title, message) = if is_advance {
+            NotificationService::advance_pending()
+        } else {
+            NotificationService::payment_pending()
+        };
         let detail = format!("{message}: {customer_name}");
         NotificationService::notify_admins(kind, title, &detail, "PAYMENT", payment.id).await?;
         let stored_splits = self.repository.find_payment_splits(payment.id).await?;

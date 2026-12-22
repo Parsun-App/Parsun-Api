@@ -607,3 +607,39 @@ async fn pays_invoice_with_multiple_payment_splits_and_validates_each_split(app:
         .await
         .assert_bad_request();
 }
+
+#[laravel::test]
+async fn registers_advance_payment_and_approval_creates_customer_balance(app: Application) {
+    let fixture = portal_fixture(&app, "AdvancePay").await;
+    app.post("/api/portal/payments/advance")
+        .token(fixture.token.clone())
+        .json(json!({
+            "amount": 25.0,
+            "paymentMethodId": fixture.payment_method,
+            "paymentDate": "2026-12-22",
+            "referenceNumber": "ADV-1"
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("status", "PENDING")
+        .assert_json_path("amount", 25.0)
+        .assert_json_path("paymentSplits.0.referenceNumber", "ADV-1");
+    let customer_id = fixture.customer;
+    let payment_id: Option<uuid::Uuid> = laravel::db::query!(
+        "SELECT id FROM payments WHERE customer_id = {customer_id} AND amount = 25.00 AND status = 'PENDING'"
+    )
+    .scalar::<uuid::Uuid>()
+    .await
+    .expect("payment id");
+    app.post(&format!("/api/payments/{}/approve", payment_id.expect("payment")))
+        .token(admin_token())
+        .json(json!({ "reason": "Anticipo validado" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "APPLIED");
+    app.get(&format!("/api/customers/{customer_id}/balance"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalBalance", 25.0);
+}

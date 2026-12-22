@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::support::auth::admin_token;
-use crate::support::fixtures::{create_category, unique_name};
+use crate::support::fixtures::{create_category, seed_stock_for_all_warehouses, unique_name};
 
 fn unique_rif() -> String {
     let digits = (Uuid::new_v4().as_u128() % 100_000_000) as u32;
@@ -56,6 +56,8 @@ async fn setup_order(app: &Application) -> Value {
         .await;
     product.assert_created();
     let product_id = product.json()["id"].as_str().expect("id").to_owned();
+    let product_uuid = Uuid::parse_str(&product_id).expect("product uuid");
+    seed_stock_for_all_warehouses(product_uuid, 1000.0).await;
     let order = app
         .post("/api/orders")
         .token(admin_token())

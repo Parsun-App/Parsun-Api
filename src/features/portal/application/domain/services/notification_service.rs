@@ -16,6 +16,14 @@ impl NotificationService {
         )
     }
 
+    pub fn advance_pending() -> (&'static str, &'static str, &'static str) {
+        (
+            "PAYMENT_PENDING_APPROVAL",
+            "Anticipo pendiente de aprobación",
+            "Un cliente registró un anticipo pendiente de aprobación",
+        )
+    }
+
     pub fn order_created() -> (&'static str, &'static str, &'static str) {
         ("ORDER_CREATED", "Nuevo pedido", "Un cliente creó un pedido")
     }

@@ -9,3 +9,5 @@ mod invoices;
 mod orders;
 #[path = "sales/quotes/mod.rs"]
 mod quotes;
+#[path = "sales/stock_lifecycle.rs"]
+mod stock_lifecycle;

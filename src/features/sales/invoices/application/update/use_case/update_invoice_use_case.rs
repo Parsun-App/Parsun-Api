@@ -1,8 +1,10 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
+use crate::features::sales::shared::stock_allocations::invoice_allocations;
 use crate::features::sales::invoices::application::update::request::update_invoice_request::UpdateInvoiceRequest;
 use crate::features::sales::invoices::domain::{
     entity::{invoice_line::InvoiceLine, invoice_line_allocation::InvoiceLineAllocation},
@@ -114,6 +116,7 @@ impl<R: InvoiceRepository> UpdateInvoiceUseCase<R> {
             );
             lines.push(line);
         }
+        let previous_allocations = invoice_allocations(&invoice);
         invoice.update(payment_type, request.notes, lines)?;
         if let Some(issue_date) = request.issue_date {
             let customer_id = invoice.customer_id();
@@ -127,7 +130,15 @@ impl<R: InvoiceRepository> UpdateInvoiceUseCase<R> {
                     .await?;
             invoice.update_dates(issue_date, due_date.unwrap_or_default())?;
         }
-        let saved = self.repository.save(&invoice).await?;
+        let next_allocations = invoice_allocations(&invoice);
+        SalesStockService::replace_reservation(&previous_allocations, &next_allocations).await?;
+        let saved = match self.repository.save(&invoice).await {
+            Ok(saved) => saved,
+            Err(error) => {
+                let _ = SalesStockService::replace_reservation(&next_allocations, &previous_allocations).await;
+                return Err(error);
+            }
+        };
         Ok(InvoiceMapper::to_detail_response(
             &saved,
             0.0,

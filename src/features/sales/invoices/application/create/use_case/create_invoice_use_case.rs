@@ -1,7 +1,9 @@
 use laravel::db;
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::sales::invoices::application::create::request::create_invoice_request::CreateInvoiceRequest;
+use crate::features::sales::shared::stock_allocations::invoice_allocations;
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
 use crate::features::sales::invoices::domain::{
@@ -293,8 +295,32 @@ impl<R: InvoiceRepository> CreateInvoiceUseCase<R> {
         )?;
         if primary_order_id.is_some() {
             invoice.confirm()?;
+            let saved = self.repository.save(&invoice).await?;
+            NotificationService::notify_customer(
+                saved.customer_id(),
+                "INVOICE_CREATED",
+                "INVOICE",
+                saved.id(),
+                vec![saved.invoice_number().to_owned()],
+            )
+            .await?;
+            return Ok(InvoiceMapper::to_detail_response(
+                &saved,
+                0.0,
+                0.0,
+                Vec::new(),
+                Vec::new(),
+            ));
         }
-        let saved = self.repository.save(&invoice).await?;
+        let allocations = invoice_allocations(&invoice);
+        SalesStockService::reserve(&allocations).await?;
+        let saved = match self.repository.save(&invoice).await {
+            Ok(saved) => saved,
+            Err(error) => {
+                let _ = SalesStockService::release(&allocations).await;
+                return Err(error);
+            }
+        };
         NotificationService::notify_customer(
             saved.customer_id(),
             "INVOICE_CREATED",

@@ -28,6 +28,7 @@ fn voucher_url_prefixes_path_when_present() {
         verified_at: None,
         target_invoice_id: None,
         target_order_id: None,
+        is_advance: false,
         voucher_path: Some("vouchers/a.pdf".into()),
     };
     assert_eq!(payment.voucher_url().as_deref(), Some("/api/files/vouchers/a.pdf"));

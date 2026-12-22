@@ -722,7 +722,7 @@ impl ReceivablesRepositoryAdapter {
             .unwrap_or(0);
         let data_sql = format!(
             "SELECT p.id, p.payment_number, p.customer_id, c.legal_name,
-                p.amount, p.balance_amount, pm.name, p.status, p.source,
+                p.amount, p.balance_amount, pm.name, p.status, p.source, p.is_advance,
                 p.reference_number, p.notes, p.created_by_name, p.voucher_path,
                 to_char(p.payment_date, 'YYYY-MM-DD') AS payment_date,
                 to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
@@ -758,6 +758,7 @@ impl ReceivablesRepositoryAdapter {
             name: Option<String>,
             status: String,
             source: String,
+            is_advance: bool,
             reference_number: Option<String>,
             notes: Option<String>,
             created_by_name: Option<String>,
@@ -792,6 +793,7 @@ impl ReceivablesRepositoryAdapter {
                 payment_method_name: row.name,
                 status: row.status,
                 source: row.source,
+                is_advance: row.is_advance,
                 payment_date: row.payment_date,
                 created_at: row.created_at,
                 invoice_number: row.invoice_number,

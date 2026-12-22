@@ -24,6 +24,18 @@ impl From<laravel::Error> for InvoiceError {
     }
 }
 
+impl From<crate::features::inventory::warehouses::stock::application::exceptions::StockError> for InvoiceError {
+    fn from(value: crate::features::inventory::warehouses::stock::application::exceptions::StockError) -> Self {
+        use crate::features::inventory::warehouses::stock::application::exceptions::StockError;
+        match value {
+            StockError::InsufficientStock { .. }
+            | StockError::ProductNotInWarehouse { .. }
+            | StockError::Validation(_) => Self::InvalidState(value.to_string()),
+            _ => Self::Infrastructure(value.to_string()),
+        }
+    }
+}
+
 pub fn status_label(status: &str) -> &'static str {
     match status {
         "DRAFT" => "Borrador",

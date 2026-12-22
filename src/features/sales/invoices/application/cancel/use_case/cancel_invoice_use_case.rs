@@ -1,7 +1,9 @@
 use uuid::Uuid;
 
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::sales::invoices::application::cancel::request::cancel_invoice_request::CancelInvoiceRequest;
+use crate::features::sales::shared::stock_allocations::{invoice_allocations, invoice_remaining_allocations};
 use crate::features::sales::invoices::application::dto::response::invoice_detail_response::InvoiceDetailResponse;
 use crate::features::sales::invoices::application::mappers::invoice_mapper::InvoiceMapper;
 use crate::features::sales::invoices::domain::{
@@ -31,7 +33,26 @@ impl<R: InvoiceRepository> CancelInvoiceUseCase<R> {
             .reason
             .filter(|value| !value.trim().is_empty())
             .ok_or_else(|| InvoiceError::Validation("Cancellation reason is required".into()))?;
+        let was_draft = invoice.status() == "DRAFT";
+        let allocations = if was_draft {
+            invoice_allocations(&invoice)
+        } else {
+            invoice_remaining_allocations(invoice.id()).await?
+        };
         invoice.cancel(&reason)?;
+        if was_draft {
+            SalesStockService::release(&allocations).await?;
+        } else {
+            SalesStockService::restore(
+                &allocations,
+                "CANCEL_ENTRY",
+                "INVOICE",
+                invoice.id(),
+                invoice.invoice_number(),
+                "Factura cancelada",
+            )
+            .await?;
+        }
         let saved = self.repository.save(&invoice).await?;
         NotificationService::notify_customer(
             saved.customer_id(),

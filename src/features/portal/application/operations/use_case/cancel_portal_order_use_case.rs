@@ -1,6 +1,8 @@
 use uuid::Uuid;
 
 use super::get_portal_order_use_case::GetPortalOrderUseCase;
+use super::line_support::portal_order_allocations;
+use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
 use crate::features::portal::application::domain::repository::*;
 use crate::features::portal::application::domain::services::notification_service::NotificationService;
 use crate::features::portal::application::dto::request::CancelPortalOrderRequest;
@@ -38,6 +40,21 @@ impl<R: PortalRepository> CancelPortalOrderUseCase<R> {
                 "Only DRAFT or CONFIRMED orders can be cancelled, current: {}",
                 order.status
             )));
+        }
+        let was_draft = matches!(order.status.as_str(), "DRAFT" | "CUSTOMER_DRAFT");
+        let allocations = portal_order_allocations(&order);
+        if was_draft {
+            SalesStockService::release(&allocations).await?;
+        } else {
+            SalesStockService::restore(
+                &allocations,
+                "CANCEL_ENTRY",
+                "ORDER",
+                order.id,
+                &order.order_number,
+                "Pedido cancelado",
+            )
+            .await?;
         }
         self.repository.cancel_order(id, &reason).await?;
         let persisted = self

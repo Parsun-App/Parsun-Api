@@ -32,6 +32,7 @@ struct ReturnRow {
 
 #[derive(Debug, db::FromRow)]
 struct PaymentRow {
+    id: Uuid,
     payment_number: String,
     amount: f64,
     balance_amount: f64,
@@ -47,6 +48,18 @@ struct AdvanceRow {
     number: String,
     customer_name: String,
     created_date: String,
+    payment_method_id: Option<Uuid>,
+    method_name: String,
+    payment_id: Option<Uuid>,
+}
+
+#[derive(Debug, db::FromRow, Clone)]
+struct SplitRow {
+    payment_id: Uuid,
+    payment_method_id: Option<Uuid>,
+    source: String,
+    amount: f64,
+    method_name: String,
 }
 
 #[derive(Debug, db::FromRow)]
@@ -99,7 +112,7 @@ impl CashClosingQueryAdapter {
         .await?;
 
         let payments: Vec<PaymentRow> = db::query!(
-            "SELECT p.payment_number,
+            "SELECT p.id, p.payment_number,
                     p.amount::float8 AS amount,
                     p.balance_amount::float8 AS balance_amount,
                     p.payment_method_id,
@@ -111,6 +124,12 @@ impl CashClosingQueryAdapter {
              LEFT JOIN customers c ON c.id = p.customer_id
              WHERE p.payment_date = {date}::date
                AND p.status = 'APPLIED'
+               AND NOT EXISTS (
+                   SELECT 1 FROM balance_transactions bt
+                   WHERE bt.type = 'ADVANCED'
+                     AND bt.customer_id = p.customer_id
+                     AND bt.number = p.payment_number
+               )
              ORDER BY p.payment_number"
         )
         .select_as::<PaymentRow>()
@@ -120,17 +139,42 @@ impl CashClosingQueryAdapter {
             "SELECT bt.amount::float8 AS amount,
                     COALESCE(NULLIF(BTRIM(bt.number), ''), '-') AS number,
                     COALESCE(c.legal_name, '') AS customer_name,
-                    to_char(bt.created_at, 'YYYY-MM-DD') AS created_date
+                    to_char(bt.created_at, 'YYYY-MM-DD') AS created_date,
+                    p.payment_method_id,
+                    COALESCE(pm.name, '') AS method_name,
+                    p.id AS payment_id
              FROM balance_transactions bt
              LEFT JOIN customers c ON c.id = bt.customer_id
+             LEFT JOIN payments p ON p.payment_number = bt.number AND p.customer_id = bt.customer_id
+             LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
              WHERE bt.type = 'ADVANCED'
                AND bt.amount > 0
                AND bt.created_at >= {date}::date
                AND bt.created_at < ({date}::date + INTERVAL '1 day')
              ORDER BY bt.created_at, bt.id"
         )
-        .select_as::<AdvanceRow>()
+        .select_as()
         .await?;
+
+        let splits: Vec<SplitRow> = db::query!(
+            "SELECT ps.payment_id, ps.payment_method_id, ps.source,
+                    ps.amount::float8 AS amount, COALESCE(pm.name, '') AS method_name
+             FROM payment_splits ps
+             JOIN payments p ON p.id = ps.payment_id
+             LEFT JOIN payment_methods pm ON pm.id = ps.payment_method_id
+             WHERE p.payment_date = {date}::date
+               AND p.status = 'APPLIED'
+             ORDER BY ps.position, ps.id"
+        )
+        .select_as()
+        .await?;
+        let mut splits_by_payment: HashMap<Uuid, Vec<SplitRow>> = HashMap::new();
+        for split in &splits {
+            splits_by_payment
+                .entry(split.payment_id)
+                .or_default()
+                .push(split.clone());
+        }
 
         let credit_notes: Vec<CreditNoteRow> = db::query!(
             "SELECT cn.note_number,
@@ -157,7 +201,7 @@ impl CashClosingQueryAdapter {
         .select_one_as::<CashMethodRow>()
         .await?;
 
-        let columns = build_columns(&cash_method, &invoices, &payments, &advances);
+        let columns = build_columns(&cash_method, &invoices, &payments, &advances, &splits);
         let method_index: HashMap<&str, usize> = columns
             .iter()
             .enumerate()
@@ -223,8 +267,31 @@ impl CashClosingQueryAdapter {
         let mut collections_credit_note_total = 0.0f64;
         for advance in &advances {
             let mut method_amounts = vec![0.0; columns.len()];
-            if let Some(index) = cash_index {
-                method_amounts[index] += advance.amount;
+            let advance_splits = advance
+                .payment_id
+                .and_then(|id| splits_by_payment.get(&id))
+                .filter(|items| !items.is_empty());
+            if let Some(advance_splits) = advance_splits {
+                for split in advance_splits {
+                    if split.source == "CUSTOMER_BALANCE" {
+                        continue;
+                    }
+                    let key = split
+                        .payment_method_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "__OTHER__".to_owned());
+                    if let Some(index) = method_index.get(key.as_str()) {
+                        method_amounts[*index] += split.amount;
+                    }
+                }
+            } else {
+                let method_index_for_advance = advance
+                    .payment_method_id
+                    .and_then(|id| method_index.get(id.to_string().as_str()).copied())
+                    .or(cash_index);
+                if let Some(index) = method_index_for_advance {
+                    method_amounts[index] += advance.amount;
+                }
             }
             receivable_rows.push(CashClosingRow {
                 date: advance.created_date.clone(),
@@ -238,16 +305,34 @@ impl CashClosingQueryAdapter {
             });
         }
         for payment in &payments {
-            let balance_part = payment.balance_amount.clamp(0.0, payment.amount.max(0.0));
-            let method_part = (payment.amount - balance_part).max(0.0);
+            let payment_splits = splits_by_payment.get(&payment.id);
+            let mut balance_part = 0.0f64;
             let mut method_amounts = vec![0.0; columns.len()];
-            if method_part > 0.0 {
-                let key = payment
-                    .payment_method_id
-                    .map(|id| id.to_string())
-                    .unwrap_or_else(|| "__OTHER__".to_owned());
-                if let Some(index) = method_index.get(key.as_str()) {
-                    method_amounts[*index] += method_part;
+            if let Some(payment_splits) = payment_splits.filter(|items| !items.is_empty()) {
+                for split in payment_splits {
+                    if split.source == "CUSTOMER_BALANCE" {
+                        balance_part += split.amount;
+                    } else {
+                        let key = split
+                            .payment_method_id
+                            .map(|id| id.to_string())
+                            .unwrap_or_else(|| "__OTHER__".to_owned());
+                        if let Some(index) = method_index.get(key.as_str()) {
+                            method_amounts[*index] += split.amount;
+                        }
+                    }
+                }
+            } else {
+                balance_part = payment.balance_amount.clamp(0.0, payment.amount.max(0.0));
+                let method_part = (payment.amount - balance_part).max(0.0);
+                if method_part > 0.0 {
+                    let key = payment
+                        .payment_method_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "__OTHER__".to_owned());
+                    if let Some(index) = method_index.get(key.as_str()) {
+                        method_amounts[*index] += method_part;
+                    }
                 }
             }
             collections_balance_total += balance_part;
@@ -400,8 +485,29 @@ fn build_columns(
     invoices: &[InvoiceRow],
     payments: &[PaymentRow],
     advances: &[AdvanceRow],
+    splits: &[SplitRow],
 ) -> Vec<PaymentMethodColumn> {
     let mut labels: BTreeMap<String, String> = BTreeMap::new();
+    for split in splits {
+        if split.source != "CUSTOMER_BALANCE" && split.amount > 0.0 {
+            let key = split
+                .payment_method_id
+                .map(|id| id.to_string())
+                .unwrap_or_else(|| "__OTHER__".to_owned());
+            let label = split.method_name.trim();
+            let label = if label.is_empty() { "-" } else { label };
+            labels.entry(key).or_insert_with(|| label.to_owned());
+        }
+    }
+    for advance in advances {
+        if advance.amount > 0.0
+            && let Some(id) = advance.payment_method_id
+        {
+            let label = advance.method_name.trim();
+            let label = if label.is_empty() { "-" } else { label };
+            labels.entry(id.to_string()).or_insert_with(|| label.to_owned());
+        }
+    }
     for payment in payments {
         let method_part = (payment.amount - payment.balance_amount).max(0.0);
         if method_part > 0.0 {

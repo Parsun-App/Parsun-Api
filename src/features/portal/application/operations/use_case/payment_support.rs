@@ -37,6 +37,8 @@ pub struct CreatePaymentInput {
     pub target_order_id: Option<Uuid>,
     pub voucher_path: Option<String>,
     pub splits: Vec<CreatePaymentSplitInput>,
+    pub allow_no_target: bool,
+    pub is_advance: bool,
 }
 
 fn validate_targets(targets: &[CreatePaymentTarget]) -> Result<Decimal, PortalError> {
@@ -268,7 +270,7 @@ pub async fn create_payment<R: PortalRepository>(
         .map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty())
         .ok_or_else(|| PortalError::Validation("Payment date is required".into()))?;
-    if input.target_invoice_id.is_none() && input.target_order_id.is_none() {
+    if input.target_invoice_id.is_none() && input.target_order_id.is_none() && !input.allow_no_target {
         return Err(PortalError::Validation(
             "Target invoice or order is required".into(),
         ));
@@ -315,6 +317,7 @@ pub async fn create_payment<R: PortalRepository>(
         verified_at: None,
         target_invoice_id: input.target_invoice_id,
         target_order_id: input.target_order_id,
+        is_advance: input.is_advance,
         voucher_path: input.voucher_path,
     };
     let saved = repository.insert_payment(&payment).await?;

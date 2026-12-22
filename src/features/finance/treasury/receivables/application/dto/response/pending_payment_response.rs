@@ -26,6 +26,7 @@ pub struct PendingPaymentResponse {
     pub payment_method_name: Option<String>,
     pub status: String,
     pub source: String,
+    pub is_advance: bool,
     pub payment_date: Option<String>,
     pub created_at: Option<String>,
     pub invoice_number: Option<String>,

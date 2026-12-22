@@ -68,7 +68,7 @@ impl<R: PortalRepository> GetPortalDashboardUseCase<R> {
             });
         }
         recent.sort_by(|left, right| right.date.cmp(&left.date));
-        recent.truncate(10);
+        recent.truncate(7);
 
         let pending_amount: f64 = pending_invoices.iter().map(|invoice| money(&invoice.balance())).sum();
         let available_balance = money(&self.repository.customer_balance(customer_id).await?);

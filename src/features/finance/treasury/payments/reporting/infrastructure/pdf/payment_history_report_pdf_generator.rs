@@ -29,7 +29,7 @@ impl PaymentHistoryReportPdfGenerator {
         let rows: Vec<PaymentHistoryRow> = db::query!(
             "SELECT p.payment_number,
                     COALESCE(c.legal_name, '-') AS customer_name,
-                    COALESCE(p.source, '-') AS type_label,
+                    CASE WHEN p.is_advance THEN 'ADVANCE' ELSE COALESCE(p.source, '-') END AS type_label,
                     COALESCE(pm.name, '-') AS method,
                     p.amount::text AS amount,
                     to_char(p.created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at,
