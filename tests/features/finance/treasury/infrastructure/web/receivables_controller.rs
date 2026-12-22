@@ -131,4 +131,22 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
         .await;
     history.assert_ok();
     assert_eq!(history.json()["totalElements"], 1);
+
+    let filtered_history = app
+        .get(&format!(
+            "/api/receivables/payments/history?type=PAYMENT&customerIds={customer}"
+        ))
+        .token(operator_token())
+        .await;
+    filtered_history.assert_ok();
+    assert_eq!(filtered_history.json()["totalElements"], 1);
+
+    let advance_history = app
+        .get(&format!(
+            "/api/receivables/payments/history?type=ADVANCE&customerIds={customer}"
+        ))
+        .token(operator_token())
+        .await;
+    advance_history.assert_ok();
+    assert_eq!(advance_history.json()["totalElements"], 0);
 }

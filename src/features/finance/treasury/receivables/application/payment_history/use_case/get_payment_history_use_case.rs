@@ -9,6 +9,11 @@ use crate::shared::dto::PageResponse;
 #[serde(rename_all = "camelCase")]
 pub struct GetPaymentHistoryQuery {
     pub search: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    pub customer_ids: Option<String>,
+    pub date_from: Option<String>,
+    pub date_to: Option<String>,
     pub page: Option<i64>,
     pub size: Option<i64>,
 }
@@ -32,7 +37,15 @@ impl GetPaymentHistoryUseCase {
         let page = query.page.unwrap_or(0).max(0);
         let size = query.size.unwrap_or(20);
         ReceivablesRepositoryAdapter::new()
-            .find_payment_history(query.search, page, size)
+            .find_payment_history(
+                query.search,
+                query.kind,
+                query.customer_ids,
+                query.date_from,
+                query.date_to,
+                page,
+                size,
+            )
             .await
     }
 

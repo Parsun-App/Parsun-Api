@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::numeric::Decimal;
 use uuid::Uuid;
 
 use crate::features::inventory::warehouses::stock::application::services::sales_stock_service::SalesStockService;
@@ -8,6 +9,7 @@ use crate::features::sales::quotes::application::convert_to_invoice::request::co
 use crate::features::sales::quotes::application::convert_to_invoice::response::quote_converted_to_invoice_response::QuoteConvertedToInvoiceResponse;
 use crate::features::sales::quotes::domain::{exceptions::QuoteError, repository::quote_repository::QuoteRepository};
 use crate::features::sales::shared::stock_allocations::quote_allocations;
+use crate::features::sales::shared::invoice_payments::apply_convert_invoice_payment;
 
 pub struct ConvertQuoteToInvoiceUseCase<R: QuoteRepository> {
     repository: R,
@@ -102,6 +104,10 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         let customer_name = quote.customer_name().to_owned();
         let customer_rif = quote.customer_rif().to_owned();
         let subtotal = quote.subtotal();
+        let subtotal_decimal: Decimal = subtotal
+            .to_string()
+            .parse::<Decimal>()
+            .unwrap_or_else(|_| Decimal::from(0));
         let status = if payment_type == "CASH" {
             "PAID"
         } else {
@@ -160,6 +166,20 @@ impl<R: QuoteRepository> ConvertQuoteToInvoiceUseCase<R> {
         )
         .insert()
         .await?;
+
+        apply_convert_invoice_payment(
+            invoice_id,
+            &invoice_number,
+            &issue_date,
+            authenticated_user_id,
+            &actor_name,
+            request.use_balance,
+            request.balance_amount,
+            request.payment_splits,
+            subtotal_decimal,
+        )
+        .await
+        .map_err(QuoteError::Validation)?;
 
         let allocations = quote_allocations(&quote);
         let quote_number = quote.quote_number().to_owned();

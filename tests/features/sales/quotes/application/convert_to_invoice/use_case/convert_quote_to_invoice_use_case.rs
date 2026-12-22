@@ -74,6 +74,7 @@ fn request(payment_type: Option<&str>) -> ConvertQuoteToInvoiceRequest {
         use_balance: None,
         balance_amount: None,
         payment_method_id: None,
+        payment_splits: None,
         issue_date: Some("2026-12-16".into()),
     }
 }
