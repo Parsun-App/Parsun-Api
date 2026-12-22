@@ -220,18 +220,34 @@ impl PayAllCustomerDebtUseCase {
             .iter()
             .map(|balance| balance.remaining_amount.clone())
             .fold(Decimal::from(0), |acc, value| acc + value);
+        let amount = match request.amount.clone() {
+            Some(value) => {
+                if value <= Decimal::from(0) {
+                    return Err(FinanceError::Validation(
+                        "Payment amount must be greater than zero".into(),
+                    ));
+                }
+                if value > total_amount {
+                    return Err(FinanceError::Validation(
+                        "Payment amount exceeds customer's outstanding debt".into(),
+                    ));
+                }
+                value
+            }
+            None => total_amount.clone(),
+        };
         let balance_used = if request.use_balance == Some(true) {
             request.balance_amount.clone().unwrap_or_else(|| Decimal::from(0))
         } else {
             Decimal::from(0)
         };
-        if balance_used > total_amount {
+        if balance_used > amount {
             return Err(FinanceError::Validation(
-                "Balance amount cannot exceed customer's outstanding debt".into(),
+                "Balance amount cannot exceed payment amount".into(),
             ));
         }
         let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
-        let cash_amount = total_amount.clone() - balance_used.clone();
+        let cash_amount = amount.clone() - balance_used.clone();
         if !has_splits && cash_amount > Decimal::from(0) && request.payment_method_id.is_none() {
             return Err(FinanceError::Validation(
                 "Payment method is required when payment amount is greater than zero".into(),
@@ -254,13 +270,18 @@ impl PayAllCustomerDebtUseCase {
             .filter(|value| !value.is_empty())
             .map(str::to_owned);
         let has_splits = request.payment_splits.as_ref().is_some_and(|items| !items.is_empty());
+        let default_notes = if amount == total_amount {
+            "Pago total de deuda del cliente"
+        } else {
+            "Pago parcial de deuda del cliente"
+        };
         let mut paid_by_invoice = HashMap::new();
         let allocated = apply_planned_payment(
             &repository,
             &allocations,
             &mut paid_by_invoice,
             &remaining_balances,
-            total_amount.clone(),
+            amount.clone(),
             balance_used,
             request.payment_method_id,
             request.reference_number.clone(),
@@ -268,14 +289,14 @@ impl PayAllCustomerDebtUseCase {
             customer_id,
             user_id,
             user_name,
-            custom_notes.unwrap_or_else(|| "Pago total de deuda del cliente".to_owned()),
+            custom_notes.unwrap_or_else(|| default_notes.to_owned()),
             voucher_path,
             request.payment_splits.clone(),
             &request.justificante,
             &request.justificantes,
         )
         .await?;
-        if allocated != total_amount {
+        if allocated != amount {
             return Err(FinanceError::Conflict(
                 "Payment could not be fully allocated to invoices".into(),
             ));
