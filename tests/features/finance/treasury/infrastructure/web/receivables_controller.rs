@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::testing::prelude::*;
 use uuid::Uuid;
 
@@ -83,6 +84,12 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
     let product = create_product(&app, "RecProduct").await;
     add_stock(&app, warehouse, product, 5.0).await;
     let (customer, _) = create_customer(&app, "ReceivableCustomer", false, warehouse).await;
+    let alias: Option<String> = db::query!("SELECT alias FROM customers WHERE id = {customer}")
+        .scalar::<String>()
+        .await
+        .expect("alias");
+    let alias = alias.expect("alias");
+    let alias_token = alias.split_whitespace().last().expect("alias token").to_owned();
     let invoice = create_invoice(&app, customer, product, warehouse, 2.0, 50.0).await;
     let method = create_payment_method(&app, &unique_name("RecPM")).await;
     create_payment(&app, customer, invoice, Some(method), 30.0, "PENDING").await;
@@ -92,6 +99,15 @@ async fn lists_customer_debt_invoices_and_payment_history(app: Application) {
     assert!(summary.json()["totalDebt"].as_f64().unwrap() >= 100.0);
     assert!(summary.json().get("totalPendingValidationAmount").is_none());
     assert!(summary.json().get("overdueInvoicesCount").is_none());
+
+    let by_alias = app
+        .get(&format!("/api/receivables/customers?search={alias_token}"))
+        .token(operator_token())
+        .await;
+    by_alias
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.customerId", customer.to_string());
 
     let customer_summary = app
         .get(&format!("/api/receivables/customers/{customer}"))
