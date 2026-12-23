@@ -149,7 +149,7 @@ impl ReceivablesRepositoryAdapter {
                 FROM payments WHERE status = 'PENDING'
                 GROUP BY customer_id
              ) pending ON pending.customer_id = c.id
-             WHERE ($1::text IS NULL OR c.legal_name ILIKE $1 OR c.rif ILIKE $1)",
+             WHERE ($1::text IS NULL OR c.legal_name ILIKE $1 OR c.alias ILIKE $1 OR c.rif ILIKE $1)",
         );
         if let Some(action) = action {
             match action {
@@ -177,7 +177,7 @@ impl ReceivablesRepositoryAdapter {
         }
         let order = customer_order(sort.as_deref());
         let search_order = if pattern.is_some() {
-            "CASE WHEN c.legal_name ILIKE substring($1::text from 2) OR c.rif ILIKE substring($1::text from 2) THEN 0 ELSE 1 END, "
+            "CASE WHEN c.legal_name ILIKE substring($1::text from 2) OR c.alias ILIKE substring($1::text from 2) OR c.rif ILIKE substring($1::text from 2) THEN 0 ELSE 1 END, "
         } else {
             ""
         };
@@ -195,7 +195,7 @@ impl ReceivablesRepositoryAdapter {
         } else if let Some(pattern) = pattern.clone() {
             connection
                 .query(AssertSqlSafe(
-                    "SELECT COUNT(*) FROM customers c WHERE c.legal_name ILIKE $1 OR c.rif ILIKE $1".to_string(),
+                    "SELECT COUNT(*) FROM customers c WHERE c.legal_name ILIKE $1 OR c.alias ILIKE $1 OR c.rif ILIKE $1".to_string(),
                 ))
                 .bind(pattern)
                 .scalar::<i64>()

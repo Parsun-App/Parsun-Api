@@ -324,7 +324,7 @@ impl CustomerRepository for PostgresCustomerRepository {
     ) -> Result<(Vec<Customer>, i64), CustomerError> {
         let search = filters.search.clone();
         let search_order = if search.is_some() {
-            "CASE WHEN c.legal_name ILIKE $1 || '%' OR c.rif ILIKE $1 || '%' THEN 0 ELSE 1 END, "
+            "CASE WHEN c.legal_name ILIKE $1 || '%' OR c.alias ILIKE $1 || '%' OR c.rif ILIKE $1 || '%' THEN 0 ELSE 1 END, "
         } else {
             ""
         };
@@ -333,7 +333,7 @@ impl CustomerRepository for PostgresCustomerRepository {
         let active = filters.active;
         let portal_access = filters.portal_access;
         let has_active_warehouse = filters.has_active_warehouse;
-        let where_sql = "WHERE ($1::text IS NULL OR c.legal_name ILIKE '%' || $1 || '%' OR c.rif ILIKE '%' || $1 || '%') \
+        let where_sql = "WHERE ($1::text IS NULL OR c.legal_name ILIKE '%' || $1 || '%' OR c.alias ILIKE '%' || $1 || '%' OR c.rif ILIKE '%' || $1 || '%') \
             AND ($2::text IS NULL OR c.rif ILIKE '%' || $2 || '%') \
             AND ($3::text IS NULL OR c.type = $3) \
             AND ($4::boolean IS NULL OR c.active = $4) \

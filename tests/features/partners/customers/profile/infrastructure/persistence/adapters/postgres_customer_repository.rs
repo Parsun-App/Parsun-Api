@@ -124,6 +124,33 @@ async fn lists_filters_and_orders_customers(_app: Application) {
 }
 
 #[laravel::test]
+async fn searches_customers_by_alias(_app: Application) {
+    let repo = PostgresCustomerRepository::new();
+    let token = format!("Alias{}", Uuid::new_v4().simple());
+    let mut customer = Customer::create(
+        1,
+        "Alias Search Corp",
+        "BUSINESS",
+        &unique_rif(),
+        &format!("{token} Match"),
+        0,
+        Decimal::from(0i64),
+    )
+    .expect("customer");
+    customer.update_notes(Some("Test notes".into()));
+    repo.save(&customer).await.expect("saved");
+
+    let filters = CustomerFilters {
+        search: Some(token),
+        ..CustomerFilters::default()
+    };
+    let (rows, total) = repo.list(&filters, 0, 10, "c.legal_name ASC").await.expect("list");
+    assert_eq!(total, 1);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id, customer.id);
+}
+
+#[laravel::test]
 async fn tracks_associated_records_and_deletes_customer(_app: Application) {
     let repo = PostgresCustomerRepository::new();
     let mut customer = Customer::create(

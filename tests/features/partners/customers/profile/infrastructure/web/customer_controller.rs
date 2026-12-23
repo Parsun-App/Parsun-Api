@@ -271,6 +271,31 @@ async fn lists_customers_with_filters_and_pagination(app: Application) {
 }
 
 #[laravel::test]
+async fn searches_customers_by_alias_in_list_and_picker(app: Application) {
+    let warehouse_id = insert_warehouse("Alias WH").await;
+    let alias_token = format!("AliasSearch{}", Uuid::new_v4().simple());
+    let mut body = payload("Alias Only Corp", "BUSINESS", &unique_rif(), warehouse_id, true);
+    body["alias"] = json!(alias_token);
+    let response = app.post("/api/customers").token(admin_token()).json(body).await;
+    response.assert_created();
+    let id = Uuid::parse_str(response.json()["id"].as_str().expect("id")).expect("uuid");
+
+    app.get(&format!("/api/customers?search={alias_token}"))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", id.to_string());
+
+    app.get(&format!("/api/customers/picker?search={alias_token}"))
+        .token(operator_token())
+        .await
+        .assert_ok()
+        .assert_json_path("totalElements", 1)
+        .assert_json_path("content.0.id", id.to_string());
+}
+
+#[laravel::test]
 async fn lists_deletable_customers_action_and_picker(app: Application) {
     let warehouse_id = insert_warehouse("Picker WH").await;
     let prefix = format!("Picker{}", Uuid::new_v4().simple());
