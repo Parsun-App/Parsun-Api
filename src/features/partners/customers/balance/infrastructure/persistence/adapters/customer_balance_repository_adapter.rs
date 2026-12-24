@@ -138,16 +138,47 @@ impl CustomerBalanceRepository for CustomerBalanceRepositoryAdapter {
         page: i64,
         size: i64,
     ) -> Result<(Vec<BalanceTransaction>, i64), BalanceError> {
-        let total: i64 = db::query!("SELECT COUNT(*) FROM balance_transactions WHERE customer_id = {customer_id}")
-            .scalar::<i64>()
-            .await?
-            .unwrap_or(0);
+        self.find_transactions_by_customer_id_filtered(customer_id, page, size, &[])
+            .await
+    }
+
+    async fn find_transactions_by_customer_id_filtered(
+        &self,
+        customer_id: Uuid,
+        page: i64,
+        size: i64,
+        kinds: &[String],
+    ) -> Result<(Vec<BalanceTransaction>, i64), BalanceError> {
+        let kinds_filter = kinds
+            .iter()
+            .map(|kind| kind.trim().to_uppercase())
+            .filter(|kind| !kind.is_empty())
+            .collect::<Vec<_>>();
+        let kinds_value = (!kinds_filter.is_empty()).then(|| kinds_filter.join(","));
+        let total: i64 = db::query!(
+            "SELECT COUNT(*) FROM balance_transactions
+             WHERE customer_id = {customer_id}
+               AND ({kinds_value}::text IS NULL OR (
+                   type = ANY(string_to_array({kinds_value}::text, ','))
+                   OR ('CREDITS' = ANY(string_to_array({kinds_value}::text, ',')) AND amount > 0)
+                   OR ('USES' = ANY(string_to_array({kinds_value}::text, ',')) AND amount < 0)
+               ))"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
         let offset = page * size;
         let rows: Vec<TransactionRow> = db::query!(
             "SELECT id, customer_id, type AS kind, amount, reference_type, reference_id, number, \
                     reference_number, created_by, \
                     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at \
-             FROM balance_transactions WHERE customer_id = {customer_id} \
+             FROM balance_transactions
+             WHERE customer_id = {customer_id}
+               AND ({kinds_value}::text IS NULL OR (
+                   type = ANY(string_to_array({kinds_value}::text, ','))
+                   OR ('CREDITS' = ANY(string_to_array({kinds_value}::text, ',')) AND amount > 0)
+                   OR ('USES' = ANY(string_to_array({kinds_value}::text, ',')) AND amount < 0)
+               ))
              ORDER BY created_at DESC LIMIT {size} OFFSET {offset}"
         )
         .select_as()

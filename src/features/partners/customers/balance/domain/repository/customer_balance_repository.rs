@@ -14,4 +14,14 @@ pub trait CustomerBalanceRepository {
         page: i64,
         size: i64,
     ) -> Result<(Vec<BalanceTransaction>, i64), BalanceError>;
+    async fn find_transactions_by_customer_id_filtered(
+        &self,
+        customer_id: Uuid,
+        page: i64,
+        size: i64,
+        kinds: &[String],
+    ) -> Result<(Vec<BalanceTransaction>, i64), BalanceError> {
+        let _ = kinds;
+        self.find_transactions_by_customer_id(customer_id, page, size).await
+    }
 }
