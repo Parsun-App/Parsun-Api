@@ -11,5 +11,6 @@ pub const PERMISSIONS: &[PermissionModule] = &[PermissionModule::new(
         "CREATE",
         "VIEW_BALANCE",
         "BALANCE",
+        "REPORT_BALANCE",
     ],
 )];

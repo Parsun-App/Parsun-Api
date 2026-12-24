@@ -15,7 +15,9 @@ pub async fn recalculate_invoice_status(invoice_id: Uuid) -> laravel::Result<()>
         return Ok(());
     }
     let paid: Option<f64> = db::query!(
-        "SELECT COALESCE((SELECT SUM(allocated_amount) FROM payment_allocations WHERE invoice_id = {invoice_id}), 0)::float8 AS paid"
+        "SELECT COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+            JOIN payments p ON p.id = pa.payment_id
+            WHERE pa.invoice_id = {invoice_id} AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0)::float8 AS paid"
     )
     .scalar::<f64>()
     .await?;

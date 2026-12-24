@@ -45,6 +45,18 @@ async fn translate_business_and_detail_messages_with_parameters(_app: Applicatio
             "La cantidad devuelta (12) supera la cantidad original (7)"
         );
         assert_eq!(
+            translate_message("Credit note amount cannot exceed the invoice total (267.06)"),
+            "El monto de la nota de crédito no puede superar el total de la factura (267.06)"
+        );
+        assert_eq!(
+            translate_message("Return line product does not match the invoice line"),
+            "El producto de la devolución no coincide con la línea de la factura"
+        );
+        assert_eq!(
+            translate_message("Cannot cancel an invoice with active payments or notes"),
+            "No se puede cancelar una factura con pagos activos o notas"
+        );
+        assert_eq!(
             translate_message("Unsupported language"),
             "El idioma debe ser español (es) o inglés (en)"
         );
@@ -68,6 +80,18 @@ async fn translate_business_and_detail_messages_with_parameters(_app: Applicatio
         assert_eq!(
             translate_message("La cantidad devuelta (12) excede la cantidad original (7)"),
             "Returned quantity (12) exceeds the original quantity (7)"
+        );
+        assert_eq!(
+            translate_message("Credit note amount cannot exceed the invoice total (267.06)"),
+            "Credit note amount cannot exceed the invoice total (267.06)"
+        );
+        assert_eq!(
+            translate_message("Return line product does not match the invoice line"),
+            "Return line product does not match the invoice line"
+        );
+        assert_eq!(
+            translate_message("Cannot cancel an invoice with active payments or notes"),
+            "Cannot cancel an invoice with active payments or notes"
         );
         assert_eq!(
             translate_message("User name cannot exceed 100 characters"),

@@ -43,17 +43,35 @@ impl<R: CreditNoteRepository> CreateCreditNoteUseCase<R> {
             ));
         }
 
-        let invoice: Option<(String, String, Uuid)> =
-            db::query!("SELECT invoice_number, status, customer_id FROM invoices WHERE id = {invoice_id}")
-                .select_one_as()
-                .await?;
-        let Some((invoice_number, invoice_status, customer_id)) = invoice else {
+        let invoice: Option<(String, String, Uuid, f64, f64, f64, f64)> = db::query!(
+            "SELECT i.invoice_number, i.status, i.customer_id,
+                    i.subtotal::float8 AS subtotal,
+                    i.returned_total::float8 AS returned_total,
+                    COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)::float8 AS credits,
+                    COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)::float8 AS debits
+             FROM invoices i WHERE i.id = {invoice_id}"
+        )
+        .select_one_as()
+        .await?;
+        let Some((invoice_number, invoice_status, customer_id, subtotal, returned_total, credits, debits)) = invoice
+        else {
             return Err(CreditNoteError::NotFound(invoice_id));
         };
         if !invoice_operation_policy::allows_notes(&invoice_status) {
             return Err(CreditNoteError::InvalidState(format!(
                 "Cannot create credit note for invoice {invoice_number}. Current status: {}",
                 status_label(&invoice_status)
+            )));
+        }
+        let effective_total = (subtotal - returned_total - credits + debits).max(0.0);
+        if effective_total <= 0.005 {
+            return Err(CreditNoteError::Validation(
+                "Invoice has no remaining amount available for a credit note".into(),
+            ));
+        }
+        if amount > effective_total + 0.005 {
+            return Err(CreditNoteError::Validation(format!(
+                "Credit note amount cannot exceed the invoice total ({effective_total:.2})"
             )));
         }
 

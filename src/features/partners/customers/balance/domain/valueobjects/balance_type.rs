@@ -6,6 +6,7 @@ pub enum BalanceType {
     Invoices,
     Refund,
     CreditNote,
+    Manual,
 }
 
 impl BalanceType {
@@ -17,6 +18,7 @@ impl BalanceType {
             Self::Invoices => "INVOICES",
             Self::Refund => "REFUND",
             Self::CreditNote => "CREDIT_NOTE",
+            Self::Manual => "MANUAL",
         }
     }
 
@@ -29,6 +31,7 @@ impl BalanceType {
             "PAY" | "PAYMENTS" => Self::Payments,
             "REF" | "REFUND" => Self::Refund,
             "CREDIT_NOTE" | "CN" => Self::CreditNote,
+            "MAN" | "MANUAL" | "ADD" | "ADJUSTMENT" => Self::Manual,
             _ => Self::Invoices,
         }
     }

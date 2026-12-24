@@ -261,10 +261,7 @@ impl Invoice {
     }
 
     pub fn calculate_total(&self, credit_applied: f64, debit_applied: f64) -> f64 {
-        if self.return_status.as_deref() == Some("FULL") {
-            return 0.0;
-        }
-        self.subtotal - self.returned_total - credit_applied + debit_applied
+        (self.subtotal - self.returned_total - credit_applied + debit_applied).max(0.0)
     }
 
     pub fn with_children(

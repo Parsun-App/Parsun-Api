@@ -443,7 +443,7 @@ impl PaymentRepositoryAdapter {
                 - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
                 + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
                 - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
-                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    JOIN payments p ON p.id = pa.payment_id AND p.status NOT IN ('CANCELLED', 'REJECTED')
                     WHERE pa.invoice_id = i.id), 0)
                 - COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
                     JOIN payments p ON p.id = pt.payment_id AND p.status = 'PENDING'
@@ -493,7 +493,7 @@ impl PaymentRepositoryAdapter {
                 FROM (
                     SELECT pa.invoice_id, pa.allocated_amount AS amount
                     FROM payment_allocations pa
-                    JOIN payments p ON p.id = pa.payment_id AND p.status <> 'CANCELLED'
+                    JOIN payments p ON p.id = pa.payment_id AND p.status NOT IN ('CANCELLED', 'REJECTED')
                     JOIN customer_invoices ci ON ci.id = pa.invoice_id
                     UNION ALL
                     SELECT pt.invoice_id, pt.amount
@@ -554,7 +554,7 @@ impl PaymentRepositoryAdapter {
                     COALESCE((SELECT SUM(amount) FROM debit_notes WHERE invoice_id = i.id), 0) AS debit,
                     COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                         JOIN payments p ON p.id = a.payment_id
-                        WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) AS paid
+                        WHERE a.invoice_id = i.id AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0) AS paid
                  FROM invoices i WHERE i.id = $1"
                     .to_string(),
             ))
@@ -601,10 +601,10 @@ impl PaymentRepositoryAdapter {
                         + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
                         - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                             JOIN payments p ON p.id = a.payment_id
-                            WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0)) <= 0 THEN 'PAID'
+                            WHERE a.invoice_id = i.id AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0)) <= 0 THEN 'PAID'
                     WHEN COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                             JOIN payments p ON p.id = a.payment_id
-                            WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) > 0 THEN 'PARTIALLY_PAID'
+                            WHERE a.invoice_id = i.id AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0) > 0 THEN 'PARTIALLY_PAID'
                     ELSE 'PENDING_PAYMENT'
                  END,
                  updated_at = CURRENT_TIMESTAMP

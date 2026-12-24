@@ -79,7 +79,7 @@ impl PaymentAllocationRepositoryAdapter {
             "SELECT a.invoice_id, COALESCE(SUM(a.allocated_amount), 0) AS total
              FROM payment_allocations a
              JOIN payments p ON p.id = a.payment_id
-             WHERE a.invoice_id IN ({...ids}) AND p.status <> 'CANCELLED'
+             WHERE a.invoice_id IN ({...ids}) AND p.status NOT IN ('CANCELLED', 'REJECTED')
              GROUP BY a.invoice_id"
         )
         .select_as()

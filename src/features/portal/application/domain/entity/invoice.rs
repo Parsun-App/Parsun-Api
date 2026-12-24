@@ -35,10 +35,13 @@ pub struct Invoice {
 
 impl Invoice {
     pub fn total(&self) -> Decimal {
-        if self.return_status.as_deref() == Some("FULL") {
-            return Decimal::from(0);
+        let total = self.subtotal.clone() - self.returned_total.clone() - self.credit_applied.clone()
+            + self.debit_applied.clone();
+        if total < Decimal::from(0) {
+            Decimal::from(0)
+        } else {
+            total
         }
-        self.subtotal.clone() - self.returned_total.clone() - self.credit_applied.clone() + self.debit_applied.clone()
     }
 
     pub fn balance(&self) -> Decimal {

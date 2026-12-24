@@ -3,6 +3,7 @@ pub mod advance;
 pub mod consume;
 pub mod dto;
 pub mod get;
+pub mod manual;
 pub mod mappers;
 pub mod refund;
 pub mod services;

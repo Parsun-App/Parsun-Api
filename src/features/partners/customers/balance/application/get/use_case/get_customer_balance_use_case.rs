@@ -31,6 +31,16 @@ impl<R: CustomerBalanceRepository> GetCustomerBalanceUseCase<R> {
         page: i64,
         size: i64,
     ) -> Result<PageResponse<BalanceTransactionResponse>, BalanceError> {
+        self.get_transactions_filtered(customer_id, page, size, &[]).await
+    }
+
+    pub async fn get_transactions_filtered(
+        &self,
+        customer_id: Uuid,
+        page: i64,
+        size: i64,
+        kinds: &[String],
+    ) -> Result<PageResponse<BalanceTransactionResponse>, BalanceError> {
         if page < 0 || size < 1 {
             return Err(BalanceError::Validation(
                 "Page must be non-negative and size must be positive".into(),
@@ -38,7 +48,7 @@ impl<R: CustomerBalanceRepository> GetCustomerBalanceUseCase<R> {
         }
         let (transactions, total) = self
             .repository
-            .find_transactions_by_customer_id(customer_id, page, size)
+            .find_transactions_by_customer_id_filtered(customer_id, page, size, kinds)
             .await?;
         let content = transactions
             .iter()

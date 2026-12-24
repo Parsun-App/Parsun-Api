@@ -93,6 +93,44 @@ async fn returns_credit_status_with_overdue_invoice(app: Application) {
 }
 
 #[laravel::test]
+async fn ignores_cancelled_payment_allocations_in_credit_status(app: Application) {
+    let customer_id = insert_customer("Cancelled Payment Corp", 200).await;
+    let number = insert_invoice(customer_id, "Cancelled Payment Corp", 80).await;
+    let invoice_id: Uuid = db::query!("SELECT id FROM invoices WHERE invoice_number = {number}")
+        .scalar::<Uuid>()
+        .await
+        .expect("invoice id")
+        .expect("invoice id");
+    let payment_id = Uuid::new_v4();
+    let payment_number = format!("PAY-{}", &Uuid::new_v4().simple().to_string()[..8]);
+    let amount = laravel::numeric::Decimal::from(80i64);
+    db::query!(
+        "INSERT INTO payments (id, payment_number, customer_id, amount, payment_date, status,
+                               target_invoice_id, applied_amount)
+         VALUES ({payment_id}, {payment_number}, {customer_id}, {amount}, CURRENT_DATE, 'CANCELLED',
+                 {invoice_id}, {amount})"
+    )
+    .insert()
+    .await
+    .expect("payment");
+    let allocation_id = Uuid::new_v4();
+    db::query!(
+        "INSERT INTO payment_allocations (id, payment_id, invoice_id, allocated_amount)
+         VALUES ({allocation_id}, {payment_id}, {invoice_id}, {amount})"
+    )
+    .insert()
+    .await
+    .expect("allocation");
+
+    app.get(&format!("/api/customers/{customer_id}/credit"))
+        .token(admin_token())
+        .await
+        .assert_ok()
+        .assert_json_path("pendingBalance", 80.0)
+        .assert_json_path("availableCredit", 120.0);
+}
+
+#[laravel::test]
 async fn rejects_unknown_customer_and_invalid_uuid(app: Application) {
     app.get(&format!("/api/customers/{}/credit", Uuid::new_v4()))
         .token(admin_token())

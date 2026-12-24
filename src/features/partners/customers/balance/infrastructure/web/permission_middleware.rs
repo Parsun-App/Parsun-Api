@@ -15,6 +15,11 @@ const ROUTES: &[RoutePermission] = &[
     ),
     RoutePermission::new(
         "POST",
+        "/api/customers/*/balance/add",
+        Some("CONTACTS_CUSTOMERS_BALANCE"),
+    ),
+    RoutePermission::new(
+        "POST",
         "/api/customers/*/balance/advance",
         Some("FINANCE_TREASURY_RECEIVABLES_ADVANCE"),
     ),
@@ -22,6 +27,16 @@ const ROUTES: &[RoutePermission] = &[
         "POST",
         "/api/customers/*/balance/refund",
         Some("FINANCE_TREASURY_RECEIVABLES_REFUND"),
+    ),
+    RoutePermission::new(
+        "GET",
+        "/api/reports/customers/balance-movements/pdf",
+        Some("CONTACTS_CUSTOMERS_REPORT_BALANCE"),
+    ),
+    RoutePermission::new(
+        "GET",
+        "/api/reports/customers/balance-movements/excel",
+        Some("CONTACTS_CUSTOMERS_REPORT_BALANCE"),
     ),
 ];
 

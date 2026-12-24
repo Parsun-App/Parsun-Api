@@ -14,7 +14,9 @@ const INVOICE_COLUMNS: &str = "i.id, i.invoice_number, i.customer_id, i.customer
     i.subtotal, i.returned_total, i.return_status,
     COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0) AS credit_applied,
     COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0) AS debit_applied,
-    COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0) AS paid_amount,
+    COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+        JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
+        WHERE pa.invoice_id = i.id), 0) AS paid_amount,
     (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
                           JOIN payments p ON p.id = pt.payment_id
                           WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)
@@ -175,7 +177,9 @@ pub async fn find_invoice_by_id(id: Uuid) -> Result<Option<Invoice>, PortalError
                 i.subtotal, i.returned_total, i.return_status,
                 COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0) AS credit_applied,
                 COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0) AS debit_applied,
-                COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0) AS paid_amount,
+                COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+                    JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
+                    WHERE pa.invoice_id = i.id), 0) AS paid_amount,
                 (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
                           JOIN payments p ON p.id = pt.payment_id
                           WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)

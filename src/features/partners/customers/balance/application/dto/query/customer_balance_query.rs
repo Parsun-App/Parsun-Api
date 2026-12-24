@@ -8,4 +8,6 @@ use uuid::Uuid;
 pub struct GetTransactionsQuery {
     pub page: Option<i64>,
     pub size: Option<i64>,
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
 }

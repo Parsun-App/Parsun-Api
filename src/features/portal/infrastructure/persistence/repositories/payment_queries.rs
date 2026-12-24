@@ -274,7 +274,9 @@ pub async fn unpaid_invoice_balances(customer_id: Uuid) -> Result<Vec<InvoiceBal
                     i.subtotal - i.returned_total
                     - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
                     + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
-                    - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)
+                    - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+                        JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
+                        WHERE pa.invoice_id = i.id), 0)
                     - (COALESCE((SELECT SUM(pt.amount) FROM payment_targets pt
                           JOIN payments p ON p.id = pt.payment_id
                           WHERE p.customer_id = i.customer_id AND p.status = 'PENDING' AND pt.invoice_id = i.id), 0)
@@ -378,10 +380,10 @@ pub async fn recalculate_invoice_status(invoice_id: Uuid) -> Result<(), PortalEr
                     + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
                     - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                         JOIN payments p ON p.id = a.payment_id
-                        WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0)) <= 0 THEN 'PAID'
+                        WHERE a.invoice_id = i.id AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0)) <= 0 THEN 'PAID'
                 WHEN COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
                         JOIN payments p ON p.id = a.payment_id
-                        WHERE a.invoice_id = i.id AND p.status <> 'CANCELLED'), 0) > 0 THEN 'PARTIALLY_PAID'
+                        WHERE a.invoice_id = i.id AND p.status NOT IN ('CANCELLED', 'REJECTED')), 0) > 0 THEN 'PARTIALLY_PAID'
                 ELSE 'PENDING_PAYMENT'
              END,
              updated_at = CURRENT_TIMESTAMP
