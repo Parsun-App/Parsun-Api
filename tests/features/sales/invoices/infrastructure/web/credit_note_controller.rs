@@ -93,6 +93,32 @@ async fn creates_credit_note_and_recalculates_invoice_status(app: Application) {
 }
 
 #[laravel::test]
+async fn rejects_credit_note_above_invoice_total(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    app.post(&format!("/api/invoices/{invoice_id}/credit-notes"))
+        .token(admin_token())
+        .json(json!({
+            "amount": 25.0,
+            "reason": "Above total"
+        }))
+        .await
+        .assert_bad_request();
+
+    let detail = app
+        .get(&format!("/api/invoices/{invoice_id}"))
+        .token(admin_token())
+        .await;
+    detail
+        .assert_ok()
+        .assert_json_path("status", "PENDING_PAYMENT")
+        .assert_json_path("creditApplied", 0.0)
+        .assert_json_path("total", 20.0);
+}
+
+#[laravel::test]
 async fn rejects_invalid_credit_notes(app: Application) {
     let fixture = create_sales_fixture(&app).await;
     let invoice = create_confirmed_credit_invoice(&app, &fixture).await;

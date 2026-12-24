@@ -100,11 +100,9 @@ impl InvoiceMapper {
     }
 
     pub fn to_list_response(projection: &InvoiceListProjection) -> InvoiceListResponse {
-        let total = if projection.return_status.as_deref() == Some("FULL") {
-            0.0
-        } else {
-            projection.subtotal - projection.returned_total - projection.credit_applied + projection.debit_applied
-        };
+        let total = (projection.subtotal - projection.returned_total - projection.credit_applied
+            + projection.debit_applied)
+            .max(0.0);
         InvoiceListResponse {
             id: projection.id,
             invoice_number: projection.invoice_number.clone(),

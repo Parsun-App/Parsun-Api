@@ -231,7 +231,7 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
                         - COALESCE(pa.total_paid, 0) - COALESCE(cn.total_credit, 0)
                         + COALESCE(dn.total_debit, 0)) AS balance
                 FROM invoices i
-                LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON pa.invoice_id = i.id
+                LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS total_paid FROM payment_allocations pa JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED') GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id
                 LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_credit FROM credit_notes GROUP BY invoice_id) cn ON cn.invoice_id = i.id
                 LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_debit FROM debit_notes GROUP BY invoice_id) dn ON dn.invoice_id = i.id
                 WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')
@@ -389,7 +389,7 @@ impl DashboardQueryGateway for PostgresDashboardQueryAdapter {
                     SUM({balance})::float8 AS amount
              FROM invoices i
              JOIN customers c ON c.id = i.customer_id
-             LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON pa.invoice_id = i.id
+             LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS total_paid FROM payment_allocations pa JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED') GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_credit FROM credit_notes GROUP BY invoice_id) cn ON cn.invoice_id = i.id
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_debit FROM debit_notes GROUP BY invoice_id) dn ON dn.invoice_id = i.id
              WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')

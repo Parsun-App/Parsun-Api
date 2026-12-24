@@ -22,6 +22,7 @@ fn to_f64(value: &Decimal) -> f64 {
 const INVOICE_SUMS: &str = "LEFT JOIN (
         SELECT p_allocs.invoice_id, SUM(p_allocs.allocated_amount) AS total_paid
         FROM payment_allocations p_allocs
+        JOIN payments pay ON pay.id = p_allocs.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
         GROUP BY p_allocs.invoice_id
     ) pa ON i.id = pa.invoice_id
     LEFT JOIN (
@@ -281,7 +282,9 @@ impl ReceivablesRepositoryAdapter {
             .query(AssertSqlSafe(
                 "WITH customer_debt AS (
                     SELECT (i.subtotal - COALESCE(i.returned_total, 0)
-                        - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)
+                        - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa
+                            JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
+                            WHERE pa.invoice_id = i.id), 0)
                         - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
                         + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)) AS balance
                     FROM invoices i
@@ -450,7 +453,9 @@ impl ReceivablesRepositoryAdapter {
                 FROM invoices i
                 LEFT JOIN LATERAL (
                     SELECT SUM(pa.allocated_amount) AS total_paid
-                    FROM payment_allocations pa WHERE pa.invoice_id = i.id
+                    FROM payment_allocations pa
+                    JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
+                    WHERE pa.invoice_id = i.id
                 ) pa_sum ON true
                 LEFT JOIN LATERAL (
                     SELECT SUM(cn.amount) AS credit_applied
@@ -948,7 +953,7 @@ impl ReceivablesRepositoryAdapter {
                         THEN i.subtotal - COALESCE(i.returned_total, 0) - COALESCE(pa.total_paid, 0)
                             - COALESCE(cn.total_credit, 0) + COALESCE(dn.total_debit, 0) ELSE 0 END) AS age120_plus
                 FROM invoices i
-                LEFT JOIN (SELECT invoice_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY invoice_id) pa ON i.id = pa.invoice_id
+                LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS total_paid FROM payment_allocations pa JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED') GROUP BY pa.invoice_id) pa ON i.id = pa.invoice_id
                 LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_credit FROM credit_notes GROUP BY invoice_id) cn ON i.id = cn.invoice_id
                 LEFT JOIN (SELECT invoice_id, SUM(amount) AS total_debit FROM debit_notes GROUP BY invoice_id) dn ON i.id = dn.invoice_id
                 WHERE i.status NOT IN ('CANCELLED', 'DRAFT', 'PAID') AND i.status <> 'FULLY_RETURNED'

@@ -517,50 +517,53 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
             .await?;
         }
 
-        db::query!(
-            "DELETE FROM invoice_line_allocations
-             WHERE invoice_line_id IN (SELECT id FROM invoice_lines WHERE invoice_id = {id})"
-        )
-        .delete()
-        .await?;
-        db::query!("DELETE FROM invoice_lines WHERE invoice_id = {id}")
+        let replace_lines = !exists || status == "DRAFT";
+        if replace_lines {
+            db::query!(
+                "DELETE FROM invoice_line_allocations
+                 WHERE invoice_line_id IN (SELECT id FROM invoice_lines WHERE invoice_id = {id})"
+            )
             .delete()
             .await?;
+            db::query!("DELETE FROM invoice_lines WHERE invoice_id = {id}")
+                .delete()
+                .await?;
 
-        for line in invoice.lines() {
-            let line_id = line.id();
-            let product_id = line.product_id();
-            let product_name = line.product_name().to_owned();
-            let product_code = line.product_code().to_owned();
-            let quantity = line.quantity();
-            let returned_quantity = line.returned_quantity();
-            let unit_price = line.unit_price();
-            let line_total = line.line_total();
-            let sell_by_lot = line.sell_by_lot();
-            let lot_type = line.lot_type().map(str::to_owned);
-            let units_per_lot = line.units_per_lot();
-            let base_quantity = line.base_quantity();
-            db::query!(
-                "INSERT INTO invoice_lines (id, invoice_id, product_id, product_name, product_code,
-                                            quantity, returned_quantity, unit_price, line_total,
-                                            sell_by_lot, lot_type, units_per_lot, base_quantity)
-                 VALUES ({line_id}, {id}, {product_id}, {product_name}, {product_code},
-                         {quantity}::numeric, {returned_quantity}::numeric, {unit_price}::numeric,
-                         {line_total}::numeric, {sell_by_lot}, {lot_type}, {units_per_lot},
-                         {base_quantity}::numeric)"
-            )
-            .insert()
-            .await?;
-            for allocation in line.allocations() {
-                let allocation_id = allocation.id();
-                let warehouse_id = allocation.warehouse_id();
-                let allocated = allocation.allocated();
+            for line in invoice.lines() {
+                let line_id = line.id();
+                let product_id = line.product_id();
+                let product_name = line.product_name().to_owned();
+                let product_code = line.product_code().to_owned();
+                let quantity = line.quantity();
+                let returned_quantity = line.returned_quantity();
+                let unit_price = line.unit_price();
+                let line_total = line.line_total();
+                let sell_by_lot = line.sell_by_lot();
+                let lot_type = line.lot_type().map(str::to_owned);
+                let units_per_lot = line.units_per_lot();
+                let base_quantity = line.base_quantity();
                 db::query!(
-                    "INSERT INTO invoice_line_allocations (id, invoice_line_id, warehouse_id, allocated)
-                     VALUES ({allocation_id}, {line_id}, {warehouse_id}, {allocated}::numeric)"
+                    "INSERT INTO invoice_lines (id, invoice_id, product_id, product_name, product_code,
+                                                quantity, returned_quantity, unit_price, line_total,
+                                                sell_by_lot, lot_type, units_per_lot, base_quantity)
+                     VALUES ({line_id}, {id}, {product_id}, {product_name}, {product_code},
+                             {quantity}::numeric, {returned_quantity}::numeric, {unit_price}::numeric,
+                             {line_total}::numeric, {sell_by_lot}, {lot_type}, {units_per_lot},
+                             {base_quantity}::numeric)"
                 )
                 .insert()
                 .await?;
+                for allocation in line.allocations() {
+                    let allocation_id = allocation.id();
+                    let warehouse_id = allocation.warehouse_id();
+                    let allocated = allocation.allocated();
+                    db::query!(
+                        "INSERT INTO invoice_line_allocations (id, invoice_line_id, warehouse_id, allocated)
+                         VALUES ({allocation_id}, {line_id}, {warehouse_id}, {allocated}::numeric)"
+                    )
+                    .insert()
+                    .await?;
+                }
             }
         }
 
@@ -698,6 +701,7 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
              LEFT JOIN (
                  SELECT pa.invoice_id, SUM(pa.allocated_amount) AS paid_amount
                  FROM payment_allocations pa
+                 JOIN payments pay ON pay.id = pa.payment_id AND pay.status NOT IN ('CANCELLED', 'REJECTED')
                  WHERE pa.invoice_id IN (SELECT id FROM page)
                  GROUP BY pa.invoice_id
              ) pa ON pa.invoice_id = p.id

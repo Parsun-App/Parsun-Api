@@ -71,7 +71,7 @@ impl CreditValidationGateway for LocalCreditValidationGateway {
              FROM invoices i \
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS credit_total FROM credit_notes GROUP BY invoice_id) cn ON cn.invoice_id = i.id \
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS debit_total FROM debit_notes GROUP BY invoice_id) dn ON dn.invoice_id = i.id \
-             LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS allocated_total FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE p.status <> 'CANCELLED' GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id \
+             LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS allocated_total FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE p.status NOT IN ('CANCELLED', 'REJECTED') GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id \
              WHERE i.customer_id = {customer_id} AND i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID')"
         )
         .select_as()
@@ -129,7 +129,7 @@ impl CreditValidationGateway for LocalCreditValidationGateway {
              FROM invoices i \
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS credit_total FROM credit_notes GROUP BY invoice_id) cn ON cn.invoice_id = i.id \
              LEFT JOIN (SELECT invoice_id, SUM(amount) AS debit_total FROM debit_notes GROUP BY invoice_id) dn ON dn.invoice_id = i.id \
-             LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS allocated_total FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE p.status <> 'CANCELLED' GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id \
+             LEFT JOIN (SELECT pa.invoice_id, SUM(pa.allocated_amount) AS allocated_total FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE p.status NOT IN ('CANCELLED', 'REJECTED') GROUP BY pa.invoice_id) pa ON pa.invoice_id = i.id \
              WHERE i.status IN ('PENDING_PAYMENT', 'PARTIALLY_PAID') AND i.due_date < CURRENT_DATE \
              ORDER BY i.due_date ASC, i.invoice_number ASC"
         )

@@ -200,7 +200,7 @@ pub async fn customer_credit_status(customer_id: Uuid) -> Result<CustomerCreditS
                 - COALESCE((SELECT SUM(cn.amount) FROM credit_notes cn WHERE cn.invoice_id = i.id), 0)
                 + COALESCE((SELECT SUM(dn.amount) FROM debit_notes dn WHERE dn.invoice_id = i.id), 0)
                 - COALESCE((SELECT SUM(a.allocated_amount) FROM payment_allocations a
-                    JOIN payments p ON p.id = a.payment_id AND p.status <> 'CANCELLED'
+                    JOIN payments p ON p.id = a.payment_id AND p.status NOT IN ('CANCELLED', 'REJECTED')
                     WHERE a.invoice_id = i.id), 0),
             0)), 0) AS debt
          FROM invoices i

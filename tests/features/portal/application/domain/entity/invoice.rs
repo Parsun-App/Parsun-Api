@@ -56,13 +56,24 @@ fn total_and_balance_apply_returns_notes_and_payments() {
     let mut fully_returned = invoice(
         "FULLY_RETURNED",
         Decimal::from(100),
-        Decimal::from(0),
+        Decimal::from(100),
         Decimal::from(0),
         Decimal::from(0),
         Decimal::from(0),
     );
     fully_returned.return_status = Some("FULL".into());
     assert_eq!(fully_returned.total(), Decimal::from(0));
+
+    let mut returned_with_debit = invoice(
+        "PENDING_PAYMENT",
+        Decimal::from(100),
+        Decimal::from(100),
+        Decimal::from(0),
+        Decimal::from(5),
+        Decimal::from(0),
+    );
+    returned_with_debit.return_status = Some("FULL".into());
+    assert_eq!(returned_with_debit.total(), Decimal::from(5));
 }
 
 #[test]

@@ -90,6 +90,34 @@ fn maps_detail_response_with_notes_and_returns() {
 }
 
 #[test]
+fn list_total_keeps_debit_notes_when_invoice_is_fully_returned() {
+    let projection = InvoiceListProjection {
+        id: Uuid::new_v4(),
+        invoice_number: "INV-2026-00003".into(),
+        customer_id: Uuid::new_v4(),
+        customer_name: "Customer".into(),
+        status: "PENDING_PAYMENT".into(),
+        payment_type: "CREDIT".into(),
+        subtotal: 50.0,
+        returned_total: 50.0,
+        return_status: Some("FULL".into()),
+        order_id: None,
+        order_number: None,
+        created_at: "2026-01-01T08:00:00".into(),
+        issue_date: "2026-01-01".into(),
+        due_date: "2026-01-01".into(),
+        line_count: 1,
+        paid_amount: 0.0,
+        credit_applied: 0.0,
+        debit_applied: 5.0,
+        overdue: false,
+    };
+    let response = InvoiceMapper::to_list_response(&projection);
+    assert_eq!(response.total, 5.0);
+    assert_eq!(response.status_label, "Pendiente de Pago");
+}
+
+#[test]
 fn maps_list_response_and_zeroes_total_when_fully_returned() {
     let projection = InvoiceListProjection {
         id: Uuid::new_v4(),

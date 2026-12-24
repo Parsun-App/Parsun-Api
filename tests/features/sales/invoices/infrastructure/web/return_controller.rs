@@ -1,9 +1,10 @@
+use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 use uuid::Uuid;
 
 use crate::invoices::{SalesFixture, create_confirmed_credit_invoice, create_draft_invoice, create_sales_fixture};
-use crate::support::auth::{admin_token, operator_token};
+use crate::support::auth::{admin_id, admin_token, operator_token};
 
 fn return_payload(fixture: &SalesFixture, invoice: &Value, quantity: f64, return_type: &str) -> Value {
     let line = &invoice["lines"][0];
@@ -147,6 +148,206 @@ async fn automatic_return_marks_invoice_fully_returned(app: Application) {
         .json(return_payload(&fixture, &invoice, 1.0, "MANUAL"))
         .await
         .assert_status(409);
+}
+
+async fn stock_quantity(warehouse_id: Uuid, product_id: Uuid) -> f64 {
+    db::query!(
+        "SELECT quantity::float8 AS quantity FROM warehouse_stock
+         WHERE warehouse_id = {warehouse_id} AND product_id = {product_id}"
+    )
+    .scalar::<f64>()
+    .await
+    .expect("stock query")
+    .unwrap_or(0.0)
+}
+
+async fn create_credit_note_request(app: &Application, invoice_id: &str, amount: f64) {
+    app.post(&format!("/api/invoices/{invoice_id}/credit-notes"))
+        .token(admin_token())
+        .json(json!({ "amount": amount, "reason": "Price reduction" }))
+        .await
+        .assert_created();
+}
+
+#[laravel::test]
+async fn full_return_after_credit_note_returns_net_amount_and_restores_stock_once(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+    create_credit_note_request(&app, invoice_id, 15.0).await;
+    let stock_before = stock_quantity(fixture.warehouse_id, fixture.product_id).await;
+
+    let response = app
+        .post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &invoice, 2.0, "MANUAL"))
+        .await;
+    response.assert_created().assert_json_path("total", 5.0);
+
+    let detail = app
+        .get(&format!("/api/invoices/{invoice_id}"))
+        .token(admin_token())
+        .await;
+    detail
+        .assert_ok()
+        .assert_json_path("status", "FULLY_RETURNED")
+        .assert_json_path("returnStatus", "FULL")
+        .assert_json_path("returnedTotal", 5.0)
+        .assert_json_path("creditApplied", 15.0)
+        .assert_json_path("total", 0.0);
+
+    let stock_after = stock_quantity(fixture.warehouse_id, fixture.product_id).await;
+    assert_eq!(stock_after, stock_before + 2.0);
+}
+
+#[laravel::test]
+async fn return_and_debit_note_keep_different_balances(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &invoice, 1.0, "MANUAL"))
+        .await
+        .assert_created()
+        .assert_json_path("total", 10.0);
+
+    app.post(&format!("/api/invoices/{invoice_id}/debit-notes"))
+        .token(admin_token())
+        .json(json!({ "amount": 5.0, "reason": "Additional charge" }))
+        .await
+        .assert_created();
+
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &invoice, 1.0, "MANUAL"))
+        .await
+        .assert_created()
+        .assert_json_path("total", 10.0);
+
+    let detail = app
+        .get(&format!("/api/invoices/{invoice_id}"))
+        .token(admin_token())
+        .await;
+    detail
+        .assert_ok()
+        .assert_json_path("status", "PENDING_PAYMENT")
+        .assert_json_path("returnStatus", "FULL")
+        .assert_json_path("returnedTotal", 20.0)
+        .assert_json_path("debitApplied", 5.0)
+        .assert_json_path("total", 5.0);
+}
+
+#[laravel::test]
+async fn partial_return_recalculates_invoice_status_with_applied_payment(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+    let invoice_uuid = Uuid::parse_str(invoice_id).expect("invoice uuid");
+    let payment_id = Uuid::new_v4();
+    let payment_number = format!("PAY-{}", &Uuid::new_v4().simple().to_string()[..8]);
+    let customer_id = fixture.customer_id;
+    let amount = laravel::numeric::Decimal::from(15i64);
+    let created_by = admin_id();
+    db::query!(
+        "INSERT INTO payments (id, payment_number, customer_id, amount, payment_date, status,
+                               target_invoice_id, applied_amount, created_by, created_by_name)
+         VALUES ({payment_id}, {payment_number}, {customer_id}, {amount}, CURRENT_DATE, 'APPLIED',
+                 {invoice_uuid}, {amount}, {created_by}, 'Admin')"
+    )
+    .insert()
+    .await
+    .expect("payment");
+    let allocation_id = Uuid::new_v4();
+    db::query!(
+        "INSERT INTO payment_allocations (id, payment_id, invoice_id, allocated_amount)
+         VALUES ({allocation_id}, {payment_id}, {invoice_uuid}, {amount})"
+    )
+    .insert()
+    .await
+    .expect("allocation");
+
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &invoice, 1.0, "MANUAL"))
+        .await
+        .assert_created();
+
+    app.assert_database_has(
+        "invoices",
+        json!({ "id": invoice_id, "status": "PAID", "return_status": "PARTIAL" }),
+    )
+    .await;
+}
+
+#[laravel::test]
+async fn validates_return_line_values_duplicates_and_allocations(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    let mut payload = return_payload(&fixture, &invoice, 1.0, "MANUAL");
+    payload["lines"][0]["productId"] = json!(Uuid::new_v4());
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_bad_request();
+
+    let mut payload = return_payload(&fixture, &invoice, 1.0, "MANUAL");
+    payload["lines"][0]["subtotal"] = json!(999.0);
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_bad_request();
+
+    let mut payload = return_payload(&fixture, &invoice, 1.0, "MANUAL");
+    payload["lines"][0]["allocations"][0]["allocated"] = json!(0.5);
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_bad_request();
+
+    let mut payload = return_payload(&fixture, &invoice, 2.0, "MANUAL");
+    let duplicated = payload["lines"][0].clone();
+    payload["lines"] = json!([duplicated, duplicated]);
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(payload)
+        .await
+        .assert_status(409);
+}
+
+#[laravel::test]
+async fn cancels_invoice_with_partial_return_and_restores_remaining_stock(app: Application) {
+    let fixture = create_sales_fixture(&app).await;
+    let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
+    let invoice_id = invoice["id"].as_str().expect("invoice id");
+
+    app.post(&format!("/api/invoices/{invoice_id}/returns"))
+        .token(admin_token())
+        .json(return_payload(&fixture, &invoice, 1.0, "MANUAL"))
+        .await
+        .assert_created();
+
+    app.put(&format!("/api/invoices/{invoice_id}/cancel"))
+        .token(admin_token())
+        .json(json!({ "reason": "Cancel after partial return" }))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "CANCELLED");
+
+    let invoice_uuid = Uuid::parse_str(invoice_id).expect("invoice uuid");
+    let line_count: i64 = db::query!("SELECT COUNT(*) FROM invoice_lines WHERE invoice_id = {invoice_uuid}")
+        .scalar::<i64>()
+        .await
+        .expect("count")
+        .unwrap_or(0);
+    assert_eq!(line_count, 1);
+    assert_eq!(stock_quantity(fixture.warehouse_id, fixture.product_id).await, 1000.0);
 }
 
 #[laravel::test]
