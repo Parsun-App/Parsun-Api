@@ -87,6 +87,14 @@ pub fn translate_detail(source: &str) -> Option<String> {
     if let Some((_, key)) = DETAIL_KEYS.iter().find(|(message, _)| *message == source) {
         return Some(text(key).to_owned());
     }
+    if let Some(rest) = source.strip_prefix("Credit note amount cannot exceed the invoice total (") {
+        if let Some(amount) = rest.strip_suffix(')') {
+            return Some(text_args(
+                "validation.credit_note_invoice_total",
+                &[amount.to_owned()],
+            ));
+        }
+    }
     if source.starts_with("Invalid email format:") {
         return Some(text("validation.email_format").to_owned());
     }

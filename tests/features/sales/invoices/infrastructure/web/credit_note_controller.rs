@@ -100,12 +100,33 @@ async fn rejects_credit_note_above_invoice_total(app: Application) {
 
     app.post(&format!("/api/invoices/{invoice_id}/credit-notes"))
         .token(admin_token())
+        .header("Accept-Language", "es")
         .json(json!({
             "amount": 25.0,
             "reason": "Above total"
         }))
         .await
-        .assert_bad_request();
+        .assert_bad_request()
+        .assert_header("content-language", "es")
+        .assert_json_path(
+            "message",
+            "El monto de la nota de crédito no puede superar el total de la factura (20.00)",
+        );
+
+    app.post(&format!("/api/invoices/{invoice_id}/credit-notes"))
+        .token(admin_token())
+        .header("Accept-Language", "en")
+        .json(json!({
+            "amount": 25.0,
+            "reason": "Above total"
+        }))
+        .await
+        .assert_bad_request()
+        .assert_header("content-language", "en")
+        .assert_json_path(
+            "message",
+            "Credit note amount cannot exceed the invoice total (20.00)",
+        );
 
     let detail = app
         .get(&format!("/api/invoices/{invoice_id}"))

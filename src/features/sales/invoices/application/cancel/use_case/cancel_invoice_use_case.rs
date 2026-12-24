@@ -52,10 +52,9 @@ impl<R: InvoiceRepository> CancelInvoiceUseCase<R> {
         .await?
         .unwrap_or(false);
         if has_active_payments || has_notes {
-            return Err(InvoiceError::InvalidState(format!(
-                "Invoice {} cannot be cancelled because it has active payments or notes",
-                invoice.invoice_number()
-            )));
+            return Err(InvoiceError::InvalidState(
+                "Cannot cancel an invoice with active payments or notes".into(),
+            ));
         }
         let was_draft = invoice.status() == "DRAFT";
         let allocations = if was_draft {

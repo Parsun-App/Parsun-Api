@@ -49,9 +49,9 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
             return Err(ReturnError::NotFound(invoice_id));
         };
         if !invoice_operation_policy::allows_returns(&invoice_status) {
-            return Err(ReturnError::InvalidState(format!(
-                "La factura {invoice_id} no acepta devoluciones. Estado actual: {invoice_status}"
-            )));
+            return Err(ReturnError::InvalidState(
+                "Invoice does not accept returns in its current state".into(),
+            ));
         }
 
         let failure: Arc<Mutex<Option<ReturnError>>> = Arc::new(Mutex::new(None));

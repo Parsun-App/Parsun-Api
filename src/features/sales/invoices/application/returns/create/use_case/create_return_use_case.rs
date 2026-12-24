@@ -96,10 +96,9 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
             return Err(ReturnError::NotFound(invoice_id));
         };
         if !invoice_operation_policy::allows_returns(&invoice.status) {
-            return Err(ReturnError::InvalidState(format!(
-                "La factura {invoice_id} no acepta devoluciones. Estado actual: {}",
-                invoice.status
-            )));
+            return Err(ReturnError::InvalidState(
+                "Invoice does not accept returns in its current state".into(),
+            ));
         }
 
         let line_requests = request.lines.unwrap_or_default();
@@ -223,7 +222,7 @@ impl<R: ReturnRepository> CreateReturnUseCase<R> {
         let returnable_total = (invoice.subtotal - invoice.returned_total - goods_reduction).max(0.0);
         if returnable_total <= EPSILON {
             return Err(ReturnError::InvalidState(
-                "La factura no tiene monto disponible para devolver".into(),
+                "Invoice has no remaining amount available for a return".into(),
             ));
         }
 

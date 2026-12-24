@@ -116,8 +116,87 @@ pub static MESSAGES: BusinessMessages = BusinessMessages {
             "Return must contain at least one line",
             "sales.invoices.errors.returnMustContainAtLeastOneLine",
         ),
+        (
+            "Cannot cancel an invoice with active payments or notes",
+            "sales.invoices.errors.cannotCancelAnInvoiceWithActivePaymentsOrNotes",
+        ),
+        (
+            "Cancellation reason is required",
+            "sales.invoices.errors.cancellationReasonIsRequired",
+        ),
+        ("Amount is required", "sales.credit_notes.errors.amountIsRequired"),
+        ("Reason is required", "sales.credit_notes.errors.reasonIsRequired"),
+        (
+            "Reason must be at most 500 characters",
+            "sales.credit_notes.errors.reasonMustBeAtMost500Characters",
+        ),
+        (
+            "Invoice has no remaining amount available for a credit note",
+            "sales.credit_notes.errors.invoiceHasNoRemainingAmount",
+        ),
+        (
+            "Return type is required",
+            "sales.returns.errors.returnTypeIsRequired",
+        ),
+        (
+            "Invoice does not accept returns in its current state",
+            "sales.returns.errors.invoiceDoesNotAcceptReturns",
+        ),
+        (
+            "At least one return line is required",
+            "sales.returns.errors.atLeastOneReturnLineIsRequired",
+        ),
+        ("Invoice line is required", "sales.returns.errors.invoiceLineIsRequired"),
+        ("Product is required", "sales.returns.errors.productIsRequired"),
+        ("Quantity is required", "sales.returns.errors.quantityIsRequired"),
+        ("Unit price is required", "sales.returns.errors.unitPriceIsRequired"),
+        ("Subtotal is required", "sales.returns.errors.subtotalIsRequired"),
+        (
+            "Unit price and subtotal must be greater than or equal to zero",
+            "sales.returns.errors.unitPriceAndSubtotalMustBeGreaterThanOrEqualToZero",
+        ),
+        (
+            "Return line product does not match the invoice line",
+            "sales.returns.errors.returnLineProductDoesNotMatchTheInvoiceLine",
+        ),
+        (
+            "Return line unit price does not match the invoice line",
+            "sales.returns.errors.returnLineUnitPriceDoesNotMatchTheInvoiceLine",
+        ),
+        (
+            "Return line subtotal does not match quantity and unit price",
+            "sales.returns.errors.returnLineSubtotalDoesNotMatchQuantityAndUnitPrice",
+        ),
+        (
+            "At least one allocation is required",
+            "sales.returns.errors.atLeastOneAllocationIsRequired",
+        ),
+        (
+            "Allocation warehouse is required",
+            "sales.returns.errors.allocationWarehouseIsRequired",
+        ),
+        (
+            "Allocated quantity must be greater than zero",
+            "sales.returns.errors.allocatedQuantityMustBeGreaterThanZero",
+        ),
+        (
+            "Allocations must add up to the returned quantity",
+            "sales.returns.errors.allocationsMustAddUpToTheReturnedQuantity",
+        ),
+        (
+            "Invoice has no remaining amount available for a return",
+            "sales.returns.errors.invoiceHasNoRemainingAmountForAReturn",
+        ),
     ],
     prefixes: &[
+        (
+            "Cannot delete debit note for invoice ",
+            "sales.debit_notes.errors.cannotDeleteADebitNoteForThisInvoiceInItsCurrentState",
+        ),
+        (
+            "Cannot delete credit note for invoice ",
+            "sales.credit_notes.errors.cannotDeleteACreditNoteForThisInvoiceInItsCurrentState",
+        ),
         (
             "Cannot create debit note for invoice ",
             "sales.debit_notes.errors.cannotCreateADebitNoteForThisInvoiceInItsCurrentState",
@@ -126,6 +205,8 @@ pub static MESSAGES: BusinessMessages = BusinessMessages {
             "Cannot create credit note for invoice ",
             "sales.credit_notes.errors.cannotCreateACreditNoteForThisInvoiceInItsCurrentState",
         ),
+        ("Invalid return type: ", "sales.returns.errors.invalidReturnType"),
+        ("Warehouse not found: ", "sales.returns.errors.warehouseNotFound"),
         (
             "Order does not belong to the invoice customer: ",
             "sales.invoices.errors.theOrderDoesNotBelongToTheInvoiceCustomer",
