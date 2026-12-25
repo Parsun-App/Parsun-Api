@@ -7,3 +7,4 @@ pub use list_products_query::ListProductsQuery;
 pub use product_price_request::ProductPriceRequest;
 pub use product_transactions_query::ProductTransactionsQuery;
 pub mod product_photo_request;
+pub mod get_product_by_code_query;

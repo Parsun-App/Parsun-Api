@@ -8,11 +8,13 @@ use crate::features::catalog::products::application::create::request::CreateProd
 use crate::features::catalog::products::application::create::use_case::CreateProductUseCase;
 use crate::features::catalog::products::application::delete::use_case::DeleteProductUseCase;
 pub use crate::features::catalog::products::application::dto::request::product_photo_request::UploadProductPhotoRequest;
+use crate::features::catalog::products::application::dto::request::get_product_by_code_query::GetProductByCodeQuery;
 use crate::features::catalog::products::application::dto::request::{ListLowStockQuery, ListProductsQuery};
 use crate::features::catalog::products::application::dto::response::{ProductDetailResponse, ProductListResponse};
 use crate::features::catalog::products::application::photos::use_case::{
     RemoveProductPhotoUseCase, UploadProductPhotoUseCase,
 };
+use crate::features::catalog::products::application::queries::use_case::get_product_by_code_use_case::GetProductByCodeUseCase;
 use crate::features::catalog::products::application::queries::use_case::{GetProductUseCase, ListProductsUseCase};
 use crate::features::catalog::products::application::stock::response::product_stock_by_warehouse_response::ProductStockByWarehouseResponse;
 use crate::features::catalog::products::application::stock::use_case::GetProductStockUseCase;
@@ -60,6 +62,18 @@ pub async fn list_products(
     let use_case = ListProductsUseCase::new(repository());
     let response = use_case.execute(query).await.map_err(to_http)?;
     Ok(Json::<PageResponse<ProductListResponse>>(response).into_response())
+}
+
+pub async fn get_by_code(
+    Authenticated(_user): Authenticated<JwtUser>,
+    Query(query): Query<GetProductByCodeQuery>,
+) -> laravel::Result<Json<ProductWithStockResponse>> {
+    let use_case = GetProductByCodeUseCase::new(repository());
+    let response = use_case
+        .execute(&query.code, query.customer_id)
+        .await
+        .map_err(to_http)?;
+    Ok(Json(response))
 }
 
 pub async fn low_stock(
