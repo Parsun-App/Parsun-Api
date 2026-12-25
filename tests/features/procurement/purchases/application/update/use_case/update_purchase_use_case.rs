@@ -21,6 +21,7 @@ async fn returns_not_found_for_missing_purchase(_app: Application) {
         .execute(
             Uuid::new_v4(),
             UpdatePurchaseRequest {
+                warehouse_id: None,
                 notes: Some("x".into()),
                 payment_type: None,
                 issue_date: None,

@@ -31,10 +31,8 @@ pub async fn execute<R: UserRepository>(
     .map_err(UserError::Validation)?;
     let role_id = request
         .role_id
-        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
-    let department_id = request
-        .department_id
-        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+        .ok_or_else(|| UserError::Validation("Role is required".into()))?;
+    let department_id = request.department_id;
 
     access_service::lock_administration().await?;
     access_service::require_permission(actor_id, "USERS", "EDIT").await?;

@@ -91,6 +91,7 @@ async fn builds_purchase_products_with_warehouse_stock_aggregation() {
             quantity: 10.0,
             reserved: 2.0,
             available: 8.0,
+            minimum_stock: 4.0,
         }],
     )]);
     let use_case = GetProductsForPurchaseUseCase::new(

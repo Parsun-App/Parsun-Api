@@ -23,7 +23,7 @@ fn user() -> User {
         }),
         phone: Some("+582125551234".into()),
         role_id: Uuid::new_v4(),
-        department_id: Uuid::new_v4(),
+        department_id: Some(Uuid::new_v4()),
         role_name: Some("Operator".into()),
         department_name: Some("Sales".into()),
         created_at: "2026-01-01T08:00:00".into(),

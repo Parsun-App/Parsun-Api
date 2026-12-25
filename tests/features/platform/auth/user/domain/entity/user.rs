@@ -15,7 +15,7 @@ fn user(active: bool) -> User {
         address: None,
         phone: None,
         role_id: Uuid::new_v4(),
-        department_id: Uuid::new_v4(),
+        department_id: Some(Uuid::new_v4()),
         role_name: None,
         department_name: None,
         created_at: "2026-01-01T08:00:00".into(),

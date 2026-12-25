@@ -72,27 +72,32 @@ where
             let unit_cost = line_request
                 .unit_cost
                 .ok_or_else(|| PurchaseError::Validation("Unit cost is required".into()))?;
-            let allocation_requests = line_request.warehouse_allocations.unwrap_or_default();
-            if allocation_requests.is_empty() {
-                return Err(PurchaseError::Validation(
-                    "At least one warehouse allocation is required".into(),
-                ));
-            }
             let product = self
                 .product_gateway
                 .find_by_id(product_id)
                 .await?
                 .ok_or_else(|| PurchaseError::Validation(format!("Product not found: {product_id}")))?;
-            let mut allocations = Vec::with_capacity(allocation_requests.len());
-            for allocation in allocation_requests {
-                let warehouse_id = allocation
-                    .warehouse_id
-                    .ok_or_else(|| PurchaseError::Validation("Warehouse is required".into()))?;
-                let allocated_quantity = allocation
-                    .quantity
-                    .ok_or_else(|| PurchaseError::Validation("Allocated quantity is required".into()))?;
-                allocations.push(PurchaseLineAllocation::create(warehouse_id, allocated_quantity)?);
-            }
+            let allocations = if let Some(warehouse_id) = request.warehouse_id {
+                vec![PurchaseLineAllocation::create(warehouse_id, quantity)?]
+            } else {
+                let allocation_requests = line_request.warehouse_allocations.unwrap_or_default();
+                if allocation_requests.is_empty() {
+                    return Err(PurchaseError::Validation(
+                        "At least one warehouse allocation is required".into(),
+                    ));
+                }
+                let mut allocations = Vec::with_capacity(allocation_requests.len());
+                for allocation in allocation_requests {
+                    let warehouse_id = allocation
+                        .warehouse_id
+                        .ok_or_else(|| PurchaseError::Validation("Warehouse is required".into()))?;
+                    let allocated_quantity = allocation
+                        .quantity
+                        .ok_or_else(|| PurchaseError::Validation("Allocated quantity is required".into()))?;
+                    allocations.push(PurchaseLineAllocation::create(warehouse_id, allocated_quantity)?);
+                }
+                allocations
+            };
             lines.push(PurchaseLine::create(
                 product.id,
                 product.name,

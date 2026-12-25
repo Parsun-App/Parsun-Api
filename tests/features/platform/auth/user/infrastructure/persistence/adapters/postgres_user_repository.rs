@@ -28,7 +28,7 @@ fn new_user(email: &str, role_id: Uuid, department_id: Uuid) -> User {
         }),
         phone: Some("+582125551234".into()),
         role_id,
-        department_id,
+        department_id: Some(department_id),
         role_name: None,
         department_name: None,
         created_at: String::new(),

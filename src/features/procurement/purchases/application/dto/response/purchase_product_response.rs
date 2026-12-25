@@ -14,6 +14,14 @@ pub struct PurchaseProductResponse {
     pub lot_type: Option<String>,
     pub units_per_lot: Option<i32>,
     pub stock: f64,
+    pub minimum_stock: f64,
+    pub total_available: f64,
+    pub total_reserved: f64,
+    pub manufacturing: f64,
+    pub sent: f64,
+    pub receiving: f64,
+    pub confirmed: f64,
+    pub returned: f64,
     pub stock_items: Vec<WarehouseStockItem>,
     pub purchase_price: Option<f64>,
 }
@@ -27,4 +35,5 @@ pub struct WarehouseStockItem {
     pub quantity: f64,
     pub reserved: f64,
     pub available: f64,
+    pub minimum_stock: f64,
 }

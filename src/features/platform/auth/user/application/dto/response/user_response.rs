@@ -18,7 +18,7 @@ pub struct UserResponse {
     pub address: Option<Address>,
     pub phone: Option<String>,
     pub role_id: Uuid,
-    pub department_id: Uuid,
+    pub department_id: Option<Uuid>,
     pub role_name: Option<String>,
     pub department_name: Option<String>,
     pub created_at: String,

@@ -28,10 +28,8 @@ pub async fn execute<R: UserRepository>(
     .map_err(UserError::Validation)?;
     let role_id = request
         .role_id
-        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
-    let department_id = request
-        .department_id
-        .ok_or_else(|| UserError::Validation("Role and department are required".into()))?;
+        .ok_or_else(|| UserError::Validation("Role is required".into()))?;
+    let department_id = request.department_id;
     let email_value = email::parse(request.email.as_deref()).map_err(UserError::Validation)?;
     let user_name_value = user_name::parse(request.user_name.as_deref()).map_err(UserError::Validation)?;
     password_vo::validate_raw_password(request.password.as_deref()).map_err(UserError::Validation)?;
