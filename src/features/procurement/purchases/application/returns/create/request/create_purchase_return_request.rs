@@ -4,6 +4,7 @@ use uuid::Uuid;
 #[validate(anyone)]
 #[serde(rename_all = "camelCase")]
 pub struct CreatePurchaseReturnRequest {
+    pub purchase_id: Option<Uuid>,
     pub return_type: Option<String>,
     pub reason: Option<String>,
     pub lines: Option<Vec<ReturnLineRequest>>,

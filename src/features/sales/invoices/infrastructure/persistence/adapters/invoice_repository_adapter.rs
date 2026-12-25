@@ -102,6 +102,10 @@ struct ReturnHeaderRow {
     total: f64,
     created_by: Uuid,
     created_by_name: String,
+    status: String,
+    cancelled_reason: Option<String>,
+    cancelled_at: Option<String>,
+    cancelled_by: Option<Uuid>,
     created_at: String,
     updated_at: String,
 }
@@ -333,9 +337,12 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
         let return_rows: Vec<ReturnHeaderRow> = db::query!(
             "SELECT r.id, r.return_number, r.invoice_id, r.customer_id, r.return_type, r.reason,
                     r.total::float8 AS total, r.created_by, r.created_by_name,
+                    r.status, r.cancelled_reason,
+                    to_char(r.cancelled_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS cancelled_at,
+                    r.cancelled_by,
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(r.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
-             FROM returns r WHERE r.invoice_id = {id} ORDER BY r.created_at, r.id"
+             FROM returns r WHERE r.invoice_id = {id} AND r.status <> 'CANCELLED' ORDER BY r.created_at, r.id"
         )
         .select_as()
         .await?;
@@ -399,6 +406,10 @@ impl InvoiceRepository for InvoiceRepositoryAdapter {
                 return_lines,
                 return_row.created_at,
                 return_row.updated_at,
+                return_row.status,
+                return_row.cancelled_reason,
+                return_row.cancelled_at,
+                return_row.cancelled_by,
             ));
         }
 

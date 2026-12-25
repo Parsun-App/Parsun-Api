@@ -117,7 +117,7 @@ impl<R: InvoiceRepository> GetInvoiceByIdUseCase<R> {
             "SELECT id, return_number, return_type, reason, total::float8 AS total,
                     to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     created_by_name
-             FROM returns WHERE invoice_id = {invoice_id} ORDER BY created_at DESC"
+             FROM returns WHERE invoice_id = {invoice_id} AND status <> 'CANCELLED' ORDER BY created_at DESC"
         )
         .select_as()
         .await?;

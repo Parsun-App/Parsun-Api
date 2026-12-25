@@ -18,6 +18,10 @@ pub struct ReturnResponse {
     pub created_by_name: String,
     pub created_at: String,
     pub updated_at: String,
+    pub status: String,
+    pub cancelled_reason: Option<String>,
+    pub cancelled_at: Option<String>,
+    pub cancelled_by: Option<Uuid>,
     pub lines: Vec<ReturnLineResponse>,
 }
 

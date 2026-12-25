@@ -82,6 +82,7 @@ pub async fn invoice_remaining_allocations(invoice_id: Uuid) -> Result<Vec<Stock
                     WHERE rl.invoice_line_id = il.id
                       AND rla.warehouse_id = ila.warehouse_id
                       AND r.invoice_id = {invoice_id}
+                      AND r.status <> 'CANCELLED'
                 ), 0))::double precision AS quantity
          FROM invoice_line_allocations ila
          JOIN invoice_lines il ON il.id = ila.invoice_line_id

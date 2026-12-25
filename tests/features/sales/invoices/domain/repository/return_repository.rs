@@ -51,6 +51,11 @@ impl ReturnRepository for FakeReturnRepository {
         Ok(())
     }
 
+    async fn cancel(&self, id: Uuid, _reason: &str, _cancelled_by: Uuid) -> Result<(), ReturnError> {
+        self.deleted.lock().expect("lock").push(id);
+        Ok(())
+    }
+
     async fn next_sequence_for_year(&self, _year: i32) -> Result<i32, ReturnError> {
         Ok(1)
     }

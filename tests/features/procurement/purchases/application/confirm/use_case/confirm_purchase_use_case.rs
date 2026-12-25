@@ -224,6 +224,15 @@ impl PurchaseReturnRepository for FakeReturnRepository {
         Ok((Vec::new(), 0))
     }
 
+    async fn cancel(
+        &self,
+        _id: PurchaseReturnId,
+        _reason: &str,
+        _cancelled_by: Uuid,
+    ) -> Result<(), PurchaseReturnError> {
+        Ok(())
+    }
+
     async fn delete(&self, _id: PurchaseReturnId) -> Result<(), PurchaseReturnError> {
         Ok(())
     }

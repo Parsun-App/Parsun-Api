@@ -268,6 +268,10 @@ fn aggregate_can_attach_and_expose_purchase_returns() {
         "Admin".into(),
         String::new(),
         String::new(),
+        "ACTIVE".into(),
+        None,
+        None,
+        None,
     );
     let purchase = purchase.with_returns(vec![returned]);
     assert_eq!(purchase.returns().len(), 1);

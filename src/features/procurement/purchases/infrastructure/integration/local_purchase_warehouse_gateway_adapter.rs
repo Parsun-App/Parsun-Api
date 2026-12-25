@@ -104,7 +104,9 @@ impl PurchaseWarehouseGateway for LocalPurchaseWarehouseGatewayAdapter {
              JOIN purchase_return_lines prl ON prl.id = prla.purchase_return_line_id
              JOIN purchase_lines pl ON pl.id = prl.purchase_line_id
              JOIN purchases p ON p.id = pl.purchase_id
+             JOIN purchase_returns pr ON pr.id = prl.return_id
              WHERE pl.product_id = {product_id}
+               AND pr.status <> 'CANCELLED'
                AND p.status IN ('MANUFACTURING', 'SENT', 'RECEIVING', 'CONFIRMED', 'PAID', 'PARTIALLY_PAID', 'OVERDUE')
              GROUP BY p.status"
         )

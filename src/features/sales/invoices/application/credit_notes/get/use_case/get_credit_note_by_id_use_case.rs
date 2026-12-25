@@ -16,6 +16,15 @@ impl<R: CreditNoteRepository> GetCreditNoteByIdUseCase<R> {
         Self { repository }
     }
 
+    pub async fn execute_global(&self, id: Uuid) -> Result<CreditNoteResponse, CreditNoteError> {
+        let note = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or(CreditNoteError::NotFound(id))?;
+        self.execute(note.invoice_id(), id).await
+    }
+
     pub async fn execute(&self, invoice_id: Uuid, id: Uuid) -> Result<CreditNoteResponse, CreditNoteError> {
         let note = self
             .repository

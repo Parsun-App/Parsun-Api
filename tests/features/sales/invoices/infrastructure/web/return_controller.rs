@@ -51,7 +51,8 @@ async fn requires_authentication_for_return_endpoints(app: Application) {
     app.get(&format!("/api/invoices/{id}/returns/{id}"))
         .await
         .assert_unauthorized();
-    app.delete(&format!("/api/invoices/{id}/returns/{id}"))
+    app.put(&format!("/api/invoices/{id}/returns/{id}/cancel"))
+        .json(json!({ "reason": "Test", "confirmationPassword": "x" }))
         .await
         .assert_unauthorized();
 }
@@ -477,18 +478,24 @@ async fn gets_return_detail_and_handles_missing_or_invalid_id(app: Application) 
 }
 
 #[laravel::test]
-async fn deletes_return_and_reverts_invoice_totals(app: Application) {
+async fn cancels_return_and_reverts_invoice_totals(app: Application) {
     let fixture = create_sales_fixture(&app).await;
     let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
     let invoice_id = invoice["id"].as_str().expect("invoice id");
     let returned = create_manual_return(&app, &fixture, &invoice).await;
     let return_id = returned["id"].as_str().expect("return id");
+    let cancel_body = json!({ "reason": "Test cancellation", "confirmationPassword": "49510561Gabriel." });
 
-    app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
         .token(admin_token())
+        .json(cancel_body.clone())
         .await
         .assert_no_content();
-    app.assert_database_missing("returns", json!({ "id": return_id })).await;
+    app.assert_database_has(
+        "returns",
+        json!({ "id": return_id, "status": "CANCELLED", "cancelled_reason": "Test cancellation" }),
+    )
+    .await;
     app.assert_database_has(
         "invoices",
         json!({
@@ -499,32 +506,45 @@ async fn deletes_return_and_reverts_invoice_totals(app: Application) {
         }),
     )
     .await;
-
-    app.delete(&format!("/api/invoices/{invoice_id}/returns/{}", Uuid::new_v4()))
+    app.get(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
         .token(admin_token())
         .await
-        .assert_not_found();
-    app.delete(&format!("/api/invoices/{invoice_id}/returns/not-a-uuid"))
+        .assert_ok()
+        .assert_json_path("status", "CANCELLED");
+
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
         .token(admin_token())
+        .json(cancel_body)
+        .await
+        .assert_status(409);
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{}/cancel", Uuid::new_v4()))
+        .token(admin_token())
+        .json(json!({ "reason": "Missing", "confirmationPassword": "49510561Gabriel." }))
+        .await
+        .assert_not_found();
+    app.put(&format!("/api/invoices/{invoice_id}/returns/not-a-uuid/cancel"))
+        .token(admin_token())
+        .json(json!({ "reason": "Invalid", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_bad_request();
 }
 
 #[laravel::test]
-async fn old_top_level_return_routes_are_removed(app: Application) {
+async fn top_level_return_routes_are_available(app: Application) {
     let id = Uuid::new_v4();
-    app.get("/api/returns").token(admin_token()).await.assert_not_found();
+    app.get("/api/returns").token(admin_token()).await.assert_ok();
     app.post("/api/returns")
         .token(admin_token())
         .json(json!({}))
         .await
-        .assert_not_found();
+        .assert_bad_request();
     app.get(&format!("/api/returns/{id}"))
         .token(admin_token())
         .await
         .assert_not_found();
-    app.delete(&format!("/api/returns/{id}"))
+    app.put(&format!("/api/returns/{id}/cancel"))
         .token(admin_token())
+        .json(json!({ "reason": "Missing", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_not_found();
 }
@@ -574,24 +594,27 @@ async fn returns_follow_invoice_state_rules(app: Application) {
 }
 
 #[laravel::test]
-async fn deleting_returns_respects_invoice_state_rules(app: Application) {
+async fn cancelling_returns_works_and_requires_reason_and_password(app: Application) {
     let fixture = create_sales_fixture(&app).await;
     let invoice = create_confirmed_credit_invoice(&app, &fixture).await;
     let invoice_id = invoice["id"].as_str().expect("invoice id");
     let returned = create_manual_return(&app, &fixture, &invoice).await;
     let return_id = returned["id"].as_str().expect("return id");
 
-    for status in ["DRAFT", "PAID", "CANCELLED", "FULLY_RETURNED"] {
-        set_invoice_status(invoice_id, status).await;
-        app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
-            .token(admin_token())
-            .await
-            .assert_status(409);
-    }
-
-    set_invoice_status(invoice_id, "PENDING_PAYMENT").await;
-    app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
         .token(admin_token())
+        .json(json!({ "reason": "   ", "confirmationPassword": "49510561Gabriel." }))
+        .await
+        .assert_bad_request();
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
+        .token(admin_token())
+        .json(json!({ "reason": "Valid", "confirmationPassword": "wrong" }))
+        .await
+        .assert_bad_request();
+    set_invoice_status(invoice_id, "FULLY_RETURNED").await;
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
+        .token(admin_token())
+        .json(json!({ "reason": "Valid", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_no_content();
 }

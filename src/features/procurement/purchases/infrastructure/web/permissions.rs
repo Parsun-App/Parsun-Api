@@ -19,6 +19,6 @@ pub const PERMISSIONS: &[PermissionModule] = &[
     PermissionModule::new(
         "PURCHASES_RETURNS",
         "purchases_returns",
-        &["VIEW_LIST", "DELETE", "CREATE"],
+        &["VIEW_LIST", "VIEW_DETAIL", "DELETE", "CREATE", "DOWNLOAD_PDF", "REPORT_PDF"],
     ),
 ];

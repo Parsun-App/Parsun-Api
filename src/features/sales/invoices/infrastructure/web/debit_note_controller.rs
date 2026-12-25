@@ -72,6 +72,63 @@ pub async fn delete(
     Ok(NoContent)
 }
 
+pub async fn create_standalone(
+    Authenticated(user): Authenticated<JwtUser>,
+    Json(request): Json<CreateDebitNoteRequest>,
+) -> laravel::Result<Created<DebitNoteResponse>> {
+    let invoice_id = request.invoice_id.ok_or_else(|| {
+        crate::shared::infrastructure::i18n::http_error(
+            400,
+            DebitNoteError::Validation("Invoice is required".into()),
+        )
+    })?;
+    let use_case = CreateDebitNoteUseCase::new(repository());
+    let response = use_case.execute(invoice_id, request, user.id).await.map_err(to_http)?;
+    Ok(Created(response))
+}
+
+pub async fn list_global(
+    Authenticated(_user): Authenticated<JwtUser>,
+    Query(query): Query<ListDebitNotesQuery>,
+) -> laravel::Result<Json<PageResponse<DebitNoteResponse>>> {
+    let use_case = GetDebitNotesUseCase::new(repository());
+    let response = use_case
+        .execute_page(
+            query.date_from,
+            query.date_to,
+            query.customer_id,
+            None,
+            query.search,
+            query.page.unwrap_or(0),
+            query.size.unwrap_or(10),
+            query.order_by,
+            query.order_dir,
+        )
+        .await
+        .map_err(to_http)?;
+    Ok(Json(response))
+}
+
+pub async fn get_global(
+    Authenticated(_user): Authenticated<JwtUser>,
+    Params(id): Params<String>,
+) -> laravel::Result<Json<DebitNoteResponse>> {
+    let id = parse_id(id)?;
+    let use_case = GetDebitNoteByIdUseCase::new(repository());
+    Ok(Json(use_case.execute_global(id).await.map_err(to_http)?))
+}
+
+pub async fn delete_global(
+    Authenticated(_user): Authenticated<JwtUser>,
+    Params(id): Params<String>,
+) -> laravel::Result<NoContent> {
+    let id = parse_id(id)?;
+    let use_case = DeleteDebitNoteUseCase::new(repository());
+    use_case.execute_global(id).await.map_err(to_http)?;
+    Ok(NoContent)
+}
+
+
 pub fn protected_routes(route: &mut Router) {
     route.post("/invoices/{invoiceId}/debit-notes", create);
     route.get("/invoices/{invoiceId}/debit-notes", list);

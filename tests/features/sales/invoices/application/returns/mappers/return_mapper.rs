@@ -34,6 +34,10 @@ fn maps_return_response_with_lines_and_allocations() {
         )],
         "2026-01-01T08:00:00".into(),
         "2026-01-02T08:00:00".into(),
+        "ACTIVE".into(),
+        None,
+        None,
+        None,
     );
 
     let response = ReturnMapper::to_response(&returned, "INV-2026-00001", "Customer", "J-12345678-9");
@@ -59,6 +63,7 @@ fn maps_return_list_projection() {
         reason: "Cancelled".into(),
         total: 15.0,
         line_count: 2,
+        status: "ACTIVE".into(),
         created_at: "2026-01-01T08:00:00".into(),
     };
     let response = ReturnMapper::to_list_response(&projection);

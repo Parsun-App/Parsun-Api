@@ -24,6 +24,7 @@ pub trait PurchaseReturnRepository {
         order_dir: &str,
     ) -> Result<(Vec<(PurchaseReturn, i64)>, i64), PurchaseReturnError>;
     async fn delete(&self, id: PurchaseReturnId) -> Result<(), PurchaseReturnError>;
+    async fn cancel(&self, id: PurchaseReturnId, reason: &str, cancelled_by: Uuid) -> Result<(), PurchaseReturnError>;
     async fn get_next_sequence_for_year(&self, year: i32) -> Result<i32, PurchaseReturnError>;
     async fn count_by_purchase_return_number(&self, return_number: &str) -> Result<i64, PurchaseReturnError>;
 }

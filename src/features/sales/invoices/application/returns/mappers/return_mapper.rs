@@ -47,6 +47,10 @@ impl ReturnMapper {
             created_by_name: returned.created_by_name().to_owned(),
             created_at: returned.created_at().to_owned(),
             updated_at: returned.updated_at().to_owned(),
+            status: returned.status().to_owned(),
+            cancelled_reason: returned.cancelled_reason().map(str::to_owned),
+            cancelled_at: returned.cancelled_at().map(str::to_owned),
+            cancelled_by: returned.cancelled_by(),
             lines,
         }
     }
@@ -63,6 +67,7 @@ impl ReturnMapper {
             reason: projection.reason.clone(),
             total: projection.total,
             line_count: projection.line_count,
+            status: projection.status.clone(),
             created_at: projection.created_at.clone(),
         }
     }
