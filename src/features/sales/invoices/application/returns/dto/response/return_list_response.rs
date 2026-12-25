@@ -14,5 +14,6 @@ pub struct ReturnListResponse {
     pub reason: String,
     pub total: f64,
     pub line_count: i64,
+    pub status: String,
     pub created_at: String,
 }

@@ -213,24 +213,25 @@ fn notes_and_returns_live_inside_parent_modules() {
     ] {
         assert!(src.join(required).exists(), "src/{required} must exist");
     }
-    let forbidden_routes = [
+    let required_routes = [
         "\"/returns\"",
         "\"/credit-notes\"",
         "\"/debit-notes\"",
         "\"/purchase-returns\"",
     ];
-    let mut violations = Vec::new();
+    let mut found = std::collections::HashSet::new();
     for file in source_files(Path::new(&manifest_path("src/features"))) {
         let content = fs::read_to_string(&file).expect("read source file");
-        for route in forbidden_routes {
+        for route in required_routes {
             if content.contains(route) {
-                violations.push(format!("{} contains {}", file.display(), route));
+                found.insert(route);
             }
         }
     }
-    assert!(
-        violations.is_empty(),
-        "top-level note/return routes must be nested under invoices/purchases: {violations:?}"
+    assert_eq!(
+        found.len(),
+        required_routes.len(),
+        "top-level note/return routes must remain available alongside nested routes: {found:?}"
     );
 }
 

@@ -358,8 +358,9 @@ async fn direct_invoice_reserves_consumes_returns_and_restores_stock(app: Applic
     assert_eq!(return_movements[0].movement_type, "RETURN_ENTRY");
     assert_eq!(return_movements[0].quantity, 1.0);
 
-    app.delete(&format!("/api/invoices/{invoice_id}/returns/{return_id}"))
+    app.put(&format!("/api/invoices/{invoice_id}/returns/{return_id}/cancel"))
         .token(admin_token())
+        .json(json!({ "reason": "Cancel return", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_no_content();
     assert_eq!(stock(&fixture).await, (8.0, 0.0));

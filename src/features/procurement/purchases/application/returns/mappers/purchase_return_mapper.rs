@@ -42,6 +42,10 @@ impl PurchaseReturnMapper {
             created_by_name: purchase_return.created_by_name().to_owned(),
             created_at: purchase_return.created_at().to_owned(),
             updated_at: purchase_return.updated_at().to_owned(),
+            status: purchase_return.status().to_owned(),
+            cancelled_reason: purchase_return.cancelled_reason().map(str::to_owned),
+            cancelled_at: purchase_return.cancelled_at().map(str::to_owned),
+            cancelled_by: purchase_return.cancelled_by(),
             lines,
         }
     }
@@ -62,6 +66,7 @@ impl PurchaseReturnMapper {
             reason: purchase_return.reason().to_owned(),
             total: purchase_return.total(),
             line_count,
+            status: purchase_return.status().to_owned(),
             created_at: purchase_return.created_at().to_owned(),
         }
     }

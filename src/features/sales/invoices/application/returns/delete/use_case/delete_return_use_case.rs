@@ -31,6 +31,16 @@ impl<R: ReturnRepository> DeleteReturnUseCase<R> {
         Self { repository }
     }
 
+    pub async fn execute_global(
+        &self,
+        id: Uuid,
+        authenticated_user_id: Uuid,
+        user_name: &str,
+    ) -> Result<(), ReturnError> {
+        let returned = self.repository.find_by_id(id).await?.ok_or(ReturnError::NotFound(id))?;
+        self.execute(returned.invoice_id(), id, authenticated_user_id, user_name).await
+    }
+
     pub async fn execute(
         &self,
         invoice_id: Uuid,

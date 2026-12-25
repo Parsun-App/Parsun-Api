@@ -19,6 +19,7 @@ async fn creates_return_through_use_case(app: Application) {
         .execute(
             invoice_id,
             CreateReturnRequest {
+                invoice_id: None,
                 return_type: Some("manual".into()),
                 reason: Some("Broken".into()),
                 lines: Some(vec![ReturnLineRequest {

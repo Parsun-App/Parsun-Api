@@ -24,6 +24,15 @@ where
         }
     }
 
+    pub async fn execute_global(&self, id: Uuid) -> Result<PurchaseReturnResponse, PurchaseReturnError> {
+        let purchase_return = self
+            .return_repository
+            .find_by_id(PurchaseReturnId::of(id))
+            .await?
+            .ok_or(PurchaseReturnError::NotFound(id))?;
+        self.execute(purchase_return.purchase_id(), id).await
+    }
+
     pub async fn execute(&self, purchase_id: Uuid, id: Uuid) -> Result<PurchaseReturnResponse, PurchaseReturnError> {
         let purchase_return = self
             .return_repository

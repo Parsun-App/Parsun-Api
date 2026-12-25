@@ -41,6 +41,10 @@ impl PostgresPurchaseReturnRepository {
             row.created_by_name,
             row.created_at,
             row.updated_at,
+            row.status,
+            row.cancelled_reason,
+            row.cancelled_at,
+            row.cancelled_by,
         )
     }
 
@@ -177,7 +181,9 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
         let row: Option<PurchaseReturnRow> = db::query!(
             "SELECT r.id, r.return_number, r.purchase_id, r.supplier_id, r.return_type,
                     r.reason, r.total::double precision AS total, r.created_by,
-                    r.created_by_name,
+                    r.created_by_name, r.status, r.cancelled_reason,
+                    to_char(r.cancelled_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS cancelled_at,
+                    r.cancelled_by,
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(r.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM purchase_returns r WHERE r.id = {return_id}"
@@ -211,7 +217,7 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
             id: Uuid,
         }
         let rows: Vec<IdRow> =
-            db::query!("SELECT id FROM purchase_returns WHERE purchase_id = {purchase_id} ORDER BY created_at DESC")
+            db::query!("SELECT id FROM purchase_returns WHERE purchase_id = {purchase_id} AND status <> 'CANCELLED' ORDER BY created_at DESC")
                 .select_as()
                 .await?;
         let mut result = Vec::with_capacity(rows.len());
@@ -290,6 +296,7 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
                     r.created_by_name,
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(r.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at,
+                    r.status,
                     (SELECT COUNT(*) FROM purchase_return_lines l WHERE l.return_id = r.id)::bigint AS line_count
              FROM purchase_returns r {where_clause}
              ORDER BY {search_order}{prop} {direction}, r.id {direction}
@@ -321,6 +328,25 @@ impl PurchaseReturnRepository for PostgresPurchaseReturnRepository {
         db::query!("DELETE FROM purchase_returns WHERE id = {return_id}")
             .delete()
             .await?;
+        Ok(())
+    }
+
+    async fn cancel(
+        &self,
+        id: PurchaseReturnId,
+        reason: &str,
+        cancelled_by: Uuid,
+    ) -> Result<(), PurchaseReturnError> {
+        let return_id = id.value();
+        let reason = reason.to_owned();
+        db::query!(
+            "UPDATE purchase_returns SET status = 'CANCELLED', cancelled_reason = {reason},
+                    cancelled_at = CURRENT_TIMESTAMP, cancelled_by = {cancelled_by},
+                    updated_at = CURRENT_TIMESTAMP
+             WHERE id = {return_id}"
+        )
+        .update()
+        .await?;
         Ok(())
     }
 

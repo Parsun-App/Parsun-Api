@@ -17,6 +17,7 @@ async fn creates_credit_note_through_use_case(app: Application) {
         .execute(
             invoice_id,
             CreateCreditNoteRequest {
+                invoice_id: None,
                 amount: Some(20.0),
                 reason: Some("Full credit".into()),
             },
@@ -34,6 +35,7 @@ async fn creates_credit_note_through_use_case(app: Application) {
         .execute(
             invoice_id,
             CreateCreditNoteRequest {
+                invoice_id: None,
                 amount: Some(0.0),
                 reason: Some("Invalid".into()),
             },

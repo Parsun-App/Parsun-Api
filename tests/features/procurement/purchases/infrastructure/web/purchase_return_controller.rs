@@ -124,13 +124,14 @@ async fn requires_authentication_for_purchase_return_endpoints(app: Application)
     app.get(&format!("/api/purchases/{id}/returns/{id}"))
         .await
         .assert_unauthorized();
-    app.delete(&format!("/api/purchases/{id}/returns/{id}"))
+    app.put(&format!("/api/purchases/{id}/returns/{id}/cancel"))
+        .json(json!({ "reason": "Test", "confirmationPassword": "x" }))
         .await
         .assert_unauthorized();
 }
 
 #[laravel::test]
-async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
+async fn creates_lists_gets_and_cancels_purchase_return(app: Application) {
     let purchase = setup_confirmed_purchase(&app).await;
     let purchase_id = parse_id(&purchase["id"]);
 
@@ -186,12 +187,17 @@ async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
         .assert_json_path("returnedTotal", 40.0)
         .assert_json_path("lines.0.returnedQuantity", 4.0);
 
-    app.delete(&format!("/api/purchases/{purchase_id}/returns/{return_id}"))
+    let cancel_body = json!({ "reason": "Test cancellation", "confirmationPassword": "49510561Gabriel." });
+    app.put(&format!("/api/purchases/{purchase_id}/returns/{return_id}/cancel"))
         .token(admin_token())
+        .json(cancel_body.clone())
         .await
         .assert_no_content();
-    app.assert_database_missing("purchase_returns", json!({ "id": return_id.to_string() }))
-        .await;
+    app.assert_database_has(
+        "purchase_returns",
+        json!({ "id": return_id.to_string(), "status": "CANCELLED", "cancelled_reason": "Test cancellation" }),
+    )
+    .await;
     app.assert_database_has(
         "purchases",
         json!({ "id": purchase_id.to_string(), "returned_total": 0.0, "return_status": null }),
@@ -200,7 +206,13 @@ async fn creates_lists_gets_and_deletes_purchase_return(app: Application) {
     app.get(&format!("/api/purchases/{purchase_id}/returns/{return_id}"))
         .token(admin_token())
         .await
-        .assert_not_found();
+        .assert_ok()
+        .assert_json_path("status", "CANCELLED");
+    app.put(&format!("/api/purchases/{purchase_id}/returns/{return_id}/cancel"))
+        .token(admin_token())
+        .json(cancel_body)
+        .await
+        .assert_status(409);
     app.get(&format!("/api/purchases/{purchase_id}/returns/{}", Uuid::new_v4()))
         .token(admin_token())
         .await
@@ -247,12 +259,14 @@ async fn rejects_invalid_purchase_returns(app: Application) {
         .await
         .assert_bad_request();
 
-    app.delete(&format!("/api/purchases/{purchase_id}/returns/{}", Uuid::new_v4()))
+    app.put(&format!("/api/purchases/{purchase_id}/returns/{}/cancel", Uuid::new_v4()))
         .token(admin_token())
+        .json(json!({ "reason": "Missing", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_not_found();
-    app.delete(&format!("/api/purchases/{purchase_id}/returns/not-a-uuid"))
+    app.put(&format!("/api/purchases/{purchase_id}/returns/not-a-uuid/cancel"))
         .token(admin_token())
+        .json(json!({ "reason": "Invalid", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_bad_request();
 
@@ -269,7 +283,7 @@ async fn rejects_invalid_purchase_returns(app: Application) {
 }
 
 #[laravel::test]
-async fn purchase_detail_includes_returns_and_old_routes_are_removed(app: Application) {
+async fn purchase_detail_includes_returns_and_global_routes_are_available(app: Application) {
     let purchase = setup_confirmed_purchase(&app).await;
     let purchase_id = parse_id(&purchase["id"]);
     let created = app
@@ -293,18 +307,21 @@ async fn purchase_detail_includes_returns_and_old_routes_are_removed(app: Applic
     app.get("/api/purchase-returns")
         .token(admin_token())
         .await
-        .assert_not_found();
+        .assert_ok()
+        .assert_json_path("totalElements", 1);
     app.post("/api/purchase-returns")
         .token(admin_token())
         .json(json!({}))
         .await
-        .assert_not_found();
+        .assert_bad_request();
     app.get(&format!("/api/purchase-returns/{return_id}"))
         .token(admin_token())
         .await
-        .assert_not_found();
-    app.delete(&format!("/api/purchase-returns/{return_id}"))
+        .assert_ok()
+        .assert_json_path("id", return_id.to_string());
+    app.put(&format!("/api/purchase-returns/{}/cancel", Uuid::new_v4()))
         .token(admin_token())
+        .json(json!({ "reason": "Missing", "confirmationPassword": "49510561Gabriel." }))
         .await
         .assert_not_found();
 }

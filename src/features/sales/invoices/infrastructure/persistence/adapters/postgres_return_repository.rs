@@ -22,6 +22,10 @@ struct ReturnRow {
     total: f64,
     created_by: Uuid,
     created_by_name: String,
+    status: String,
+    cancelled_reason: Option<String>,
+    cancelled_at: Option<String>,
+    cancelled_by: Option<Uuid>,
     created_at: String,
     updated_at: String,
 }
@@ -57,6 +61,7 @@ struct ListRow {
     reason: String,
     total: f64,
     line_count: i64,
+    status: String,
     created_at: String,
 }
 
@@ -74,6 +79,9 @@ impl ReturnRepository for PostgresReturnRepository {
         let row: Option<ReturnRow> = db::query!(
             "SELECT r.id, r.return_number, r.invoice_id, r.customer_id, r.return_type,
                     r.reason, r.total::float8 AS total, r.created_by, r.created_by_name,
+                    r.status, r.cancelled_reason,
+                    to_char(r.cancelled_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS cancelled_at,
+                    r.cancelled_by,
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at,
                     to_char(r.updated_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS updated_at
              FROM returns r WHERE r.id = {id}"
@@ -143,6 +151,10 @@ impl ReturnRepository for PostgresReturnRepository {
             lines,
             row.created_at,
             row.updated_at,
+            row.status,
+            row.cancelled_reason,
+            row.cancelled_at,
+            row.cancelled_by,
         )))
     }
 
@@ -236,6 +248,19 @@ impl ReturnRepository for PostgresReturnRepository {
         Ok(())
     }
 
+    async fn cancel(&self, id: Uuid, reason: &str, cancelled_by: Uuid) -> Result<(), ReturnError> {
+        let reason = reason.to_owned();
+        db::query!(
+            "UPDATE returns SET status = 'CANCELLED', cancelled_reason = {reason},
+                    cancelled_at = CURRENT_TIMESTAMP, cancelled_by = {cancelled_by},
+                    updated_at = CURRENT_TIMESTAMP
+             WHERE id = {id}"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
     async fn next_sequence_for_year(&self, year: i32) -> Result<i32, ReturnError> {
         let next: Option<i32> = db::query!(
             "INSERT INTO return_number_sequence (year, next_value)
@@ -311,6 +336,7 @@ impl ReturnRepository for PostgresReturnRepository {
                     r.customer_id, COALESCE(i.customer_name, '') AS customer_name,
                     r.return_type, r.reason, r.total::float8 AS total,
                     COALESCE((SELECT COUNT(*) FROM return_lines rl WHERE rl.return_id = r.id), 0)::bigint AS line_count,
+                    r.status,
                     to_char(r.created_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS created_at
              FROM returns r
              LEFT JOIN invoices i ON i.id = r.invoice_id
@@ -341,6 +367,7 @@ impl ReturnRepository for PostgresReturnRepository {
                 reason: row.reason,
                 total: row.total,
                 line_count: row.line_count,
+                status: row.status,
                 created_at: row.created_at,
             })
             .collect();

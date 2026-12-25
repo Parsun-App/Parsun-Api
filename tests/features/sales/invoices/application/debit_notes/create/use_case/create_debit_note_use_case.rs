@@ -17,6 +17,7 @@ async fn creates_debit_note_through_use_case(app: Application) {
         .execute(
             invoice_id,
             CreateDebitNoteRequest {
+                invoice_id: None,
                 amount: Some(5.0),
                 reason: Some("Extra fee".into()),
             },
@@ -36,6 +37,7 @@ async fn creates_debit_note_through_use_case(app: Application) {
         .execute(
             invoice_id,
             CreateDebitNoteRequest {
+                invoice_id: None,
                 amount: Some(-2.0),
                 reason: Some("Invalid".into()),
             },

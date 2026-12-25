@@ -70,6 +70,10 @@ fn reconstitute_restores_fields() {
         vec![line()],
         "2026-01-01T08:00:00".into(),
         "2026-01-02T08:00:00".into(),
+        "ACTIVE".into(),
+        None,
+        None,
+        None,
     );
     assert_eq!(returned.id(), id);
     assert_eq!(returned.return_number(), "RET-2026-0002");

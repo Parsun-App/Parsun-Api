@@ -18,6 +18,10 @@ pub struct PurchaseReturn {
     lines: Vec<PurchaseReturnLine>,
     created_by: Uuid,
     created_by_name: String,
+    status: String,
+    cancelled_reason: Option<String>,
+    cancelled_at: Option<String>,
+    cancelled_by: Option<Uuid>,
     created_at: String,
     updated_at: String,
 }
@@ -60,6 +64,10 @@ impl PurchaseReturn {
             lines,
             created_by,
             created_by_name,
+            status: "ACTIVE".to_owned(),
+            cancelled_reason: None,
+            cancelled_at: None,
+            cancelled_by: None,
             created_at: String::new(),
             updated_at: String::new(),
         })
@@ -79,6 +87,10 @@ impl PurchaseReturn {
         created_by_name: String,
         created_at: String,
         updated_at: String,
+        status: String,
+        cancelled_reason: Option<String>,
+        cancelled_at: Option<String>,
+        cancelled_by: Option<Uuid>,
     ) -> Self {
         Self {
             id,
@@ -91,6 +103,10 @@ impl PurchaseReturn {
             lines,
             created_by,
             created_by_name,
+            status,
+            cancelled_reason,
+            cancelled_at,
+            cancelled_by,
             created_at,
             updated_at,
         }
@@ -131,5 +147,20 @@ impl PurchaseReturn {
     }
     pub fn updated_at(&self) -> &str {
         &self.updated_at
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn cancelled_reason(&self) -> Option<&str> {
+        self.cancelled_reason.as_deref()
+    }
+    pub fn cancelled_at(&self) -> Option<&str> {
+        self.cancelled_at.as_deref()
+    }
+    pub fn cancelled_by(&self) -> Option<Uuid> {
+        self.cancelled_by
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.status == "CANCELLED"
     }
 }

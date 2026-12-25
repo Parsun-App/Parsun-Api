@@ -22,7 +22,7 @@ pub const PERMISSIONS: &[PermissionModule] = &[
     PermissionModule::new(
         "SALES_INVOICES_RETURNS",
         "sales_invoices_returns",
-        &["VIEW_LIST", "VIEW_DETAIL", "DELETE", "CREATE"],
+        &["VIEW_LIST", "VIEW_DETAIL", "DELETE", "CREATE", "DOWNLOAD_PDF", "REPORT_PDF"],
     ),
     PermissionModule::new(
         "SALES_INVOICES_CREDIT_NOTES",

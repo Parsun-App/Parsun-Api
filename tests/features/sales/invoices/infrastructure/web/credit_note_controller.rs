@@ -260,17 +260,17 @@ async fn deletes_credit_note_and_recalculates_invoice(app: Application) {
 }
 
 #[laravel::test]
-async fn old_top_level_credit_note_routes_are_removed(app: Application) {
+async fn top_level_credit_note_routes_are_available(app: Application) {
     let id = Uuid::new_v4();
     app.get("/api/credit-notes")
         .token(admin_token())
         .await
-        .assert_not_found();
+        .assert_ok();
     app.post("/api/credit-notes")
         .token(admin_token())
-        .json(json!({ "amount": 1.0, "reason": "Old route" }))
+        .json(json!({ "amount": 1.0, "reason": "Missing invoice" }))
         .await
-        .assert_not_found();
+        .assert_bad_request();
     app.get(&format!("/api/credit-notes/{id}"))
         .token(admin_token())
         .await

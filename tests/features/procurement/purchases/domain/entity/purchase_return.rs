@@ -108,6 +108,10 @@ fn reconstitute_preserves_identity_and_timestamps() {
         "Gabriel".into(),
         "2026-01-01T10:00:00".into(),
         "2026-01-01T10:00:00".into(),
+        "ACTIVE".into(),
+        None,
+        None,
+        None,
     );
     assert_eq!(purchase_return.id(), id);
     assert_eq!(purchase_return.return_type(), PurchaseReturnType::Automatic);

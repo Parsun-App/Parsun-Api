@@ -61,8 +61,8 @@ const ROUTES: &[RoutePermission] = &[
         Some("SALES_INVOICES_RETURNS_VIEW_DETAIL"),
     ),
     RoutePermission::new(
-        "DELETE",
-        "/api/invoices/*/returns/*",
+        "PUT",
+        "/api/invoices/*/returns/*/cancel",
         Some("SALES_INVOICES_RETURNS_DELETE"),
     ),
     RoutePermission::new(
@@ -105,6 +105,20 @@ const ROUTES: &[RoutePermission] = &[
         "/api/invoices/*/debit-notes/*",
         Some("SALES_INVOICES_DEBIT_NOTES_DELETE"),
     ),
+    RoutePermission::new("GET", "/api/credit-notes", Some("SALES_INVOICES_CREDIT_NOTES_VIEW_LIST")),
+    RoutePermission::new("POST", "/api/credit-notes", Some("SALES_INVOICES_CREDIT_NOTES_CREATE")),
+    RoutePermission::new("GET", "/api/credit-notes/*", Some("SALES_INVOICES_CREDIT_NOTES_VIEW_DETAIL")),
+    RoutePermission::new("DELETE", "/api/credit-notes/*", Some("SALES_INVOICES_CREDIT_NOTES_DELETE")),
+    RoutePermission::new("GET", "/api/debit-notes", Some("SALES_INVOICES_DEBIT_NOTES_VIEW_LIST")),
+    RoutePermission::new("POST", "/api/debit-notes", Some("SALES_INVOICES_DEBIT_NOTES_CREATE")),
+    RoutePermission::new("GET", "/api/debit-notes/*", Some("SALES_INVOICES_DEBIT_NOTES_VIEW_DETAIL")),
+    RoutePermission::new("DELETE", "/api/debit-notes/*", Some("SALES_INVOICES_DEBIT_NOTES_DELETE")),
+    RoutePermission::new("GET", "/api/returns", Some("SALES_INVOICES_RETURNS_VIEW_LIST")),
+    RoutePermission::new("POST", "/api/returns", Some("SALES_INVOICES_RETURNS_CREATE")),
+    RoutePermission::new("GET", "/api/returns/*", Some("SALES_INVOICES_RETURNS_VIEW_DETAIL")),
+    RoutePermission::new("PUT", "/api/returns/*/cancel", Some("SALES_INVOICES_RETURNS_DELETE")),
+    RoutePermission::new("GET", "/api/reports/returns/*/pdf", Some("SALES_INVOICES_RETURNS_DOWNLOAD_PDF")),
+    RoutePermission::new("GET", "/api/reports/returns/pdf", Some("SALES_INVOICES_RETURNS_REPORT_PDF")),
 ];
 
 pub struct PermissionMiddleware;

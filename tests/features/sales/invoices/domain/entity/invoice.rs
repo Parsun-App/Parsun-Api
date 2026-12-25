@@ -282,6 +282,10 @@ fn aggregate_owns_credit_debit_notes_and_returns() {
         Vec::new(),
         "2026-01-01T08:00:00".into(),
         "2026-01-01T08:00:00".into(),
+        "ACTIVE".into(),
+        None,
+        None,
+        None,
     );
     invoice.add_credit_note(credit).expect("credit note");
     invoice.add_debit_note(debit).expect("debit note");
