@@ -4,6 +4,7 @@ use uuid::Uuid;
 #[validate(anyone)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdatePurchaseRequest {
+    pub warehouse_id: Option<Uuid>,
     pub notes: Option<String>,
     pub payment_type: Option<String>,
     pub issue_date: Option<String>,

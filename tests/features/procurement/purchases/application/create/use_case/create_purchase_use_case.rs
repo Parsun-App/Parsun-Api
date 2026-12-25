@@ -231,6 +231,7 @@ fn product_entry(id: Uuid, sell_by_lot: bool) -> ProductEntry {
 fn request(fixture: &Fixture, quantity: f64) -> CreatePurchaseRequest {
     CreatePurchaseRequest {
         supplier_id: Some(fixture.supplier_id),
+        warehouse_id: None,
         payment_type: None,
         issue_date: Some("2026-12-01".into()),
         due_date: None,

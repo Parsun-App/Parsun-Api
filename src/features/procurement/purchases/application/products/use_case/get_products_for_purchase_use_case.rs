@@ -52,12 +52,23 @@ where
                 .collect();
             let mut stock_items = Vec::with_capacity(all_warehouses.len());
             let mut total_stock = 0.0;
+            let mut total_available = 0.0;
+            let mut total_reserved = 0.0;
+            let mut total_minimum_stock = 0.0;
+            let processes = self
+                .warehouse_repository
+                .product_purchase_processes(product.id)
+                .await?;
             for warehouse in &all_warehouses {
                 let stock = stock_by_warehouse.get(&warehouse.id);
                 let quantity = stock.map(|s| s.quantity).unwrap_or(0.0);
                 let reserved = stock.map(|s| s.reserved).unwrap_or(0.0);
                 let available = stock.map(|s| s.available).unwrap_or(0.0);
+                let minimum_stock = stock.map(|s| s.minimum_stock).unwrap_or(0.0);
                 total_stock += quantity;
+                total_reserved += reserved;
+                total_available += available;
+                total_minimum_stock += minimum_stock;
                 stock_items.push(WarehouseStockItem {
                     warehouse_id: warehouse.id.to_string(),
                     warehouse_code: warehouse.code.clone(),
@@ -65,6 +76,7 @@ where
                     quantity,
                     reserved,
                     available,
+                    minimum_stock,
                 });
             }
             content.push(PurchaseProductResponse {
@@ -79,6 +91,14 @@ where
                 lot_type: product.lot_type.clone(),
                 units_per_lot: product.units_per_lot,
                 stock: total_stock,
+                minimum_stock: total_minimum_stock,
+                total_available,
+                total_reserved,
+                manufacturing: processes.manufacturing,
+                sent: processes.sent,
+                receiving: processes.receiving,
+                confirmed: processes.confirmed,
+                returned: processes.returned,
                 stock_items,
                 purchase_price: product.purchase_price,
             });

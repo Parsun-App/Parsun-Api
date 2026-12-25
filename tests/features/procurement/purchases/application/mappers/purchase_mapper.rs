@@ -50,6 +50,7 @@ fn maps_detail_status_balance_allocations_and_stock_items() {
             quantity: 9.0,
             reserved: 2.0,
             available: 7.0,
+            minimum_stock: 0.0,
         }],
     )]);
     let returned = HashMap::from([(line_id, 1.0)]);
