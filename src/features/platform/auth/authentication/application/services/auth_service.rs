@@ -24,7 +24,7 @@ struct LoginRow {
     phone: Option<String>,
     photo_path: Option<String>,
     role_id: Uuid,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
 }
 
 #[derive(Debug, db::FromRow)]
@@ -41,7 +41,7 @@ struct ProfileRow {
     address: Option<Address>,
     phone: Option<String>,
     role_id: Uuid,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
     role_name: Option<String>,
     department_name: Option<String>,
     created_at: String,

@@ -22,7 +22,7 @@ async fn resolves_system_administrator_with_all_permissions(_app: Application) {
 
     assert_eq!(context.role_id, uuid(SYSTEM_ADMIN_ROLE_ID));
     assert_eq!(context.role_name, "System administrator");
-    assert_eq!(context.department_id, uuid(ADMINISTRATION_DEPARTMENT_ID));
+    assert_eq!(context.department_id, Some(uuid(ADMINISTRATION_DEPARTMENT_ID)));
     assert!(context.system_administrator);
     assert!(context.permissions.contains("USERS_CREATE"));
     assert!(context.permissions.contains("SYSTEM_TOGGLE_ACTIVE"));
@@ -41,7 +41,7 @@ async fn resolves_operator_with_seeded_permissions(_app: Application) {
 
     assert_eq!(context.role_id, uuid(OPERATOR_ROLE_ID));
     assert_eq!(context.role_name, "Operator");
-    assert_eq!(context.department_id, uuid(SALES_DEPARTMENT_ID));
+    assert_eq!(context.department_id, Some(uuid(SALES_DEPARTMENT_ID)));
     assert!(!context.system_administrator);
     assert_eq!(context.permissions.len(), 24);
     assert!(context.permissions.contains("SALES_QUOTES_VIEW_LIST"));
@@ -144,7 +144,7 @@ fn delegable_codes_rejects_codes_actor_does_not_have() {
     let actor = AccessContext {
         role_id: Uuid::new_v4(),
         role_name: "Limited".into(),
-        department_id: Uuid::new_v4(),
+        department_id: Some(Uuid::new_v4()),
         system_administrator: false,
         permissions: HashSet::from(["USERS_VIEW_LIST".to_owned()]),
     };
@@ -156,17 +156,17 @@ fn delegable_codes_rejects_codes_actor_does_not_have() {
 
 #[laravel::test]
 async fn validate_assignment_checks_role_department_and_actor_scope(_app: Application) {
-    let role = access_service::validate_assignment(admin_id(), uuid(OPERATOR_ROLE_ID), uuid(SALES_DEPARTMENT_ID))
+    let role = access_service::validate_assignment(admin_id(), uuid(OPERATOR_ROLE_ID), Some(uuid(SALES_DEPARTMENT_ID)))
         .await
         .expect("valid");
     assert_eq!(role.name, "Operator");
 
-    let error = access_service::validate_assignment(admin_id(), Uuid::new_v4(), uuid(SALES_DEPARTMENT_ID))
+    let error = access_service::validate_assignment(admin_id(), Uuid::new_v4(), Some(uuid(SALES_DEPARTMENT_ID)))
         .await
         .expect_err("missing role");
     assert!(matches!(error, AccessError::NotFound(_)));
 
-    let error = access_service::validate_assignment(admin_id(), uuid(OPERATOR_ROLE_ID), Uuid::new_v4())
+    let error = access_service::validate_assignment(admin_id(), uuid(OPERATOR_ROLE_ID), Some(Uuid::new_v4()))
         .await
         .expect_err("missing department");
     assert!(matches!(error, AccessError::NotFound(_)));
@@ -174,7 +174,7 @@ async fn validate_assignment_checks_role_department_and_actor_scope(_app: Applic
     let error = access_service::validate_assignment(
         operator_id(),
         uuid(SYSTEM_ADMIN_ROLE_ID),
-        uuid(ADMINISTRATION_DEPARTMENT_ID),
+        Some(uuid(ADMINISTRATION_DEPARTMENT_ID)),
     )
     .await
     .expect_err("operator cannot assign admin");

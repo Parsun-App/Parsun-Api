@@ -12,7 +12,7 @@ use crate::features::platform::auth::authorization::domain::services::permission
 pub struct AccessContext {
     pub role_id: Uuid,
     pub role_name: String,
-    pub department_id: Uuid,
+    pub department_id: Option<Uuid>,
     pub system_administrator: bool,
     pub permissions: HashSet<String>,
 }
@@ -24,7 +24,7 @@ struct AccessRow {
     role_name: String,
     role_active: bool,
     system_key: Option<String>,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone)]
@@ -56,7 +56,7 @@ struct RoleRow {
 #[derive(Debug, db::FromRow)]
 struct AssignmentRow {
     role_id: Uuid,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
     active: bool,
 }
 
@@ -195,19 +195,25 @@ pub fn delegable_codes(actor: &AccessContext, codes: &[String]) -> Result<(), Ac
 pub async fn validate_assignment(
     user_id: Uuid,
     role_id: Uuid,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
 ) -> Result<RoleSnapshot, AccessError> {
     let role = role_snapshot(role_id)
         .await?
         .ok_or_else(|| AccessError::NotFound("Role not found".into()))?;
-    let active: Option<bool> = db::query!("SELECT active FROM auth_departments WHERE id = {department_id}")
-        .scalar::<bool>()
-        .await?;
-    let Some(department_active) = active else {
-        return Err(AccessError::NotFound("Department not found".into()));
-    };
-    if !role.active || !department_active {
-        return Err(AccessError::Conflict("Select active role and department".into()));
+    if !role.active {
+        return Err(AccessError::Conflict("Select an active role".into()));
+    }
+    if let Some(department_id) = department_id {
+        let active: Option<bool> =
+            db::query!("SELECT active FROM auth_departments WHERE id = {department_id}")
+                .scalar::<bool>()
+                .await?;
+        let Some(department_active) = active else {
+            return Err(AccessError::NotFound("Department not found".into()));
+        };
+        if !department_active {
+            return Err(AccessError::Conflict("Select an active department".into()));
+        }
     }
     delegable_role(user_id, &role).await?;
     Ok(role)
@@ -300,7 +306,7 @@ pub fn permission_exists(module: &str, action: &str) -> bool {
 struct CurrentAccessRow {
     role_id: Uuid,
     role_name: String,
-    department_id: Uuid,
+    department_id: Option<Uuid>,
     system_key: Option<String>,
 }
 

@@ -6,7 +6,7 @@ use serde::Serialize;
 pub struct CurrentAccess {
     pub role_id: Uuid,
     pub role_name: String,
-    pub department_id: Uuid,
+    pub department_id: Option<Uuid>,
     pub system_administrator: bool,
     pub permissions: Vec<String>,
 }

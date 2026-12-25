@@ -89,12 +89,9 @@ async fn rejects_invalid_profile() {
 }
 
 #[tokio::test]
-async fn requires_role_and_department() {
+async fn requires_role() {
     let mut req = request();
     req.role_id = None;
     expect_validation(req).await;
 
-    let mut req = request();
-    req.department_id = None;
-    expect_validation(req).await;
 }
