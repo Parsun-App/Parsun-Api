@@ -6,6 +6,7 @@ const ROUTES: &[RoutePermission] = &[
     RoutePermission::new("POST", "/api/products", Some("CATALOG_PRODUCTS_CREATE")),
     RoutePermission::new("GET", "/api/products", Some("CATALOG_PRODUCTS_VIEW_LIST")),
     RoutePermission::new("GET", "/api/products/low-stock", Some("CATALOG_PRODUCTS_VIEW_LIST")),
+    RoutePermission::new("GET", "/api/products/by-code", Some("CATALOG_PRODUCTS_VIEW_LIST")),
     RoutePermission::new("GET", "/api/products/*", Some("CATALOG_PRODUCTS_VIEW_DETAIL")),
     RoutePermission::new("PUT", "/api/products/*", Some("CATALOG_PRODUCTS_EDIT")),
     RoutePermission::new("DELETE", "/api/products/*", Some("CATALOG_PRODUCTS_DELETE")),

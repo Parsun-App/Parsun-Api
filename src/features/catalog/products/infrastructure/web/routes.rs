@@ -11,6 +11,7 @@ pub fn protected_routes(route: &mut Router) {
         route.post("/products", product_controller::create);
         route.get("/products", product_controller::list_products);
         route.get("/products/low-stock", product_controller::low_stock);
+        route.get("/products/by-code", product_controller::get_by_code);
         route.get("/products/{id}", product_controller::get);
         route.put("/products/{id}", product_controller::update);
         route.delete("/products/{id}", product_controller::delete);
